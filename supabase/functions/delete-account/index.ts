@@ -405,6 +405,8 @@ Deno.serve(async (req) => {
       `weight_log?user_id=eq.${uid}`,
       `cardio_log?user_id=eq.${uid}`,
       `steps_log?user_id=eq.${uid}`,
+      // After the two logs whose rows reference it.
+      `history_imports?user_id=eq.${uid}`,
       `body_measurements?user_id=eq.${uid}`,
       `progress_photos?user_id=eq.${uid}`,
       `targets?user_id=eq.${uid}`,

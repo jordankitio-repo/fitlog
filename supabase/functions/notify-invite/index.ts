@@ -19,6 +19,28 @@ function escapeHtml(value: unknown) {
     .replace(/'/g, '&#39;')
 }
 
+// Per-user rate limit via the check_rate_limit RPC. Fails OPEN, like the AI
+// functions: a limiter hiccup must not stop a coach inviting. Returns true
+// when allowed.
+async function withinRateLimit(supabaseUrl: string, serviceKey: string, userId: string, bucket: string, limit: number, windowSeconds: number) {
+  try {
+    const res = await fetch(`${supabaseUrl}/rest/v1/rpc/check_rate_limit`, {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${serviceKey}`, apikey: serviceKey, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ p_user_id: userId, p_bucket: bucket, p_limit: limit, p_window_seconds: windowSeconds }),
+    })
+    if (!res.ok) return true
+    return (await res.json()) === true
+  } catch {
+    return true
+  }
+}
+
+// A coach can invite a list at once (components/InviteListSheet), so this
+// sends from our domain to addresses the coach typed. 100 a day covers a
+// roster move and caps what a hijacked coach account could send.
+const INVITE_EMAILS_PER_DAY = 100
+
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 const APP_URL = 'https://www.gardnr.fit'
 
@@ -58,7 +80,7 @@ Deno.serve(async (req) => {
     // `service_role` lacks a SELECT grant on this table; the ownership check
     // below is what actually gates the send.
     const invRes = await fetch(
-      `${supabaseUrl}/rest/v1/invitations?id=eq.${invitationId}&select=coach_id,client_email,token,account_exists`,
+      `${supabaseUrl}/rest/v1/invitations?id=eq.${invitationId}&select=coach_id,client_email,client_name,token,account_exists`,
       { headers: { Authorization: `Bearer ${token}`, apikey: anonKey } },
     )
     const invRows = await invRes.json().catch(() => [])
@@ -72,7 +94,13 @@ Deno.serve(async (req) => {
     ).then((r) => r.json()).catch(() => [])
     if (coachRows?.[0]?.role !== 'coach') return jsonResponse({ error: 'Coaches only' }, 403)
 
+    if (!(await withinRateLimit(supabaseUrl, serviceKey, user.id, 'invite-email', INVITE_EMAILS_PER_DAY, 86400))) {
+      return jsonResponse({ error: 'You have sent a lot of invites today. Try again tomorrow, or copy the links.' }, 429)
+    }
+
     const coachName = escapeHtml(coachRows?.[0]?.full_name || 'Your coach')
+    // The coach's spelling of the client's name, when they gave one.
+    const firstName = escapeHtml(String(invite.client_name || '').trim().split(/\s+/)[0] || '')
     const clientEmail = invite.client_email
     const joinUrl = `${APP_URL}/join?token=${invite.token}`
     const existing = invite.account_exists === true
@@ -93,6 +121,7 @@ Deno.serve(async (req) => {
         html: `
           <div style="font-family: sans-serif; max-width: 480px; margin: 0 auto; padding: 24px;">
             <h2 style="color: #16a34a;">You're invited to Gardnr 🌱</h2>
+            ${firstName ? `<p>Hi ${firstName},</p>` : ''}
             <p><strong>${coachName}</strong> has invited you to train with them on Gardnr — where you log your nutrition and they coach your progress.</p>
             <p>${existing
               ? 'You already have a Gardnr account, so just accept below and you\'ll be connected to your coach.'

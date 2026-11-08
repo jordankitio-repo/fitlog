@@ -433,6 +433,8 @@ function Dashboard({ profile, hasSoloPremium = true }) {
     start.setDate(start.getDate() - 97)
     const { data, error } = await supabase
       .from('nutrition_log').select('logged_date, calories')
+      // Days logged here, not days brought in from another app.
+      .is('import_id', null)
       .gte('logged_date', toLocalDateString(start))
     if (error) { console.error(error); return }
 

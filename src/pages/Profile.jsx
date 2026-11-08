@@ -18,6 +18,7 @@ import { fetchAppleHealthConnection } from '../utils/healthSync'
 import AppleHealthSettings from '../components/AppleHealthSettings'
 import { SECTION_ICONS } from '../utils/sectionIcons'
 import ConfirmDialog from '../components/ConfirmDialog'
+import HistoryImport from '../components/HistoryImport'
 import TargetCalculator from '../components/TargetCalculator'
 import { checkTargets, checkDayPlans, dayPlansHaveErrors, dayPlansToRow, dayPlansFromRow, sameDayPlans } from '../utils/targetChecks'
 import DayPlansEditor from '../components/DayPlansEditor'
@@ -362,7 +363,7 @@ function Profile({ session, profile, subscription, soloSubscription, onProfileUp
       profile, targets, targetVersions, nutrition, weight, cardio, steps, measurements,
       savedMeals, savedMealItems, dayComplete, checkIns, messages, notifications,
       deviceConnections, deviceMetricSources, healthConsents,
-      emailPreferences, progressPhotos, coachNotes,
+      emailPreferences, progressPhotos, coachNotes, historyImports,
     ] = await Promise.all([
       supabase.from('profiles').select('*').eq('id', userId).maybeSingle(),
       supabase.from('targets').select('*').eq('user_id', userId),
@@ -386,6 +387,7 @@ function Profile({ session, profile, subscription, soloSubscription, onProfileUp
       // A coach's private notes are the coach's own writing, so they are in
       // the coach's export (and never in the client's).
       supabase.from('coach_note_entries').select('*').eq('coach_id', userId).order('created_at', { ascending: true }),
+      supabase.from('history_imports').select('*').eq('user_id', userId).order('created_at', { ascending: true }),
     ])
     // Photos are files, not rows: each record carries a download link good
     // for seven days, which is how the JSON can hand over the images.
@@ -404,6 +406,7 @@ function Profile({ session, profile, subscription, soloSubscription, onProfileUp
       target_versions: targetVersions.data || [],
       nutrition_log: nutrition.data || [],
       weight_log: weight.data || [],
+      history_imports: historyImports.data || [],
       cardio_log: cardio.data || [],
       steps_log: steps.data || [],
       body_measurements: measurements.data || [],
@@ -1353,6 +1356,15 @@ function Profile({ session, profile, subscription, soloSubscription, onProfileUp
         </SettingRow>
 
         <div style={{ height: '1px', backgroundColor: 'var(--color-border)' }} />
+
+        {/* Past food and weight from another app. Not for coaches: they have
+            no log of their own. */}
+        {profile?.role !== 'coach' && (
+          <>
+            <HistoryImport userId={session.user.id} isClient={profile?.role === 'client'} unitPreference={profile?.unit_preference} />
+            <div style={{ height: '1px', backgroundColor: 'var(--color-border)' }} />
+          </>
+        )}
 
         <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
           {/* `tone="danger"` colours the LABEL, not the row: B2 keeps colour in

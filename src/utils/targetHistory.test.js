@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { makeTargetLookup, targetFn, constantLookup, resolveDay, weekdayOf, weeklyAverage, targetRange, setsAnyDay, targetsOnDay, dayTypeLabel } from './targetHistory'
+import { makeTargetLookup, targetFn, constantLookup, resolveDay, weekdayOf, weeklyAverage, targetRange, setsAnyDay, targetsOnDay, dayTypeLabel, latestImportedDates, NO_TARGETS } from './targetHistory'
 
 const versions = [
   { effective_date: '2026-10-15', calories: 1800, protein: 150 },
@@ -114,5 +114,30 @@ describe('a 0 in a day type', () => {
   })
   it('is not "this metric is graded"', () => {
     expect(setsAnyDay({ calories: 2000, day_plans: [{ name: 'Rest', days: [0], steps: 0 }] }, 'steps')).toBe(false)
+  })
+})
+
+describe('imported history is never graded', () => {
+  const versions = [{ effective_date: '1970-01-01', calories: 2000, steps: 8000, day_plans: [] }]
+  const on = makeTargetLookup(versions, { ungradedThrough: '2026-06-30' })
+  it('answers no target up to the latest imported date', () => {
+    expect(on('2026-06-30')).toBe(NO_TARGETS)
+    expect(targetFn(on)('2026-01-15')).toBe(0)
+    expect(targetFn(on, 'steps')('2026-06-30')).toBe(0)
+  })
+  it('grades from the day after', () => {
+    expect(targetFn(on)('2026-07-01')).toBe(2000)
+  })
+  it('a single-day screen shows no targets, not today\'s plan', () => {
+    const day = targetsOnDay({ calories: 2000, weight_goal: 150 }, on, '2026-06-01')
+    expect(day).toMatchObject({ calories: null, weight_goal: 150, day_type: null })
+  })
+  it('no window without imports', () => {
+    expect(targetFn(makeTargetLookup(versions))('2026-01-15')).toBe(2000)
+  })
+  it('latestImportedDates keeps the latest per user', () => {
+    expect(latestImportedDates([
+      { user_id: 'a', date_to: '2026-03-01' }, { user_id: 'a', date_to: '2026-01-02' }, { user_id: 'b', date_to: '2025-12-31' },
+    ])).toEqual({ a: '2026-03-01', b: '2025-12-31' })
   })
 })

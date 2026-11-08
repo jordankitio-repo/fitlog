@@ -11,14 +11,15 @@
 | Profile photo | avatar JPEG | Supabase Storage `avatars` (**private**, signed-URL reads) | **sensitive** (face) |
 | Nutrition | food, calories, protein/carbs/fat, servings, meal grouping | `nutrition_log`, `saved_meals`(+items) | **health** |
 | Body metrics | weight + time-of-day, body measurements (neck/chest/waist/hips/arm/thigh), step counts, cardio | `weight_log`, `body_measurements`, `steps_log`, `cardio_log` | **health** |
-| Metric provenance | `source` (manual or the device that supplied it), `source_connection_id`, `external_id` on the three metric tables | `weight_log`, `steps_log`, `cardio_log` | **health** (context) |
+| Metric provenance | `source` (manual, the device that supplied it, or `import` for a weigh-in brought in from another app), `source_connection_id`, `external_id` on the three metric tables | `weight_log`, `steps_log`, `cardio_log` | **health** (context) |
+| History imports | one row per import of the user's own past daily food totals and weigh-ins from another app (source app, file names, counts, date range); the imported rows in `nutrition_log` / `weight_log` carry its `import_id` and are deleted with it. Written only by the user (`import_history`); their coach can read it | `history_imports` | **health** |
 | Device connections | connected provider, device label, sync status + watermark, which device owns a metric | `device_connections`, `device_metric_preferences` | — (operational) |
 | Deleted-row tombstones | the provider record id of a synced row the user deleted, so it is not re-imported | `device_dismissals` | — (internal) |
 | Health-data consent | separate collect / share-with-coach grants per provider, policy version, withdrawal timestamp | `health_data_consents` | — (consent record) |
 | Goals / targets | calorie/macro/cardio/step targets, weight goal, day types (per-weekday targets) | `targets` | **health** |
 | Target history | each past plan (calorie/macro/cardio/step, day types) and the day it took effect, who set it | `target_versions` | **health** |
 | Coaching content | check-ins (+answers), coach notes, reports, messages, custom questions, day-complete markers | `check_ins`, `coach_notes`, `reports`, `messages`, `checkin_questions`, `day_complete` | **health** |
-| Relationship | coach↔client links, invitations (email + token) | `coach_clients`, `invitations` | — |
+| Relationship | coach↔client links, invitations (email + token, and optionally the client's name and starting targets as the coach typed them; both are cleared when the invite is accepted, having been copied to the profile and targets) | `coach_clients`, `invitations` | — (the starting targets are coach-entered, held only until accept) |
 | Billing | Stripe customer/subscription IDs, status, trial flags; **hashed** email for trial dedup | `subscriptions`, `trial_ledger` | — |
 | Card data | **NONE stored** — entered on Stripe-hosted Checkout | (Stripe only) | — |
 | Notifications | server-pushed events | `notifications` | — |

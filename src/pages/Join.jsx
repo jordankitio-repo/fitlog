@@ -49,6 +49,8 @@ function Join() {
     }
 
     setInvitation(data)
+    // The coach's spelling of their name, ready to correct.
+    if (data.client_name) setFullName(prev => prev || data.client_name)
 
     // Best-effort: personalize with the inviting coach's name. profiles RLS
     // hides it from this anonymous visitor, so an edge function returns it.

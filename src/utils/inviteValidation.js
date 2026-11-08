@@ -1,5 +1,6 @@
 export function getInviteBlockReason(existingProfile, existingRelation, pendingInvite) {
-  if (!existingProfile) return null
+  // No account yet: the only thing that can block it is an invite already out.
+  if (!existingProfile) return pendingInvite ? 'duplicate-pending' : null
   if (existingProfile.role === 'coach') return 'coach'
   if (existingProfile.role === 'client') {
     if (existingRelation) return 'already-your-client'

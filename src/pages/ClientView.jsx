@@ -1330,6 +1330,9 @@ async function fetchConsistency() {
     .from('nutrition_log')
     .select('logged_date')
     .eq('user_id', clientId)
+    // Logging consistency means days logged HERE: imported history
+    // (utils/historyImport) is the client's past in another app.
+    .is('import_id', null)
     .gte('logged_date', toLocalDateString(new Date(new Date().setDate(new Date().getDate() - 90))))
     .order('logged_date', { ascending: false })
 
