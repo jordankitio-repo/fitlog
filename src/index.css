@@ -2555,6 +2555,37 @@ body.has-chat-fab .ds-toast { bottom: 92px; }
 .pw-modal p { color: var(--color-muted); font-size: var(--text-sm); line-height: 1.6; margin: 0 0 var(--space-24); }
 .pw-modal-actions { display: flex; gap: var(--space-12); justify-content: center; }
 
+/* Layout. Below 1024px the card is one column and the two groups dissolve
+   (display: contents) so `order` can interleave them: title, plans, trial,
+   features, button. From 1024px they are the two columns of a checkout:
+   what you get on the left, the plans and the button together on the right,
+   and the whole card fits a laptop screen without scrolling. */
+.pw-card { display: flex; flex-direction: column; }
+.pw-left, .pw-right { display: contents; }
+.pw-head { order: 1; }
+.pw-error { order: 2; }
+.pw-plans { order: 3; }
+.pw-left .pw-section { order: 4; }
+.pw-cta { order: 5; }
+.pw-foot { order: 6; }
+
+@media (min-width: 1024px) {
+  .pw-card {
+    display: grid; grid-template-columns: 1fr 1fr; column-gap: var(--space-32);
+    max-width: 920px; padding: var(--space-32);
+  }
+  .pw-left, .pw-right { display: flex; flex-direction: column; }
+  .pw-left { padding-right: var(--space-32); border-right: 1px solid var(--color-border); }
+  .pw-head { text-align: left; }
+  .pw-sub { margin: 0; }
+  .pw-left .pw-section:last-child { margin-bottom: 0; }
+  .pw-plans { margin-bottom: var(--space-16); }
+  /* Nothing to pin: the button sits under the plans it buys. */
+  .pw-cta { position: static; margin: 0; padding: 0; border-top: none; background: none; }
+  .pw-foot { grid-column: 1 / -1; display: flex; align-items: center; justify-content: center; gap: var(--space-16); margin-top: var(--space-24); padding-top: var(--space-16); border-top: 1px solid var(--color-border); }
+  .pw-foot .pw-secondary, .pw-foot .pw-feedback, .pw-foot .pw-legal { margin: 0; }
+}
+
 /* Phone: the card was a box inside a page with 20px of nothing either side.
    It becomes the page. */
 @media (max-width: 600px) {

@@ -24,6 +24,7 @@
 | Button | Inline at the end | Pinned to the bottom of the screen; says what happens to the card ("No charge today…" / "$490 today, then renews yearly") |
 | "No trial remaining" dialog | Extra confirm before checkout | Removed: the button already states the charge, and Stripe checkout is the confirmation step |
 | Phone | Card inside the page with 20px gutters | The card becomes the page |
+| Desktop (1024px and up) | The phone column, centred in an empty window, taller than a laptop screen | Two columns, checkout-style: what you get on the left, plans and button on the right; fits 1512×982 without scrolling |
 | Type | Weights 700/800, hover lift | Design-system ramp (500/600), no lift |
 
 ## Fixes found while checking it

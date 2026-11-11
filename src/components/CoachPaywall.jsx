@@ -228,93 +228,103 @@ function CoachPaywall({ subscription, profile, onSignOut }) {
   return (
     <div className="pw-page">
       <div className="pw-card">
-        <div className="pw-head">
-          <span className="pw-head-logo"><Logo size={40} /></span>
-          <h1 className="pw-title">{headline}</h1>
-          <p className="pw-sub">{subhead}</p>
-        </div>
+        {/* Two groups: what you get, and what you pay. On a wide screen they
+            are the two columns; narrower, they dissolve (display: contents)
+            and CSS `order` interleaves them as title, plans, trial,
+            features, button. See .pw-left / .pw-right in index.css. */}
+        <div className="pw-left">
+          <div className="pw-head">
+            <span className="pw-head-logo"><Logo size={40} /></span>
+            <h1 className="pw-title">{headline}</h1>
+            <p className="pw-sub">{subhead}</p>
+          </div>
 
-        {error && <p className="pw-error" role="alert">{error}</p>}
+          {onTrial && (
+            <section className="pw-section" aria-labelledby="pw-how">
+              <h2 id="pw-how" className="pw-eyebrow">How your trial works</h2>
+              <ol className="pw-timeline">
+                <li>
+                  <span className="pw-step-icon is-now"><Glyph name="today" /></span>
+                  <span><span className="pw-step-when">Today</span>
+                    <span className="pw-step-what">Every feature, no charge.</span></span>
+                </li>
+                <li>
+                  <span className="pw-step-icon"><Glyph name="bell" /></span>
+                  <span><span className="pw-step-when">{shortDate(inDays(REMINDER_DAY))}</span>
+                    <span className="pw-step-what">We email you a reminder.</span></span>
+                </li>
+                <li>
+                  <span className="pw-step-icon"><Glyph name="card" /></span>
+                  <span><span className="pw-step-when">{chargeDate}</span>
+                    <span className="pw-step-what">Your {plan.name.toLowerCase()} plan starts at {plan.amount}.</span></span>
+                </li>
+              </ol>
+            </section>
+          )}
 
-        <div className="pw-plans" role="radiogroup" aria-label="Billing plan">
-          {PLANS.map((p) => {
-            const selected = p.key === cadence
-            return (
-              <button
-                key={p.key}
-                type="button"
-                role="radio"
-                aria-checked={selected}
-                aria-label={`${p.name}, ${p.permo}, ${p.billed}${p.save ? `, ${p.save}` : ''}`}
-                onClick={() => setCadence(p.key)}
-                className={`pw-plan ds-control${selected ? ' selected' : ''}`}
-              >
-                <span className="pw-radio" aria-hidden="true" />
-                <span className="pw-plan-main">
-                  <span className="pw-plan-name">{p.name}</span>
-                  <span className="pw-plan-billed">{p.billed}</span>
-                </span>
-                <span className="pw-plan-side">
-                  <span className="pw-plan-price tnum">{p.permo}</span>
-                  {p.save && <span className="pw-plan-save">{p.save}</span>}
-                </span>
-              </button>
-            )
-          })}
-        </div>
-
-        {onTrial && (
-          <section className="pw-section" aria-labelledby="pw-how">
-            <h2 id="pw-how" className="pw-eyebrow">How your trial works</h2>
-            <ol className="pw-timeline">
-              <li>
-                <span className="pw-step-icon is-now"><Glyph name="today" /></span>
-                <span><span className="pw-step-when">Today</span>
-                  <span className="pw-step-what">Every feature, no charge.</span></span>
-              </li>
-              <li>
-                <span className="pw-step-icon"><Glyph name="bell" /></span>
-                <span><span className="pw-step-when">{shortDate(inDays(REMINDER_DAY))}</span>
-                  <span className="pw-step-what">We email you a reminder.</span></span>
-              </li>
-              <li>
-                <span className="pw-step-icon"><Glyph name="card" /></span>
-                <span><span className="pw-step-when">{chargeDate}</span>
-                  <span className="pw-step-what">Your {plan.name.toLowerCase()} plan starts at {plan.amount}.</span></span>
-              </li>
-            </ol>
+          <section className="pw-section" aria-labelledby="pw-incl">
+            <h2 id="pw-incl" className="pw-eyebrow">Every plan includes</h2>
+            <ul className="pw-features">
+              {FEATURES.map((f) => (
+                <li className="pw-feature" key={f}><CheckIcon />{f}</li>
+              ))}
+            </ul>
           </section>
-        )}
 
-        <section className="pw-section" aria-labelledby="pw-incl">
-          <h2 id="pw-incl" className="pw-eyebrow">Every plan includes</h2>
-          <ul className="pw-features">
-            {FEATURES.map((f) => (
-              <li className="pw-feature" key={f}><CheckIcon />{f}</li>
-            ))}
-          </ul>
-        </section>
+        </div>
+        <div className="pw-right">
+          {error && <p className="pw-error" role="alert">{error}</p>}
 
-        <div className="pw-cta">
-          <Button variant="primary" size="lg" onClick={proceedToCheckout} loading={loading} fullWidth>
-            {loading ? 'Opening checkout…' : ctaLabel}
-          </Button>
-          <p className="pw-cta-note">{ctaNote}</p>
+          <div className="pw-plans" role="radiogroup" aria-label="Billing plan">
+            {PLANS.map((p) => {
+              const selected = p.key === cadence
+              return (
+                <button
+                  key={p.key}
+                  type="button"
+                  role="radio"
+                  aria-checked={selected}
+                  aria-label={`${p.name}, ${p.permo}, ${p.billed}${p.save ? `, ${p.save}` : ''}`}
+                  onClick={() => setCadence(p.key)}
+                  className={`pw-plan ds-control${selected ? ' selected' : ''}`}
+                >
+                  <span className="pw-radio" aria-hidden="true" />
+                  <span className="pw-plan-main">
+                    <span className="pw-plan-name">{p.name}</span>
+                    <span className="pw-plan-billed">{p.billed}</span>
+                  </span>
+                  <span className="pw-plan-side">
+                    <span className="pw-plan-price tnum">{p.permo}</span>
+                    {p.save && <span className="pw-plan-save">{p.save}</span>}
+                  </span>
+                </button>
+              )
+            })}
+          </div>
+
+          <div className="pw-cta">
+            <Button variant="primary" size="lg" onClick={proceedToCheckout} loading={loading} fullWidth>
+              {loading ? 'Opening checkout…' : ctaLabel}
+            </Button>
+            <p className="pw-cta-note">{ctaNote}</p>
+          </div>
         </div>
 
-        <div className="pw-secondary">
-          <button type="button" className="pw-linkbtn ds-control" onClick={onSignOut}>Sign out</button>
-          <span className="pw-dot" aria-hidden="true">·</span>
-          <button type="button" className="pw-linkbtn danger ds-control" onClick={() => setShowDeleteConfirm(true)} disabled={deleting}>
-            {deleting ? 'Deleting…' : 'Delete account'}
-          </button>
+        <div className="pw-foot">
+          <div className="pw-secondary">
+            <button type="button" className="pw-linkbtn ds-control" onClick={onSignOut}>Sign out</button>
+            <span className="pw-dot" aria-hidden="true">·</span>
+            <button type="button" className="pw-linkbtn danger ds-control" onClick={() => setShowDeleteConfirm(true)} disabled={deleting}>
+              {deleting ? 'Deleting…' : 'Delete account'}
+            </button>
+          </div>
+          <div className="pw-feedback">
+            <FeedbackButton userEmail={profile?.email || ''} userName={profile?.full_name || ''} />
+          </div>
+          <p className="pw-legal">
+            Payments by Stripe · <a href="/terms">Terms</a> · <a href="/privacy">Privacy</a> · <a href="/health-data-privacy">Health Data</a>
+          </p>
         </div>
-        <div className="pw-feedback">
-          <FeedbackButton userEmail={profile?.email || ''} userName={profile?.full_name || ''} />
-        </div>
-        <p className="pw-legal">
-          Payments by Stripe · <a href="/terms">Terms</a> · <a href="/privacy">Privacy</a> · <a href="/health-data-privacy">Health Data</a>
-        </p>
       </div>
 
       {showDeleteConfirm && (
