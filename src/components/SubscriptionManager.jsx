@@ -67,7 +67,8 @@ function SubscriptionManager({ subscription, onChange }) {
   // price this deployment has no env for — the summary line just hides.
   const planAmount = planFor(subscription?.billing_interval)?.summary
 
-  const asDate = (value) => new Date(value).toLocaleDateString()
+  // "Dec 1, 2026": the same month-name dates as the plan page, not 12/1/2026.
+  const asDate = (value) => new Date(value).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' })
 
   async function callManage(action) {
     setLoading(true)
@@ -284,7 +285,7 @@ function SubscriptionManager({ subscription, onChange }) {
         Pause billing for {pendingPause} {pendingPause === 1 ? 'month' : 'months'}? Your clients keep
         everything as it is and carry on logging. You won&apos;t be charged for the break, and billing
         restarts on{' '}
-        {new Date(new Date().setMonth(new Date().getMonth() + pendingPause)).toLocaleDateString()}.
+        {asDate(new Date(new Date().setMonth(new Date().getMonth() + pendingPause)))}.
         Pausing is available once a year.
       </p>
       <div style={{ display: 'flex', flexWrap: 'wrap', gap: 'var(--space-8)' }}>
@@ -339,8 +340,8 @@ function SubscriptionManager({ subscription, onChange }) {
             </Button>
           }
         >
-          Your last payment did not go through. Update your card to keep your account and your
-          clients' access.
+          Your last payment did not go through. Update your card to keep access to your
+          dashboard. Your clients aren't affected.
         </Notice>
         {errorLine}
         <div>
@@ -373,7 +374,7 @@ function SubscriptionManager({ subscription, onChange }) {
             </Button>
           }
         >
-          Billing is paused until {pausedUntil.toLocaleDateString()}, when it restarts on its own.
+          Billing is paused until {asDate(pausedUntil)}, when it restarts on its own.
           Your clients are unaffected.
         </Notice>
         {errorLine}

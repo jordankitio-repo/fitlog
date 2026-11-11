@@ -78,6 +78,15 @@ async function getLedgerEntry(
   return Array.isArray(rows) ? rows[0] ?? null : null
 }
 
+// Where Stripe sends the coach back to. Same rule as create-portal-session:
+// from APP_URL, never from the request, because a caller-supplied return URL
+// is an open redirect wearing a Stripe domain. It was hardcoded to production,
+// which sent every local and sandbox checkout back to the live site, so the
+// success page could not be tested anywhere but prod.
+function appUrl() {
+  return (Deno.env.get('APP_URL') ?? 'https://www.gardnr.fit').replace(/\/+$/, '')
+}
+
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') {
     return new Response('ok', { headers: corsHeaders })
@@ -203,8 +212,8 @@ Deno.serve(async (req) => {
       const sessionParams = new URLSearchParams({
         customer: stripeCustomerId,
         mode: 'subscription',
-        success_url: 'https://www.gardnr.fit/billing/success',
-        cancel_url: 'https://www.gardnr.fit/profile',
+        success_url: `${appUrl()}/billing/success`,
+        cancel_url: `${appUrl()}/profile`,
         'line_items[0][price]': stripePriceId,
         'line_items[0][quantity]': '1',
         'metadata[coach_id]': user.id,
@@ -289,8 +298,8 @@ Deno.serve(async (req) => {
       const sessionParams = new URLSearchParams({
         customer: stripeCustomerId,
         mode: 'subscription',
-        success_url: 'https://www.gardnr.fit/billing/success',
-        cancel_url: 'https://www.gardnr.fit/profile',
+        success_url: `${appUrl()}/billing/success`,
+        cancel_url: `${appUrl()}/profile`,
         'line_items[0][price]': stripePriceId,
         'line_items[0][quantity]': '1',
         'metadata[solo_id]': user.id,

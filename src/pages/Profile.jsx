@@ -1167,7 +1167,7 @@ function Profile({ session, profile, subscription, soloSubscription, onProfileUp
                 && !subscription.cancel_at_period_end && !isPaused && (
                 <p style={{ color: 'var(--color-muted)', fontSize: 'var(--text-sm)', marginTop: 4 }}>
                   {DATE_LABEL[subscription.status]}{' '}
-                  {new Date(subscriptionDate).toLocaleDateString()}
+                  {new Date(subscriptionDate).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' })}
                 </p>
               )}
               {/* No status gate here. Which controls apply is a function of the

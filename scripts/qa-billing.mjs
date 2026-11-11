@@ -17,6 +17,7 @@
 // client-side profile write; coach deletion returns 200 and removes the account.
 import { chromium } from 'playwright'
 import { readFileSync } from 'node:fs'
+import { createHash } from 'node:crypto'
 
 const BASE = process.env.BASE || 'http://localhost:5173'
 const SUPA = process.env.SUPA || 'http://127.0.0.1:54321'
@@ -50,7 +51,7 @@ async function signupCoach() {
   await page.getByPlaceholder('Password').fill(password)
   await page.getByRole('checkbox').first().check().catch(() => {})
   await page.getByRole('button', { name: 'Create account' }).click()
-  await page.waitForSelector('text=Start your free trial', { timeout: 25000 })
+  await page.waitForSelector('text=Try Gardnr free', { timeout: 25000 })
   const auth = await page.evaluate(() => {
     for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k && k.startsWith('sb-') && k.endsWith('-auth-token')) { try { const s = JSON.parse(localStorage.getItem(k)); return { token: s.access_token, userId: s.user?.id } } catch {} } }
     return {}
@@ -59,14 +60,22 @@ async function signupCoach() {
 }
 
 async function completeCheckout(page, cadence) {
-  const label = { monthly: 'Monthly', '6mo': '6-month', annual: 'Annual' }[cadence]
-  await page.getByText(label, { exact: true }).click()
-  await page.getByRole('button', { name: /Start 14-day free trial/i }).click()
+  const label = { monthly: /^Monthly/, '6mo': /^6 months/, annual: /^Annual/ }[cadence]
+  await page.getByRole('radio', { name: label }).click()
+  await page.getByRole('button', { name: /Start free trial/i }).click()
   await page.waitForURL('**checkout.stripe.com/**', { timeout: 30000 })
   await page.waitForTimeout(2500)
   const CARD_NUM = 'input[autocomplete="cc-number"], input[name="number"]'
   let cardFrame = null
   const strategies = [
+    // Stripe's current Checkout (2026): the card row's button sits under a
+    // cover element that intercepts pointer events, so a locator click times
+    // out and a forced one does not expand it. A real pointer click at the
+    // row's centre does, and the fields then render in the main frame.
+    async () => {
+      const box = await page.locator('[data-testid="card-accordion-item-button"]').boundingBox({ timeout: 3000 })
+      if (box) await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2)
+    },
     () => page.getByRole('radio', { name: /card/i }).check({ force: true, timeout: 3000 }),
     () => page.locator('#payment-method-accordion-item-title-card').check({ force: true, timeout: 3000 }),
     () => page.locator('[data-testid="card-accordion-item-button"]').click({ force: true, timeout: 3000 }),
@@ -146,13 +155,25 @@ console.log('\n▶ Signup hardening: role assigned by the trigger from metadata'
 // ── Case 7: coach deletion returns 200 and removes the account ───────────────
 console.log('\n▶ Lifecycle: coach account deletion')
 {
+  // Deletion needs a step-up code (emailed in real life). Without one it must
+  // be refused; with one issued the way request-step-up issues it, it must go
+  // through. Same hash scheme as request-step-up / delete-account.
   const c = await signupCoach()
-  const res = await callFn('delete-account', c.token)
+  const refused = await callFn('delete-account', c.token)
+  rec('coach delete without step-up code → refused', refused.status === 403, `HTTP ${refused.status}`)
+  const code = '424242'
+  const hash = createHash('sha256').update(`delete_account:${code}`).digest('hex')
+  await fetch(`${SUPA}/rest/v1/rpc/issue_step_up`, {
+    method: 'POST',
+    headers: { apikey: SERVICE_KEY, Authorization: `Bearer ${SERVICE_KEY}`, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ p_user_id: c.userId, p_purpose: 'delete_account', p_code_hash: hash, p_ttl_seconds: 600 }),
+  })
+  const res = await callFn('delete-account', c.token, { stepUpCode: code })
   const body = await res.json().catch(() => ({}))
   await sleep(800)
   const rows = await db(`profiles?id=eq.${c.userId}&select=id`)
   const gone = Array.isArray(rows) && rows.length === 0
-  rec('coach delete → 200 + account removed', res.status === 200 && body.success === true && gone, `HTTP ${res.status} · profile ${gone ? 'gone ✓' : 'still present ✗'}`)
+  rec('coach delete with step-up code → 200 + account removed', res.status === 200 && body.success === true && gone, `HTTP ${res.status} · profile ${gone ? 'gone ✓' : 'still present ✗'}`)
   await c.ctx.close()
 }
 

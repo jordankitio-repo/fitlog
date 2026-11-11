@@ -47,3 +47,33 @@ Resend key locally).
 - In the Stripe webhook endpoint settings, enable `customer.subscription.trial_will_end`.
   Without it, the timeline's reminder email never goes out.
 - Deploy `stripe-webhook`.
+
+## Full payment-flow test (2026-11-11)
+
+Against Stripe test mode and the local stack, with the edge runtime and `stripe listen` forwarding.
+
+- `scripts/qa-billing.mjs`: **8/8**. Checkout for each plan (right price, 14-day trial, plan
+  recorded), double-charge guard, tampered-plan guard, role on signup, deletion refused without a
+  step-up code and done with one. Updated for Stripe's 2026 Checkout DOM, where the card row needs
+  a real pointer click and its fields now render in the main frame.
+- `scripts/qa-billing-lifecycle.mjs` (new): **20/20**. One coach with a real client, from checkout
+  through plan switch, cancel and undo, the trial-ending event, the trial ending, pause and resume,
+  a declined charge, the plan being deleted (lapse: client keeps the link, "Welcome back"), and
+  reactivation (no second trial, lapse cleared, client still there).
+- RLS + function suite with the edge runtime up: **363/363**, none skipped.
+- Visual matrix: 13 states (plan page, Billing card states and confirm steps, success page) × phone
+  and desktop × light and dark. No overflow and no overlapping text.
+
+Bugs found and fixed:
+- The success page always said "Your 30-day free trial has started". The trial is 14 days, and
+  coaches past their trial or reactivating are charged on the spot. It now reads the subscription:
+  "won't be charged until November 25…" or "Your monthly plan is active."
+- Checkout's return URLs were hardcoded to production, so every local or sandbox checkout landed on
+  the live site. They now come from `APP_URL` (production by default), the same rule as the billing
+  portal. **Set `APP_URL` on the sandbox project.**
+- The past-due notice still said clients would lose access. It now says they aren't affected.
+- Billing dates read "12/1/2026" beside the plan page's "Nov 25". They now use month names everywhere.
+
+Stripe dashboard, not code: the test product is named "Try Gardnr Coach - 12", and that name is
+what Checkout shows. Cash App, Klarna and bank payments are offered next to card on a coach
+subscription; decide whether you want them.
