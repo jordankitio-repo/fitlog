@@ -22,6 +22,9 @@ function LockIcon() {
   )
 }
 
+// Statuses a paid plan ends in. Mirrors subscriptions_track_lapse.
+const LAPSED_STATUSES = ['canceled', 'unpaid', 'incomplete_expired']
+
 // Real, shipped capabilities — no fabricated metrics or social proof.
 const FEATURES = [
   'Unlimited clients, never pay per seat',
@@ -29,6 +32,16 @@ const FEATURES = [
   'Compliance triage + one-tap check-in review',
   'Cancel anytime. Your data stays yours',
 ]
+
+// "Your 12 clients kept their plans while you were away and logged 340 days
+// since Oct 3." Figures only; what to make of them is the coach's call.
+function awayLine({ since, clients, days_logged: days }) {
+  const date = new Date(since).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })
+  const who = clients === 1 ? 'Your client' : `Your ${clients} clients`
+  if (!days) return `${who} ${clients === 1 ? 'is' : 'are'} still connected to you, with all their history. Reactivate to pick up where you left off.`
+  const logged = days === 1 ? '1 day' : `${days.toLocaleString()} days`
+  return `${who} kept their plans while you were away and logged ${logged} since ${date}. Reactivate to see all of it.`
+}
 
 function CoachPaywall({ subscription, profile, onSignOut }) {
   const [loading, setLoading] = useState(false)
@@ -39,7 +52,14 @@ function CoachPaywall({ subscription, profile, onSignOut }) {
   const [deleting, setDeleting] = useState(false)
   const [cadence, setCadence] = useState('annual')
 
-  const isCanceled = subscription?.status === 'canceled'
+  // Every way a paid plan ends. unpaid and incomplete_expired are lapses too
+  // (subscriptions_track_lapse); they read as "Welcome back", not as a
+  // first-time trial pitch.
+  const isCanceled = LAPSED_STATUSES.includes(subscription?.status)
+  // What the coach's clients kept doing while the plan was off. Their links
+  // never end on a lapse (docs/coach-lapse-design.md), so this is real work
+  // waiting behind the paywall, and the strongest reason there is to return.
+  const [away, setAway] = useState(null)
 
   // Coach billing cadences, shared with the Billing card now that a coach can
   // change cadence after subscribing too. The client sends only the KEY;
@@ -73,6 +93,17 @@ function CoachPaywall({ subscription, profile, onSignOut }) {
     }
     checkEligibility()
   }, [])
+
+  useEffect(() => {
+    if (!isCanceled) return
+    let live = true
+    supabase.rpc('lapsed_coach_summary').then(({ data, error: rpcError }) => {
+      if (!live || rpcError) return
+      const row = Array.isArray(data) ? data[0] : data
+      if (row?.clients > 0) setAway(row)
+    })
+    return () => { live = false }
+  }, [isCanceled])
 
   async function confirmDelete() {
     setShowDeleteConfirm(false)
@@ -150,7 +181,9 @@ function CoachPaywall({ subscription, profile, onSignOut }) {
 
   const headline = isCanceled ? 'Welcome back' : trialUsed ? 'Choose your plan' : 'Start your 14-day free trial'
   const subhead = isCanceled
-    ? 'Reactivate to pick up right where you and your clients left off. All your data is safe.'
+    ? away
+      ? awayLine(away)
+      : 'Reactivate to pick up right where you and your clients left off. All your data is safe.'
     : trialUsed
       ? 'Your free trial has been used. Pick a plan to keep coaching without a break.'
       : 'Everything you need to run your coaching: unlimited clients, AI reports, and compliance at a glance.'

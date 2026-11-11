@@ -443,8 +443,8 @@ function SubscriptionManager({ subscription, onChange }) {
         <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-8)' }}>
           <p style={{ color: 'var(--color-muted)', fontSize: 'var(--text-sm)', margin: 0 }}>
             Cancel your subscription? You'll keep access until{' '}
-            {periodEndDate ? asDate(periodEndDate) : 'the end of your current period'}, and your
-            clients will be offboarded then.
+            {periodEndDate ? asDate(periodEndDate) : 'the end of your current period'}. Your
+            clients stay connected and keep logging, and it will all be here if you come back.
           </p>
           <div style={{ display: 'flex', gap: 'var(--space-8)' }}>
             <Button variant="danger" onClick={() => callManage('cancel')} loading={loading}>

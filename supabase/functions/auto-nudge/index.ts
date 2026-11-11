@@ -54,7 +54,15 @@ Deno.serve(async (req) => {
 
   try {
     const rules = await get('coach_automations?select=coach_id,nudge_after_days&nudge_after_days=not.is.null')
+    // A lapsed coach's automation stops: a nudge saying the coach noticed is
+    // false when the coach is locked out and not looking. The rule itself is
+    // kept, so it resumes when they pay again (docs/coach-lapse-design.md).
+    const lapsed = new Set(
+      (await get('subscriptions?select=coach_id&coach_id=not.is.null&lapsed_at=not.is.null'))
+        .map((r: { coach_id: string }) => r.coach_id),
+    )
     for (const rule of rules) {
+      if (lapsed.has(rule.coach_id)) continue
       result.coaches += 1
       const rels = await get(
         `coach_clients?select=id,client_id,created_at,last_nudged_at,paused_until` +

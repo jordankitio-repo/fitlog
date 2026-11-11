@@ -14,7 +14,7 @@ export default function Terms() {
       <h1 style={{ fontSize: 'var(--text-xl)', fontWeight: 700, letterSpacing: '-0.02em', marginBottom: 8 }}>
         Terms of Service
       </h1>
-      <p style={{ color: 'var(--color-muted)', marginBottom: 48 }}>Last updated June 25, 2026</p>
+      <p style={{ color: 'var(--color-muted)', marginBottom: 48 }}>Last updated November 11, 2026</p>
 
       <section style={{ marginBottom: 40 }}>
         <h2 style={h2}>Agreement to Our Legal Terms</h2>
@@ -307,13 +307,14 @@ export default function Terms() {
           targets, or recommendations set by coaches for their clients.
         </p>
         <p style={p}>
-          If a coach cancels their subscription, client data is retained and not deleted. Clients retain access
-          to their own logged data and may continue logging independently as solo users. Coach access to client
-          data is suspended but not destroyed.
+          If a coach's subscription ends, client data is retained and not deleted. Clients keep their accounts,
+          their coach connection and full access to their own data, and may keep logging. The coach's access to
+          the service, including to client data, is suspended until the coach resubscribes. A client may end the
+          connection at any time, or accept an invitation from another coach, which ends it.
         </p>
         <p style={p}>
-          <strong>Client Reconnection.</strong> After a coaching relationship ends — whether due to coach
-          cancellation, client departure, or coach account deletion — a client may only rejoin a coach (including
+          <strong>Client Reconnection.</strong> After a coaching relationship ends — whether due to client
+          departure, the coach ending it, or coach account deletion — a client may only rejoin a coach (including
           the same coach, if their account remains active) by accepting a new invitation. No automatic
           reconnection occurs.
         </p>

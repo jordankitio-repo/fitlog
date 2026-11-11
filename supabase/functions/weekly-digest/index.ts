@@ -53,8 +53,20 @@ async function runDigest() {
   if (relErr) throw relErr
   if (!relationships || relationships.length === 0) return
 
+  // A coach whose plan has lapsed gets no digest: it would hand the
+  // dashboard's value to a coach who is not paying for it. Their clients are
+  // untouched (docs/coach-lapse-design.md).
+  const { data: lapsedRows, error: lapsedErr } = await supabase
+    .from('subscriptions')
+    .select('coach_id')
+    .not('coach_id', 'is', null)
+    .not('lapsed_at', 'is', null)
+  if (lapsedErr) throw lapsedErr
+  const lapsed = new Set((lapsedRows ?? []).map((r: { coach_id: string }) => r.coach_id))
+
   const coachMap: Record<string, { clients: any[] }> = {}
   for (const row of relationships) {
+    if (lapsed.has(row.coach_id)) continue
     if (!coachMap[row.coach_id]) coachMap[row.coach_id] = { clients: [] }
     coachMap[row.coach_id].clients.push({
       id: row.client_id,
