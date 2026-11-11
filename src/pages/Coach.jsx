@@ -105,6 +105,9 @@ export default function Coach({ profile, archiveOpen = false }) {
   const phone = useMediaQuery('(max-width: 600px)')
   const [coach, setCoach] = useState(null)
   const [pausedUntil, setPausedUntil] = useState(null)
+  // The coach's Gardnr plan has been off for 30+ days (my_coach_paused). Not a
+  // pause the coach chose for this client, so it reads differently below.
+  const [coachAway, setCoachAway] = useState(false)
   const [items, setItems] = useState([])
   const [reportCount, setReportCount] = useState(0)
   const [messageCount, setMessageCount] = useState(0)
@@ -197,10 +200,12 @@ export default function Coach({ profile, archiveOpen = false }) {
       if (!rel) { setNoCoach(true); return }
       const todayIso = new Date().toLocaleDateString('en-CA')
       setPausedUntil(rel.paused_until && rel.paused_until >= todayIso ? rel.paused_until : null)
-      const { data: c } = await supabase
-        .from('profiles').select('full_name, avatar_url')
-        .eq('id', rel.coach_id).maybeSingle()
+      const [{ data: c }, { data: away }] = await Promise.all([
+        supabase.from('profiles').select('full_name, avatar_url').eq('id', rel.coach_id).maybeSingle(),
+        supabase.rpc('my_coach_paused'),
+      ])
       setCoach(c || null)
+      setCoachAway(away === true)
       await fetchThread()
       setThreadLoaded(true)
     }
@@ -384,7 +389,13 @@ export default function Coach({ profile, archiveOpen = false }) {
               {/* Paused by the coach: said under their name, where the client
                   looks for who their coach is and what is going on. */}
               <p style={{ margin: 0, fontSize: 'var(--text-sm)', color: 'var(--color-muted)' }}>
-                {pausedUntil
+                {/* The coach's plan lapsed a while ago. Messages still send
+                    and wait for them; the client's own logging is untouched.
+                    Same muted line as the pause, because it answers the same
+                    question: why isn't my coach answering? */}
+                {coachAway
+                  ? "Your coach's Gardnr account is paused. Messages will wait for them, and your logging carries on as normal."
+                  : pausedUntil
                   ? `Coaching paused until ${new Date(pausedUntil + 'T00:00:00').toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}`
                   : 'Your coach'}
               </p>
