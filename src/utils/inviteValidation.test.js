@@ -7,6 +7,9 @@ describe('getInviteBlockReason', () => {
     it('returns null for brand new email', () => {
       expect(getInviteBlockReason(null, null, null)).toBeNull()
     })
+    it('blocks a second invite to an email with no account', () => {
+      expect(getInviteBlockReason(null, null, { id: 'invite-id' })).toBe('duplicate-pending')
+    })
   })
 
   describe('coach account', () => {

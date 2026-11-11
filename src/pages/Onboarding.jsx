@@ -53,11 +53,13 @@ export default function Onboarding({ session, profile, onComplete }) {
     let live = true
     async function load() {
       const [{ data: t }, available] = await Promise.all([
-        supabase.from('targets').select('calories, protein, carbs, fat, weight_goal').eq('user_id', uid).maybeSingle(),
+        supabase.from('targets').select('calories, protein, carbs, fat, cardio_minutes, steps, weight_goal').eq('user_id', uid).maybeSingle(),
         appleHealthAvailable(),
       ])
       if (!live) return
-      setExistingTargets(t?.calories ? t : null)
+      // Any target the coach set counts (an invite's plan can be protein and
+      // steps only); checking calories alone let the estimate overwrite it.
+      setExistingTargets(t && ['calories', 'protein', 'carbs', 'fat', 'cardio_minutes', 'steps'].some(k => t[k] != null) ? t : null)
       setHealthOffered(available)
       if (isClient) {
         const { data: rel } = await supabase.from('coach_clients').select('coach_id')
@@ -492,10 +494,10 @@ export default function Onboarding({ session, profile, onComplete }) {
 // text) with the hue as a bar's colour, as the Today panel shows them.
 function TargetsGrid({ t, num }) {
   const cells = [
-    ['Calories', num(t.calories), '', 'var(--color-calories)'],
-    ['Protein', num(t.protein), 'g', 'var(--color-protein)'],
-    ['Carbs', num(t.carbs), 'g', 'var(--color-carbs)'],
-    ['Fat', num(t.fat), 'g', 'var(--color-fat)'],
+    ['Calories', t.calories, '', 'var(--color-calories)'],
+    ['Protein', t.protein, 'g', 'var(--color-protein)'],
+    ['Carbs', t.carbs, 'g', 'var(--color-carbs)'],
+    ['Fat', t.fat, 'g', 'var(--color-fat)'],
   ]
   return (
     <div className="onb-targets">
@@ -503,7 +505,10 @@ function TargetsGrid({ t, num }) {
         <div key={label} className="onb-target">
           <span className="onb-target-mark" style={{ backgroundColor: color }} aria-hidden="true" />
           <span className="onb-target-label">{label}</span>
-          <span className="onb-target-value tnum">{value}{unit}</span>
+          {/* A coach's plan can leave one out: say so, rather than "0". */}
+          {value == null
+            ? <span className="onb-target-value" style={{ color: 'var(--color-muted)', fontWeight: 'var(--weight-normal)' }}>Not set</span>
+            : <span className="onb-target-value tnum">{num(value)}{unit}</span>}
         </div>
       ))}
     </div>

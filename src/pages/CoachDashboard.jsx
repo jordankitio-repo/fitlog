@@ -10,6 +10,7 @@ import EmptyState from '../components/EmptyState'
 import Toast from '../components/Toast'
 import Modal from '../components/Modal'
 import ActionSheet from '../components/ActionSheet'
+import InviteListSheet from '../components/InviteListSheet'
 import PushPanel from '../components/PushPanel'
 import CheckinQueue from './CheckinQueue'
 import { PauseSheet, GroupsSheet } from '../components/ClientSheets'
@@ -34,6 +35,9 @@ import { cardStyle } from '../utils/styles'
 import { Pill, Field, Icon, Panel, Row, Textarea } from '../components/ui'
 import { scrollBehavior } from '../utils/motion'
 import { formatAnswer } from '../utils/checkinQuestions'
+
+// Pending invites shown before "Show all": a list import can leave dozens.
+const INVITES_SHOWN = 5
 
 const attentionColors = { red: 'var(--color-error)', yellow: 'var(--color-warning)', green: 'var(--color-success)' }
 
@@ -155,6 +159,9 @@ function CoachDashboard({ profile }) {
   const [query, setQuery] = useState('')
   // Invites sent and not yet accepted: who to chase, and the link to resend.
   const [pendingInvites, setPendingInvites] = useState([])
+  const [inviteListOpen, setInviteListOpen] = useState(false)
+  const [inviteMenuFor, setInviteMenuFor] = useState(null)
+  const [allInvitesShown, setAllInvitesShown] = useState(false)
   const [resentIds, setResentIds] = useState(() => new Set())
   // Groups: the coach's labels, and who is in each (shared with the record).
   const groupApi = useCoachGroups(profile.id, showToast)
@@ -233,14 +240,24 @@ function CoachDashboard({ profile }) {
 
   async function fetchPendingInvites() {
     const { data, error } = await supabase
-      .from('invitations').select('id, client_email, token, created_at')
+      .from('invitations').select('id, client_email, client_name, plan, token, created_at, expires_at')
       .eq('coach_id', profile.id).eq('status', 'pending')
       .order('created_at', { ascending: false })
     if (error) { console.error(error); return }
-    setPendingInvites(data || [])
+    // An expired link is the one the coach has to act on, so those lead;
+    // newest first after that.
+    const now = new Date()
+    const dead = (i) => (i.expires_at && new Date(i.expires_at) <= now ? 0 : 1)
+    setPendingInvites((data || []).slice().sort((a, b) => dead(a) - dead(b)))
   }
 
   async function resendInvite(inv) {
+    // A link is good for 14 days. Resending one that had run out used to email
+    // the same dead link, so a resend renews it first.
+    const expires = new Date(Date.now() + 14 * 24 * 3600 * 1000).toISOString()
+    const { error: renewError } = await supabase.from('invitations').update({ expires_at: expires }).eq('id', inv.id)
+    if (renewError) { showToast("Couldn't resend. Try again.", 'error'); return }
+    setPendingInvites(prev => prev.map(i => (i.id === inv.id ? { ...i, expires_at: expires } : i)))
     const { data: res, error } = await supabase.functions.invoke('notify-invite', { body: { invitationId: inv.id } })
     if (error || !res?.success) { showToast("Couldn't resend. Copy the link instead.", 'error'); return }
     setResentIds(prev => new Set(prev).add(inv.id))
@@ -971,27 +988,68 @@ CHECK-IN is their latest adherence and energy, out of 10.`}>Clients</InfoTip></h
           />
           <Button onClick={checkAndInvite} variant="primary" size="md" loading={inviting} disabled={inviting}>Send invite</Button>
         </div>
+        {/* Moving a roster over is twenty invites, not one: a list, each row
+            optionally with the client's starting targets. */}
+        <div>
+          <Button variant="ghost" size="sm" onClick={() => setInviteListOpen(true)}>Invite a list, or with targets</Button>
+        </div>
         {/* Sent and not yet accepted. There was no trace of an invite once the
             field cleared: a coach could not see who had not joined, chase them,
-            or take an invite back (Everfit's "Waiting activation"). */}
+            or take an invite back (Everfit's "Waiting activation"). Each row
+            says who, the address (a mistyped one is the usual reason nobody
+            joins), and where the invite stands: sent on a date, or its link
+            run out, in amber because the coach has to act (B1). After a list
+            import this can be dozens long, so five show until asked. */}
         {pendingInvites.length > 0 && (
           <div>
-            <p className="ds-colhead" style={{ margin: 'var(--space-8) 0 var(--space-4)' }}>Not joined yet</p>
-            {pendingInvites.map((inv, i) => (
-              <div key={inv.id} className="rost-invite" style={{ borderTop: i ? '1px solid var(--color-border)' : 'none' }}>
-                <div className="rost-invite-who">
-                  <p style={{ margin: 0, fontSize: 'var(--text-base)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{inv.client_email}</p>
-                  <p style={{ margin: 0, fontSize: 'var(--text-sm)', color: 'var(--color-muted)' }}>
-                    Invited {new Date(inv.created_at).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}
-                  </p>
+            <p className="ds-colhead" style={{ margin: 'var(--space-8) 0 var(--space-4)' }}>
+              Not joined yet <span className="tnum">· {pendingInvites.length}</span>
+            </p>
+            {(allInvitesShown ? pendingInvites : pendingInvites.slice(0, INVITES_SHOWN)).map((inv, i) => {
+              const expired = inv.expires_at && new Date(inv.expires_at) <= new Date()
+              const status = (
+                <span style={{ color: expired ? 'var(--color-warning)' : 'var(--color-muted)', fontWeight: expired ? 'var(--weight-semibold)' : 'var(--weight-normal)' }}>
+                  {expired ? 'Link expired' : `Invited ${new Date(inv.created_at).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}`}
+                </span>
+              )
+              const who = inv.client_name || inv.client_email
+              return compact ? (
+                // The roster's phone row: who and where it stands, and one
+                // menu. Three buttons on every row stacked a wall of controls
+                // under each name (D3: a control repeated down a list).
+                <div key={inv.id} className="rost-invite-m" style={{ borderTop: i ? '1px solid var(--color-border)' : 'none' }}>
+                  <Avatar name={inv.client_name || inv.client_email} size={34} />
+                  <div className="rost-m-body">
+                    <span className="rost-m-name">{who}</span>
+                    {inv.client_name && <span className="rost-invite-email">{inv.client_email}</span>}
+                    <span className="rost-m-state">{status}{inv.plan && <span style={{ color: 'var(--color-muted)' }}> · Targets set</span>}</span>
+                  </div>
+                  <button type="button" className="rost-m-more ds-control" onClick={() => setInviteMenuFor(inv)} aria-label={`Invite options for ${who}`}>
+                    <Icon name="more" size={20} />
+                  </button>
                 </div>
-                <div className="rost-invite-actions">
-                  <Button variant="ghost" size="sm" onClick={() => copyInviteLink(inv)}>Copy link</Button>
-                  <Button variant="muted" size="sm" disabled={resentIds.has(inv.id)} onClick={() => resendInvite(inv)}>{resentIds.has(inv.id) ? 'Sent' : 'Resend'}</Button>
-                  <Button variant="ghost" size="sm" onClick={() => cancelInvite(inv)}>Cancel</Button>
+              ) : (
+                <div key={inv.id} className="rost-invite" style={{ borderTop: i ? '1px solid var(--color-border)' : 'none' }}>
+                  <div className="rost-invite-who">
+                    <p style={{ margin: 0, fontSize: 'var(--text-base)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{who}</p>
+                    <p style={{ margin: 0, fontSize: 'var(--text-sm)', color: 'var(--color-muted)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                      {status}{inv.plan && ' · Targets set'}{inv.client_name && ` · ${inv.client_email}`}
+                    </p>
+                  </div>
+                  <div className="rost-invite-actions">
+                    <Button variant="ghost" size="sm" onClick={() => copyInviteLink(inv)}>Copy link</Button>
+                    <Button variant="muted" size="sm" disabled={resentIds.has(inv.id)} onClick={() => resendInvite(inv)}>{resentIds.has(inv.id) ? 'Sent' : 'Resend'}</Button>
+                    <Button variant="ghost" size="sm" onClick={() => cancelInvite(inv)}>Delete</Button>
+                  </div>
                 </div>
-              </div>
-            ))}
+              )
+            })}
+            {pendingInvites.length > INVITES_SHOWN && (
+              <button type="button" className="ds-control ds-fixbtn" onClick={() => setAllInvitesShown(v => !v)}
+                style={{ fontSize: 'var(--text-sm)', padding: 'var(--space-8) 0 0' }}>
+                {allInvitesShown ? 'Show fewer' : `Show all ${pendingInvites.length}`}
+              </button>
+            )}
           </div>
         )}
         {soloAccountDetected && (
@@ -1060,6 +1118,18 @@ CHECK-IN is their latest adherence and energy, out of 10.`}>Clients</InfoTip></h
           </div>
         )}
       </div>
+      <ActionSheet
+        open={Boolean(inviteMenuFor)}
+        title={inviteMenuFor?.client_name || inviteMenuFor?.client_email}
+        onClose={() => setInviteMenuFor(null)}
+        actions={inviteMenuFor ? [
+          { label: 'Resend invite', icon: 'mail', onSelect: () => resendInvite(inviteMenuFor) },
+          { label: 'Copy link', icon: 'link', onSelect: () => copyInviteLink(inviteMenuFor) },
+          { label: 'Delete invite', icon: 'trash', destructive: true, onSelect: () => cancelInvite(inviteMenuFor) },
+        ] : []}
+      />
+
+      <InviteListSheet open={inviteListOpen} onClose={() => setInviteListOpen(false)} coachId={profile.id} onSent={fetchPendingInvites} />
       <Toast message={toast.message} type={toast.type} onClose={() => setToast({ message: '', type: 'success' })} />
     </div>
   )

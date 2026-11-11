@@ -31,10 +31,18 @@ const positive = (v: unknown) => filled(v) && Number(v) > 0
 export const setsAnyDay = (plan: Record<string, any> | null, key: string) =>
   positive(plan?.[key]) || (Array.isArray(plan?.day_plans) && plan!.day_plans.some((p: any) => positive(p?.[key])))
 
+export const NO_TARGETS: Record<string, any> = Object.freeze({
+  ...Object.fromEntries(TARGET_KEYS.map((k) => [k, null])), day_type: null, imported: true,
+})
+
 // versions: rows for ONE user, any order. Returns (date) => resolved targets | null.
-export function makeTargetLookup(versions: TargetVersion[]) {
+// Every date up to `ungradedThrough` (the latest imported date) answers
+// NO_TARGETS (every field null):
+// imported history is shown, never graded (src/utils/targetHistory.js).
+export function makeTargetLookup(versions: TargetVersion[], { ungradedThrough = null }: { ungradedThrough?: string | null } = {}) {
   const sorted = [...(versions || [])].sort((a, b) => a.effective_date.localeCompare(b.effective_date))
   return (date: string) => {
+    if (ungradedThrough && date <= ungradedThrough) return NO_TARGETS
     let hit: TargetVersion | null = null
     for (const v of sorted) {
       if (v.effective_date > date) break
@@ -42,4 +50,11 @@ export function makeTargetLookup(versions: TargetVersion[]) {
     }
     return resolveDay(hit as Record<string, any> | null, date)
   }
+}
+
+// { [userId]: latest date_to } from history_imports rows.
+export function latestImportedDates(rows: { user_id: string; date_to: string }[] | null) {
+  const out: Record<string, string> = {}
+  for (const r of rows || []) if (r?.date_to && !(out[r.user_id] >= r.date_to)) out[r.user_id] = r.date_to
+  return out
 }

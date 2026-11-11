@@ -1,6 +1,6 @@
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
 import { wantsEmail } from '../_shared/notifications.ts'
-import { makeTargetLookup, resolveDay, setsAnyDay, type TargetVersion } from '../_shared/targetHistory.ts'
+import { latestImportedDates, makeTargetLookup, resolveDay, setsAnyDay, type TargetVersion } from '../_shared/targetHistory.ts'
 
 const RESEND_API_KEY = Deno.env.get('RESEND_API_KEY')!
 const SUPABASE_URL = Deno.env.get('SUPABASE_URL')!
@@ -106,6 +106,15 @@ async function runDigest() {
       .in('user_id', clientIds)
     if (versionsError) console.error('target_versions:', versionsError)
 
+    // Imported history is shown, never graded: no target up to each client's
+    // latest imported date. Unreadable -> no window, as before imports.
+    const { data: imports, error: importsError } = await supabase
+      .from('history_imports')
+      .select('user_id, date_to')
+      .in('user_id', clientIds)
+    if (importsError) console.error('history_imports:', importsError)
+    const importedThrough = latestImportedDates(importsError ? [] : imports)
+
     const { data: nutritionLogs } = await supabase
       .from('nutrition_log')
       .select('user_id, calories, protein, logged_date')
@@ -148,7 +157,9 @@ async function runDigest() {
       const target = (allTargets || []).find((t: any) => t.user_id === client.id)
       const versions = (allVersions || []).filter((v: any) => v.user_id === client.id) as TargetVersion[]
       // No history readable: today's plan grades every day, as before.
-      const targetOn = versions.length ? makeTargetLookup(versions) : (date: string) => resolveDay(target || null, date)
+      const targetOn = versions.length
+        ? makeTargetLookup(versions, { ungradedThrough: importedThrough[client.id] || null })
+        : (date: string) => resolveDay(target || null, date)
       const compliance = computeCompliance(
         client.id,
         target,

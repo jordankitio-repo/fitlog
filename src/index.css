@@ -3275,6 +3275,16 @@ html[data-text-grown] .rost-banner.has-paused .rost-tile-static { grid-column: s
 }
 
 .rost-invite-who { flex: 1 1 0; min-width: 0; }
+/* A pending invite on a phone: the roster's phone row (avatar, lines, one
+   menu), so the two lists read as one page. */
+.rost-invite-m {
+  display: grid; grid-template-columns: 34px minmax(0, 1fr) 44px;
+  align-items: center; gap: var(--space-12); padding: var(--space-10) 0;
+}
+.rost-invite-email {
+  font-size: var(--text-sm); color: var(--color-muted);
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
 .rost-invite-actions { display: flex; gap: var(--space-6); flex-shrink: 0; flex-wrap: wrap; justify-content: flex-end; }
 /* On a phone, or with the text enlarged, the address gets its own line and
    the three actions sit under it: side by side they left "sa..." and three

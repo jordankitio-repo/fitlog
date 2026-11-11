@@ -57,6 +57,11 @@ export const setsAnyDay = (plan, key) =>
   positive(plan?.[key]) || (Array.isArray(plan?.day_plans) && plan.day_plans.some((p) => positive(p?.[key])))
 
 // A fixed date for each weekday (2023-01-01 was a Sunday).
+// An imported day's answer: nothing graded, flagged so a screen can say why.
+export const NO_TARGETS = Object.freeze({
+  ...Object.fromEntries(TARGET_KEYS.map((k) => [k, null])), day_type: null, imported: true,
+})
+
 const dayOfWeekDate = (w) => `2023-01-0${w + 1}`
 
 // versions: rows for ONE user, any order. Returns (dateStr) => version | null,
@@ -65,9 +70,18 @@ const dayOfWeekDate = (w) => `2023-01-0${w + 1}`
 //
 // The answer is that day's RESOLVED targets (resolveDay): the version in force,
 // with the weekday's day type applied.
-export function makeTargetLookup(versions) {
+//
+// `ungradedThrough`: the user's latest imported date (history_imports). Every
+// day up to it answers NO_TARGETS (every field null, so graders read "no
+// target"; an object, not null, so targetsOnDay does not fall back to today's
+// plan): that history came from before the
+// client started on Gardnr, and the plan they were on then was not this one.
+// Imports only fill time before the first day logged here, so the window
+// never covers a Gardnr day. Design: docs/client-migration-design.md.
+export function makeTargetLookup(versions, { ungradedThrough = null } = {}) {
   const sorted = [...(versions || [])].sort((a, b) => a.effective_date.localeCompare(b.effective_date))
   return (dateStr) => {
+    if (ungradedThrough && dateStr <= ungradedThrough) return NO_TARGETS
     let hit = null
     for (const v of sorted) {
       if (v.effective_date > dateStr) break
@@ -111,11 +125,24 @@ export function targetsOnDay(current, lookup, dateStr) {
 export async function fetchTargetLookups(supabase, userIds) {
   const ids = [...new Set((userIds || []).filter(Boolean))]
   if (!ids.length) return {}
-  const { data, error } = await supabase.from('target_versions').select(GRADED).in('user_id', ids)
+  const [{ data, error }, imports] = await Promise.all([
+    supabase.from('target_versions').select(GRADED).in('user_id', ids),
+    supabase.from('history_imports').select('user_id, date_to').in('user_id', ids),
+  ])
   if (error) throw error
   const byUser = {}
   for (const row of data || []) (byUser[row.user_id] ||= []).push(row)
-  return Object.fromEntries(ids.map((id) => [id, makeTargetLookup(byUser[id] || [])]))
+  // Unreadable imports (a database without the table) leave no window, which
+  // is the behaviour before imports existed.
+  const through = latestImportedDates(imports.error ? [] : imports.data)
+  return Object.fromEntries(ids.map((id) => [id, makeTargetLookup(byUser[id] || [], { ungradedThrough: through[id] || null })]))
+}
+
+// { [userId]: latest date_to } from history_imports rows.
+export function latestImportedDates(rows) {
+  const out = {}
+  for (const r of rows || []) if (r?.date_to && !(out[r.user_id] >= r.date_to)) out[r.user_id] = r.date_to
+  return out
 }
 
 // One user's lookup, falling back to the current plan if the history fetch

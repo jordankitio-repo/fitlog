@@ -1864,7 +1864,7 @@ function Log({ session, profile, hasSoloPremium = true }) {
             <h2>Weight</h2>
             {savedWeight && (savedWeight.weighed_at || sourceOf(savedWeight)) && (
               <p style={{ fontSize: 'var(--text-sm)', marginTop: '2px' }}>
-                {[savedWeight.weighed_at && `Weighed ${formatTime(savedWeight.weighed_at)}`, sourceOf(savedWeight) && `from ${sourceOf(savedWeight)}`].filter(Boolean).join(' ')}
+                {[savedWeight.weighed_at && `Weighed ${formatTime(savedWeight.weighed_at)}`, sourceOf(savedWeight) && (savedWeight.source === 'import' ? 'Imported' : `from ${sourceOf(savedWeight)}`)].filter(Boolean).join(' ')}
               </p>
             )}
           </div>
