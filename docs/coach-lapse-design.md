@@ -63,7 +63,7 @@ A returning coach found an empty roster, even though the paywall promised
   time. Long-inactive coach accounts fall under the general retention policy (not built yet).
 - The client notice is in-app only. Clients who'd be waiting on the coach are the ones who open the app.
 
-## Terms change needed before billing goes live (not yet applied)
+## Terms change (approved and applied 2026-11-11)
 
 `src/pages/Terms.jsx` currently says that when a coach cancels, clients "may continue logging
 independently as solo users", and that after a coach cancellation reconnection takes a new
@@ -77,4 +77,4 @@ false now. Proposed replacement for the cancellation paragraph:
 > another coach, which ends it.
 
 In "Client Reconnection", remove "coach cancellation" from the list of ways a relationship ends.
-Bump "Last updated". Needs the account holder's sign-off, since it's legal text.
+"Last updated" bumped to November 11, 2026.
