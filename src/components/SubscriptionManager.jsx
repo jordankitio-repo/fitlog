@@ -3,6 +3,7 @@ import { supabase } from '../supabase'
 import Button from './Button'
 import { Notice, Pill } from './ui'
 import { COACH_PLANS, planFor, isUpgrade } from '../utils/coachPlans'
+import { newRequestId } from '../utils/requestId'
 
 // Statuses where cancel / resume mean something: there is a live subscription to
 // stop or restart.
@@ -147,7 +148,7 @@ function SubscriptionManager({ subscription, onChange }) {
     // a second attempt carrying this same id replays the first answer instead
     // of invoicing the coach twice. A NEW decision gets a new id, so switching
     // annual to monthly and back again is two real changes, not a replay.
-    const requestId = crypto.randomUUID()
+    const requestId = newRequestId()
 
     try {
       const { data: { session } } = await supabase.auth.getSession()
@@ -243,7 +244,7 @@ function SubscriptionManager({ subscription, onChange }) {
   async function callPause(action, months) {
     setPauseBusy(true)
     setError(null)
-    const requestId = crypto.randomUUID()
+    const requestId = newRequestId()
 
     try {
       const { data: { session } } = await supabase.auth.getSession()

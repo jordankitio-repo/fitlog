@@ -218,6 +218,75 @@ async function markTrialUsed(
 // Never gated on notification preferences. Billing is always-on, alongside
 // account and security mail: this is not activity within a relationship, it is
 // the relationship about to stop.
+// The reminder the paywall's trial timeline promises: Stripe fires
+// customer.subscription.trial_will_end three days before the first charge.
+// A card is taken at the start of the trial, so this email is the difference
+// between a charge the coach expected and one they dispute.
+async function sendTrialEndingEmail(
+  supabaseUrl: string,
+  serviceKey: string,
+  ownerId: string,
+  sub: Record<string, any>,
+) {
+  const resendKey = Deno.env.get('RESEND_API_KEY')
+  if (!resendKey) return
+
+  const profileRes = await fetch(
+    `${supabaseUrl}/rest/v1/profiles?id=eq.${eq(ownerId)}&select=email,full_name`,
+    { headers: restHeaders(serviceKey) },
+  )
+  const profile = (await profileRes.json().catch(() => []))?.[0]
+  if (!profileRes.ok || !profile?.email) return
+
+  const name = escapeHtml(profile.full_name || 'there')
+  const trialEnd = typeof sub?.trial_end === 'number' ? new Date(sub.trial_end * 1000) : null
+  const when = trialEnd
+    ? `on ${trialEnd.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' })}`
+    : 'in 3 days'
+  const unit = sub?.items?.data?.[0]?.price?.unit_amount
+  const amount = typeof unit === 'number' ? `$${(unit / 100).toFixed(unit % 100 ? 2 : 0)}` : null
+  const lead = `Your Gardnr free trial ends ${when}. ${amount ? `Your card will be charged ${amount} then` : 'Your card will be charged then'}, and your plan carries on with nothing for you to do.`
+
+  const html = `
+<!DOCTYPE html>
+<html>
+<head><meta charset="utf-8"></head>
+<body style="background:#0a0a0a;color:#a3a3a3;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;margin:0;padding:0">
+  <div style="max-width:560px;margin:0 auto;padding:40px 24px">
+    <p style="font-size:22px;font-weight:700;color:#f4f4f4;letter-spacing:-0.02em;margin:0 0 32px">Gardnr</p>
+    <h2 style="font-size:18px;font-weight:600;color:#f4f4f4;margin:0 0 16px">Your trial ends in 3 days</h2>
+    <p style="font-size:14px;color:#a3a3a3;line-height:1.7;margin:0 0 16px">Hi ${name},</p>
+    <p style="font-size:14px;color:#a3a3a3;line-height:1.7;margin:0 0 16px">${escapeHtml(lead)}</p>
+    <p style="font-size:14px;color:#a3a3a3;line-height:1.7;margin:0 0 32px">
+      To change your plan or cancel before then, open Billing. Cancelling keeps your clients connected and your data safe.
+    </p>
+    <a href="https://www.gardnr.fit/profile?focus=billing" style="display:inline-block;background:#16a34a;color:#fff;text-decoration:none;padding:10px 20px;border-radius:6px;font-size:13px;font-weight:600">
+      Open Billing
+    </a>
+    <p style="margin-top:32px;font-size:11px;color:#333;line-height:1.6">
+      Gardnr &middot; <a href="https://www.gardnr.fit" style="color:#333">gardnr.fit</a>
+    </p>
+  </div>
+</body>
+</html>`
+
+  try {
+    const res = await fetch('https://api.resend.com/emails', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${resendKey}` },
+      body: JSON.stringify({
+        from: 'Gardnr <noreply@gardnr.fit>',
+        to: profile.email,
+        subject: 'Your Gardnr trial ends in 3 days',
+        html,
+      }),
+    })
+    if (!res.ok) console.error('trial-ending email rejected:', await res.text())
+  } catch (err) {
+    console.error('trial-ending email threw:', err)
+  }
+}
+
 async function sendPaymentFailedEmail(
   supabaseUrl: string,
   serviceKey: string,
@@ -249,7 +318,7 @@ async function sendPaymentFailedEmail(
     : 'Your Gardnr payment did not go through'
 
   const lead = isFinal
-    ? `We could not take ${amountDue ? `the ${amountDue} payment` : 'your payment'}, and that was the last attempt. Your subscription will end shortly, and your clients will lose access with it.`
+    ? `We could not take ${amountDue ? `the ${amountDue} payment` : 'your payment'}, and that was the last attempt. Your subscription will end shortly and you will lose access to your dashboard. Your clients keep logging.`
     : `We could not take ${amountDue ? `the ${amountDue} payment` : 'your payment'} for your Gardnr subscription. We will try again on ${nextAttempt!.toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' })}.`
 
   const html = `
@@ -541,6 +610,20 @@ Deno.serve(async (req) => {
         // the paywall reading this status; the database stamps lapsed_at from
         // it (subscriptions_track_lapse). See docs/coach-lapse-design.md.
 
+        break
+      }
+
+      case 'customer.subscription.trial_will_end': {
+        const row = await fetchSubscriptionRow(
+          supabaseUrl,
+          serviceKey,
+          getStringId(object?.customer),
+          getStringId(object?.id),
+        )
+        // Coaches only. The solo tier is retired and its trials never start.
+        if (row?.coach_id) {
+          await sendTrialEndingEmail(supabaseUrl, serviceKey, row.coach_id, object ?? {})
+        }
         break
       }
 

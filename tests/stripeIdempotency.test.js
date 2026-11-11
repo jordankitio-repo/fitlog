@@ -89,7 +89,10 @@ describe('the functions that move money attach one', () => {
     ['CoachPaywall', 'src/components/CoachPaywall.jsx'],
   ])('%s sends a fresh request id', (_name, path) => {
     const ui = readFileSync(path, 'utf8')
-    expect(ui).toContain('crypto.randomUUID()')
+    // A fresh v4 id per attempt, via utils/requestId (randomUUID with a
+    // fallback for non-https pages, where randomUUID does not exist).
+    expect(ui).toContain("from '../utils/requestId'")
+    expect(ui).toContain('newRequestId()')
     expect(ui).toMatch(/requestId/)
   })
 })
