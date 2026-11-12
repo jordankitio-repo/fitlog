@@ -49,4 +49,19 @@ describe('coach plan ladder', () => {
       expect(p.summary, `${p.key} summary`).toContain(p.amount)
     }
   })
+
+  // The paywall leads with these, so they must follow from the prices: a
+  // "Save $98" that a price change silently made false is a broken promise.
+  it('derives per-month, billed and savings from the price', () => {
+    const dollars = (t) => Number(t.replace(/[^\d]/g, ''))
+    const monthly = dollars(planFor('monthly').amount)
+    for (const p of COACH_PLANS) {
+      const total = dollars(p.amount)
+      expect(dollars(p.permo), `${p.key} permo`).toBe(Math.round(total / p.months))
+      if (p.months > 1) expect(p.billed, `${p.key} billed`).toContain(p.amount)
+      const saving = monthly * p.months - total
+      if (saving > 0) expect(dollars(p.save), `${p.key} save`).toBe(saving)
+      else expect(p.save).toBeNull()
+    }
+  })
 })

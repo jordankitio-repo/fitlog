@@ -4,33 +4,46 @@ import Button from './Button'
 import Logo from './Logo'
 import FeedbackButton from './FeedbackButton'
 import { COACH_PLANS, planFor } from '../utils/coachPlans'
+import { newRequestId } from '../utils/requestId'
 
-function CheckIcon() {
-  return (
-    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-      <path d="M20 6 9 17l-5-5" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" />
-    </svg>
-  )
-}
+// The coach's plan picker: the trial pitch, the "choose a plan" screen once the
+// trial is spent, and "Welcome back" after a lapse. One component, three
+// states, because they ask the same question (which cadence?) and differ only
+// in what happens to the card today.
+//
+// HOW IT IS BUILT, AND WHY (researched Nov 2026; see docs/payment-page-design.md)
+//
+//   * The plans are a list of radio rows, longest commitment first and
+//     preselected. Three tall cards stacked on a phone took the whole first
+//     screen and left the button below the fold. Rows say the same thing in a
+//     third of the height.
+//   * The price leads with the per-month figure so the three compare at a
+//     glance, and the row says what is actually billed underneath it. A
+//     per-month number with no billed total is the dark pattern; both, side by
+//     side, is the convention.
+//   * Savings are a dollar amount, not "Save 10%": specific beats vague.
+//   * During a trial the page explains the trial instead of listing features:
+//     today, the reminder, the charge, with real dates. The reminder is a real
+//     email (stripe-webhook, trial_will_end), so the line is a promise kept.
+//   * The button is pinned to the bottom and names what happens to the card.
+//     Once it says "$490 today", a second "are you sure" dialog only repeats
+//     it, and Stripe's own checkout is the confirmation step anyway.
 
-function LockIcon() {
-  return (
-    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-      <rect x="4.5" y="10.5" width="15" height="10" rx="2.2" stroke="currentColor" strokeWidth="2" />
-      <path d="M8 10.5V8a4 4 0 0 1 8 0v2.5" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
-    </svg>
-  )
-}
+const TRIAL_DAYS = 14
+// Stripe sends trial_will_end three days before the trial ends.
+const REMINDER_DAY = TRIAL_DAYS - 3
 
 // Statuses a paid plan ends in. Mirrors subscriptions_track_lapse.
 const LAPSED_STATUSES = ['canceled', 'unpaid', 'incomplete_expired']
 
-// Real, shipped capabilities — no fabricated metrics or social proof.
+// Longest first: the default sits at the top, where it is read first.
+const PLANS = [...COACH_PLANS].sort((a, b) => b.rank - a.rank)
+
+// Real, shipped capabilities. No fabricated metrics or social proof.
 const FEATURES = [
-  'Unlimited clients, never pay per seat',
-  'AI weekly reports & call-prep briefings',
-  'Compliance triage + one-tap check-in review',
-  'Cancel anytime. Your data stays yours',
+  'Unlimited clients, no per-seat fees',
+  'AI weekly reports and call-prep briefs',
+  'Check-in review and compliance triage',
 ]
 
 // "Your 12 clients kept their plans while you were away and logged 340 days
@@ -43,14 +56,45 @@ function awayLine({ since, clients, days_logged: days }) {
   return `${who} kept their plans while you were away and logged ${logged} since ${date}. Reactivate to see all of it.`
 }
 
+const shortDate = (d) => d.toLocaleDateString(undefined, { month: 'short', day: 'numeric' })
+const inDays = (n) => { const d = new Date(); d.setDate(d.getDate() + n); return d }
+
+const glyph = {
+  today: <><rect x="4.5" y="10.5" width="15" height="10" rx="2.2" /><path d="M8 10.5V8a4 4 0 0 1 7.5-2" /></>,
+  bell: <><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9" /><path d="M13.73 21a2 2 0 0 1-3.46 0" /></>,
+  card: <><rect x="2" y="5" width="20" height="14" rx="2" /><path d="M2 10h20" /></>,
+}
+
+function Glyph({ name }) {
+  return (
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      {glyph[name]}
+    </svg>
+  )
+}
+
+function CheckIcon() {
+  return (
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+      <path d="M20 6 9 17l-5-5" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  )
+}
+
+// Local preview only: ?pw=trial-used shows the post-trial state, which a local
+// stack cannot reach because check-trial-eligibility runs on the edge runtime.
+// import.meta.env.DEV is false in every production build.
+const previewTrialUsed = () =>
+  import.meta.env.DEV && new URLSearchParams(window.location.search).get('pw') === 'trial-used'
+
 function CoachPaywall({ subscription, profile, onSignOut }) {
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState(null)
-  const [trialUsed, setTrialUsed] = useState(false)
-  const [showConfirm, setShowConfirm] = useState(false)
+  const [trialUsed, setTrialUsed] = useState(previewTrialUsed)
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false)
   const [deleting, setDeleting] = useState(false)
-  const [cadence, setCadence] = useState('annual')
+  const [cadence, setCadence] = useState(PLANS[0].key)
 
   // Every way a paid plan ends. unpaid and incomplete_expired are lapses too
   // (subscriptions_track_lapse); they read as "Welcome back", not as a
@@ -61,12 +105,11 @@ function CoachPaywall({ subscription, profile, onSignOut }) {
   // waiting behind the paywall, and the strongest reason there is to return.
   const [away, setAway] = useState(null)
 
-  // Coach billing cadences, shared with the Billing card now that a coach can
-  // change cadence after subscribing too. The client sends only the KEY;
-  // create-checkout-session resolves the real Stripe price server-side from
-  // role + key (never a price from the browser).
-  const PLANS = COACH_PLANS
+  // The client sends only the cadence KEY; create-checkout-session resolves
+  // the real Stripe price server-side from role + key (never a price from the
+  // browser).
   const plan = planFor(cadence) ?? PLANS[0]
+  const onTrial = !isCanceled && !trialUsed
 
   useEffect(() => {
     async function checkEligibility() {
@@ -130,25 +173,17 @@ function CoachPaywall({ subscription, profile, onSignOut }) {
     }
   }
 
-  async function handleStartTrial() {
-    if (trialUsed && !isCanceled) {
-      setShowConfirm(true)
-      return
-    }
-    await proceedToCheckout()
-  }
-
   async function proceedToCheckout() {
-    setShowConfirm(false)
     setLoading(true)
     setError(null)
 
-    // See SubscriptionManager.changeCadence: a retry of THIS attempt must not
-    // mint a second Stripe customer or a second checkout session for the same
-    // coach. A fresh attempt gets a fresh id.
-    const requestId = crypto.randomUUID()
-
     try {
+      // See SubscriptionManager.changeCadence: a retry of THIS attempt must not
+      // mint a second Stripe customer or a second checkout session for the same
+      // coach. A fresh attempt gets a fresh id. Inside the try, so nothing can
+      // throw past it and leave the button spinning (see utils/requestId).
+      const requestId = newRequestId()
+
       const { data: { session } } = await supabase.auth.getSession()
       const res = await fetch(
         `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/create-checkout-session`,
@@ -173,120 +208,129 @@ function CoachPaywall({ subscription, profile, onSignOut }) {
         setError('Could not start checkout. Try again.')
       }
     } catch {
-      setError('Something went wrong.')
+      setError('Something went wrong. Try again.')
     } finally {
       setLoading(false)
     }
   }
 
-  const headline = isCanceled ? 'Welcome back' : trialUsed ? 'Choose your plan' : 'Start your 14-day free trial'
-  const subhead = isCanceled
-    ? away
-      ? awayLine(away)
-      : 'Reactivate to pick up right where you and your clients left off. All your data is safe.'
-    : trialUsed
-      ? 'Your free trial has been used. Pick a plan to keep coaching without a break.'
-      : 'Everything you need to run your coaching: unlimited clients, AI reports, and compliance at a glance.'
+  const headline = isCanceled ? 'Welcome back' : trialUsed ? 'Choose your plan' : `Try Gardnr free for ${TRIAL_DAYS} days`
+  const subhead = isCanceled && away ? awayLine(away) : 'Unlimited clients on every plan.'
 
-  const ctaLabel = loading
-    ? 'Redirecting…'
-    : isCanceled
-      ? `Reactivate — ${plan.amount}`
-      : trialUsed
-        ? `Subscribe — ${plan.amount}`
-        : 'Start 14-day free trial'
-
-  const reassure = (isCanceled || trialUsed)
-    ? 'Secure checkout via Stripe · Cancel anytime'
-    : 'Secure checkout via Stripe · No charge for 14 days · Cancel anytime'
+  const chargeDate = shortDate(inDays(TRIAL_DAYS))
+  const ctaLabel = onTrial
+    ? 'Start free trial'
+    : `${isCanceled ? 'Reactivate' : 'Subscribe'} for ${plan.amount}`
+  const ctaNote = onTrial
+    ? `No charge today. Cancel anytime before ${chargeDate}.`
+    : `${plan.amount} today, then renews ${plan.renews}. Cancel anytime.`
 
   return (
     <div className="pw-page">
       <div className="pw-card">
-        <div className="pw-head">
-          <span className="pw-head-logo"><Logo size={48} /></span>
-          <h1 className="pw-title">{headline}</h1>
-          <p className="pw-sub">{subhead}</p>
+        {/* Two groups: what you get, and what you pay. On a wide screen they
+            are the two columns; narrower, they dissolve (display: contents)
+            and CSS `order` interleaves them as title, plans, trial,
+            features, button. See .pw-left / .pw-right in index.css. */}
+        <div className="pw-left">
+          <div className="pw-head">
+            <span className="pw-head-logo"><Logo size={40} /></span>
+            <h1 className="pw-title">{headline}</h1>
+            <p className="pw-sub">{subhead}</p>
+          </div>
+
+          {onTrial && (
+            <section className="pw-section" aria-labelledby="pw-how">
+              <h2 id="pw-how" className="pw-eyebrow">How your trial works</h2>
+              <ol className="pw-timeline">
+                <li>
+                  <span className="pw-step-icon is-now"><Glyph name="today" /></span>
+                  <span><span className="pw-step-when">Today</span>
+                    <span className="pw-step-what">Every feature, no charge.</span></span>
+                </li>
+                <li>
+                  <span className="pw-step-icon"><Glyph name="bell" /></span>
+                  <span><span className="pw-step-when">{shortDate(inDays(REMINDER_DAY))}</span>
+                    <span className="pw-step-what">We email you a reminder.</span></span>
+                </li>
+                <li>
+                  <span className="pw-step-icon"><Glyph name="card" /></span>
+                  <span><span className="pw-step-when">{chargeDate}</span>
+                    <span className="pw-step-what">Your {plan.name.toLowerCase()} plan starts at {plan.amount}.</span></span>
+                </li>
+              </ol>
+            </section>
+          )}
+
+          <section className="pw-section" aria-labelledby="pw-incl">
+            <h2 id="pw-incl" className="pw-eyebrow">Every plan includes</h2>
+            <ul className="pw-features">
+              {FEATURES.map((f) => (
+                <li className="pw-feature" key={f}><CheckIcon />{f}</li>
+              ))}
+            </ul>
+          </section>
+
+        </div>
+        <div className="pw-right">
+          {error && <p className="pw-error" role="alert">{error}</p>}
+
+          <div className="pw-plans" role="radiogroup" aria-label="Billing plan">
+            {PLANS.map((p) => {
+              const selected = p.key === cadence
+              return (
+                <button
+                  key={p.key}
+                  type="button"
+                  role="radio"
+                  aria-checked={selected}
+                  aria-label={`${p.name}, ${p.permo}, ${p.billed}${p.save ? `, ${p.save}` : ''}`}
+                  onClick={() => setCadence(p.key)}
+                  className={`pw-plan ds-control${selected ? ' selected' : ''}`}
+                >
+                  <span className="pw-radio" aria-hidden="true" />
+                  <span className="pw-plan-main">
+                    <span className="pw-plan-name">{p.name}</span>
+                    <span className="pw-plan-billed">{p.billed}</span>
+                  </span>
+                  <span className="pw-plan-side">
+                    <span className="pw-plan-price tnum">{p.permo}</span>
+                    {p.save && <span className="pw-plan-save">{p.save}</span>}
+                  </span>
+                </button>
+              )
+            })}
+          </div>
+
+          <div className="pw-cta">
+            <Button variant="primary" size="lg" onClick={proceedToCheckout} loading={loading} fullWidth>
+              {loading ? 'Opening checkout…' : ctaLabel}
+            </Button>
+            <p className="pw-cta-note">{ctaNote}</p>
+          </div>
         </div>
 
-        {error && <p className="pw-error">{error}</p>}
-
-        <div className="pw-plans" role="radiogroup" aria-label="Billing plan">
-          {PLANS.map((p) => {
-            const selected = p.key === cadence
-            return (
-              <button
-                key={p.key}
-                type="button"
-                role="radio"
-                aria-checked={selected}
-                aria-label={`${p.name}, ${p.amount} ${p.period}${p.badge ? ', ' + p.badge.text : ''}`}
-                onClick={() => setCadence(p.key)}
-                className={`pw-plan${selected ? ' selected' : ''}`}
-              >
-                <span className={`pw-plan-badge ${p.badge ? p.badge.tone : 'ghost'}`}>
-                  {p.badge ? p.badge.text : ' '}
-                </span>
-                <span className="pw-plan-name">{p.name}</span>
-                <span className="pw-plan-price">{p.amount}</span>
-                <span className="pw-plan-period">{p.period}</span>
-                <span className="pw-plan-permo">{p.permo}</span>
-              </button>
-            )
-          })}
-        </div>
-
-        <ul className="pw-features">
-          {FEATURES.map((f) => (
-            <li className="pw-feature" key={f}><CheckIcon />{f}</li>
-          ))}
-        </ul>
-
-        <Button
-          variant="primary"
-          size="lg"
-          onClick={handleStartTrial}
-          loading={loading}
-          fullWidth
-          style={{ fontWeight: 700, boxShadow: '0 10px 26px -10px color-mix(in srgb, var(--color-primary) 55%, transparent)' }}
-        >
-          {ctaLabel}
-        </Button>
-        <p className="pw-reassure"><LockIcon />{reassure}</p>
-
-        <div className="pw-secondary">
-          <button type="button" className="pw-linkbtn" onClick={onSignOut}>Sign out</button>
-          <span className="pw-dot">·</span>
-          <button type="button" className="pw-linkbtn danger" onClick={() => setShowDeleteConfirm(true)} disabled={deleting}>
-            {deleting ? 'Deleting…' : 'Delete account'}
-          </button>
-        </div>
-        <div className="pw-feedback">
-          <FeedbackButton userEmail={profile?.email || ''} userName={profile?.full_name || ''} />
+        <div className="pw-foot">
+          <div className="pw-secondary">
+            <button type="button" className="pw-linkbtn ds-control" onClick={onSignOut}>Sign out</button>
+            <span className="pw-dot" aria-hidden="true">·</span>
+            <button type="button" className="pw-linkbtn danger ds-control" onClick={() => setShowDeleteConfirm(true)} disabled={deleting}>
+              {deleting ? 'Deleting…' : 'Delete account'}
+            </button>
+          </div>
+          <div className="pw-feedback">
+            <FeedbackButton userEmail={profile?.email || ''} userName={profile?.full_name || ''} />
+          </div>
+          <p className="pw-legal">
+            Payments by Stripe · <a href="/terms">Terms</a> · <a href="/privacy">Privacy</a> · <a href="/health-data-privacy">Health Data</a>
+          </p>
         </div>
       </div>
 
-      <p className="pw-legal">
-        <a href="/terms">Terms</a> · <a href="/privacy">Privacy</a> · <a href="/health-data-privacy">Health Data</a>
-      </p>
-
-      {showConfirm && (
-        <div className="pw-modal-overlay">
-          <div className="pw-modal">
-            <h2>No trial remaining</h2>
-            <p>You&apos;ve already used your 14-day free trial. Continuing will charge your card <strong style={{ color: 'var(--color-text)' }}>{plan.amount} today</strong>.</p>
-            <div className="pw-modal-actions">
-              <Button variant="ghost" onClick={() => setShowConfirm(false)}>Cancel</Button>
-              <Button variant="primary" onClick={proceedToCheckout}>Continue — {plan.amount}</Button>
-            </div>
-          </div>
-        </div>
-      )}
-
       {showDeleteConfirm && (
         <div className="pw-modal-overlay">
-          <div className="pw-modal">
-            <h2>Delete account</h2>
+          <div className="pw-modal" role="dialog" aria-modal="true" aria-labelledby="pw-del">
+            <h2 id="pw-del">Delete account</h2>
             <p>Permanently delete your account and all associated data? <strong style={{ color: 'var(--color-text)' }}>This cannot be undone.</strong></p>
             <div className="pw-modal-actions">
               <Button variant="ghost" onClick={() => setShowDeleteConfirm(false)}>Cancel</Button>
