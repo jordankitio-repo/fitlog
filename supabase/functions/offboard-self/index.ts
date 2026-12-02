@@ -1,3 +1,4 @@
+import { mfaBlocked, mfaRequiredResponse } from '../_shared/mfa.ts'
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
   'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
@@ -160,6 +161,7 @@ Deno.serve(async (req) => {
     })
     const user = await userRes.json()
     if (!user.id) throw new Error('Unauthorized')
+    if (mfaBlocked(token, user)) return mfaRequiredResponse(corsHeaders)
 
     const headers = {
       'Authorization': `Bearer ${serviceKey}`,

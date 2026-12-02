@@ -1,3 +1,4 @@
+import { mfaBlocked, mfaRequiredResponse } from '../_shared/mfa.ts'
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
   'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
@@ -74,6 +75,7 @@ Deno.serve(async (req) => {
     })
     const user = await userRes.json()
     if (!user.id) return jsonResponse({ error: 'Unauthorized' }, 401)
+    if (mfaBlocked(token, user)) return mfaRequiredResponse(corsHeaders)
 
     // Load the invitation and verify the caller owns it. Read as the caller
     // (authenticated role) — invitations are world-readable by token and the

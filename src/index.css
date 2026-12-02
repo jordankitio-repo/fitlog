@@ -1020,6 +1020,11 @@ html.native-app .coach-page {
   .ds-notice > p { flex: 1 1 0; min-width: 0; }
   .ds-notice > p ~ * { flex: 1 1 100%; }
   .ds-notice > p ~ * > span { justify-content: flex-start; }
+  /* Except the dismiss X: it stays on the TEXT's row, top right, where
+     every dismissible banner keeps it. Sent to its own row like the actions,
+     it sat alone under them as a stray mark. */
+  .ds-notice > p ~ .ds-notice-x { flex: 0 0 auto; order: 1; }
+  .ds-notice > p ~ :not(.ds-notice-x) { order: 2; }
 
   /* Anchored `right: 0` to the bell, which sits ~310px in with the avatar to
      its right, a 92vw panel started at -35. Pinned to the viewport instead:

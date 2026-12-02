@@ -13,6 +13,8 @@ import { isNativeApp, isCoachOnNative } from './utils/platform'
 import { syncAppleHealth } from './utils/healthSync'
 import { resolveLockState } from './utils/lockState'
 import { TabActiveContext } from './hooks/useTabReturn'
+import MfaChallenge from './components/MfaChallenge'
+import { mfaPending } from './utils/mfa'
 import { QUICK_ACTION_EVENT, quickActionRoute, takeLaunchQuickAction } from './utils/quickActions'
 
 const Dashboard = lazy(() => import('./pages/Dashboard'))
@@ -347,6 +349,8 @@ function App() {
   const [subscription, setSubscription] = useState(null)
   const [subLoading, setSubLoading] = useState(false)
   const [soloSubscription, setSoloSubscription] = useState(null)
+  // Signed in with the first step, still owing the authenticator code.
+  const [mfaGate, setMfaGate] = useState(false)
 
   // Coach-tier session caps; clients are covered by the project-wide Supabase
   // time-box and deliberately have no idle timeout.
@@ -357,6 +361,17 @@ function App() {
   const loadedUserId = useRef(null)
 
   const fetchProfile = useCallback(async (userId) => {
+    // Two-step sign-in comes before ANY read: the database refuses this
+    // session until the code is in, so a profile fetch here would fail and
+    // look like an account with no profile (utils/mfa, MfaChallenge).
+    if (await mfaPending()) {
+      loadedUserId.current = null
+      setMfaGate(true)
+      setLoading(false)
+      return
+    }
+    setMfaGate(false)
+
     const { data, error } = await supabase
       .from('profiles')
       .select('*')
@@ -377,6 +392,7 @@ function App() {
   const handleSignOut = useCallback(async () => {
     loadedUserId.current = null
     await supabase.auth.signOut()
+    setMfaGate(false)
     setSession(null)
     setProfile(null)
     setSubscription(null)
@@ -533,6 +549,19 @@ function App() {
   }
 
   if (loading) return <LoadingScreen />
+
+  // The authenticator step, before anything else renders or loads.
+  if (session && mfaGate) {
+    return (
+      <Suspense fallback={<LoadingScreen />}>
+        <MfaChallenge
+          email={session.user.email}
+          onVerified={() => { setLoading(true); fetchProfile(session.user.id) }}
+          onSignOut={handleSignOut}
+        />
+      </Suspense>
+    )
+  }
 
   if (session && profile && !profile.role) {
     return (
