@@ -1,3 +1,4 @@
+import { mfaBlocked, mfaRequiredResponse } from '../_shared/mfa.ts'
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
   'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
@@ -86,6 +87,7 @@ Deno.serve(async (req) => {
     })
     const user = await userRes.json()
     if (!user?.id || !user?.email) return jsonResponse({ error: 'Unauthorized' }, 401)
+    if (mfaBlocked(token, user)) return mfaRequiredResponse(corsHeaders)
 
     if (!(await withinRateLimit(supabaseUrl, serviceKey, user.id))) {
       return jsonResponse({ error: 'Too many codes requested. Try again in a few minutes.' }, 429)

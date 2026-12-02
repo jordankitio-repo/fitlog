@@ -165,3 +165,15 @@ enabled = true
 verify_jwt = true
 import_map = "./functions/auto-nudge/deno.json"
 entrypoint = "./functions/auto-nudge/index.ts"
+
+[functions.recovery-codes]
+enabled = true
+# Checks the caller itself: redeem must accept a half-signed-in (aal1)
+# session, which is the whole point of a recovery code.
+verify_jwt = false
+
+# Two-step sign-in with an authenticator app (docs/two-factor-design.md).
+# Hosted projects have TOTP on by default; this keeps local the same.
+[auth.mfa.totp]
+enroll_enabled = true
+verify_enabled = true

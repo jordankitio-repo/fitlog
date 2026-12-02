@@ -46,7 +46,7 @@ export default function Notice({ tone = 'primary', icon, children, action, onDis
       </p>
       {action}
       {onDismiss && (
-        <IconButton onClick={onDismiss} aria-label="Dismiss" style={{ flexShrink: 0 }}>
+        <IconButton className="ds-notice-x" onClick={onDismiss} aria-label="Dismiss" style={{ flexShrink: 0 }}>
           <Icon name="x" size={18} />
         </IconButton>
       )}

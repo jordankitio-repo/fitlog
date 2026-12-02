@@ -1,3 +1,4 @@
+import { mfaBlocked, mfaRequiredResponse } from '../_shared/mfa.ts'
 // Opens Stripe's hosted billing portal for the signed-in coach (or a legacy
 // solo subscriber), so they can change a payment method and pull their own
 // invoices and receipts.
@@ -131,6 +132,7 @@ Deno.serve(async (req) => {
     })
     const user = await userRes.json()
     if (!user.id) return jsonResponse({ error: 'Unauthorized' }, 401)
+    if (mfaBlocked(token, user)) return mfaRequiredResponse(corsHeaders)
 
     const restHeaders = {
       Authorization: `Bearer ${serviceKey}`,

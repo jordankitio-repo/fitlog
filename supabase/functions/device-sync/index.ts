@@ -1,3 +1,4 @@
+import { mfaBlocked, mfaRequiredResponse } from '../_shared/mfa.ts'
 // Device sync: the only door through which device-sourced health data enters.
 //
 // The SQL side of this feature shipped in 20261015010000/20261015020000 --
@@ -180,6 +181,7 @@ Deno.serve(async (req) => {
     })
     const user = await userRes.json().catch(() => ({}))
     if (!user?.id) return jsonResponse({ error: 'Unauthorized' }, 401)
+    if (mfaBlocked(token, user)) return mfaRequiredResponse(corsHeaders)
 
     const userId: string = user.id
     const headers = {

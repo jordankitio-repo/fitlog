@@ -1,4 +1,5 @@
 import { wantsEmail } from '../_shared/notifications.ts'
+import { mfaBlocked, mfaRequiredResponse } from '../_shared/mfa.ts'
 // Email a client when their coach reviews their check-in (optionally with a
 // comment). Mirrors notify-report: the caller must be the client's ACTIVE
 // coach, the recipient + names are derived server-side (never trust a
@@ -52,6 +53,7 @@ Deno.serve(async (req) => {
     })
     const user = await userRes.json()
     if (!user.id) return jsonResponse({ error: 'Unauthorized' }, 401)
+    if (mfaBlocked(token, user)) return mfaRequiredResponse(corsHeaders)
 
     const relRes = await fetch(
       `${supabaseUrl}/rest/v1/coach_clients?select=id&coach_id=eq.${user.id}&client_id=eq.${clientId}&status=eq.active`,

@@ -1,5 +1,6 @@
 import { callAnthropic } from '../_shared/anthropic.ts'
 import { getCached, hashInput, setCached } from '../_shared/aiCache.ts'
+import { mfaBlocked, mfaRequiredResponse } from '../_shared/mfa.ts'
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -63,6 +64,7 @@ Deno.serve(async (req) => {
     if (!user.id) {
       return jsonResponse({ error: 'Unauthorized' }, 401)
     }
+    if (mfaBlocked(token, user)) return mfaRequiredResponse(corsHeaders)
 
     const restHeaders = {
       Authorization: `Bearer ${serviceKey}`,

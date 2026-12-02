@@ -14,6 +14,7 @@ import InviteListSheet from '../components/InviteListSheet'
 import PushPanel from '../components/PushPanel'
 import CheckinQueue from './CheckinQueue'
 import { PauseSheet, GroupsSheet } from '../components/ClientSheets'
+import TwoStepNudge from '../components/TwoStepNudge'
 import { useCoachGroups } from '../hooks/useCoachGroups'
 import { shortDay } from '../utils/pause'
 import Skeleton from '../components/Skeleton'
@@ -558,6 +559,9 @@ CHECK-IN is their latest adherence and energy, out of 10.`}>Clients</InfoTip></h
           </span>
         )}
       </div>
+
+      {/* One prompt, after the first week, to turn on two-step sign-in. */}
+      <TwoStepNudge profile={profile} />
 
       {/* Roster triage headline */}
       {clients.length > 0 && !loading && (

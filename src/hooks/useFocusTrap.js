@@ -9,6 +9,13 @@ import { useEffect, useRef } from 'react'
 // `active` is false it does nothing.
 export function useFocusTrap(active, onClose, { focusContainer = false } = {}) {
   const ref = useRef(null)
+  // The latest onClose, read at Esc time. NOT an effect dependency: callers
+  // pass an inline arrow, which is a new function every render, and re-running
+  // the effect then moved focus back to the dialog's first control (its close
+  // button) on every keystroke. A typed field in a sheet kept only its first
+  // character. Focus moves when the dialog opens, and only then.
+  const onCloseRef = useRef(onClose)
+  useEffect(() => { onCloseRef.current = onClose })
   useEffect(() => {
     if (!active || !ref.current) return
     const node = ref.current
@@ -37,7 +44,7 @@ export function useFocusTrap(active, onClose, { focusContainer = false } = {}) {
     const onKey = (e) => {
       if (e.key === 'Escape') {
         e.stopPropagation()
-        onClose?.()
+        onCloseRef.current?.()
         return
       }
       if (e.key !== 'Tab') return
@@ -61,7 +68,7 @@ export function useFocusTrap(active, onClose, { focusContainer = false } = {}) {
       document.removeEventListener('keydown', onKey, true)
       if (prevFocused && typeof prevFocused.focus === 'function') prevFocused.focus()
     }
-  }, [active, onClose, focusContainer])
+  }, [active, focusContainer])
 
   return ref
 }

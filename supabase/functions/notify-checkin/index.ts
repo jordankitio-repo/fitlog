@@ -1,4 +1,5 @@
 import { wantsEmail } from '../_shared/notifications.ts'
+import { mfaBlocked, mfaRequiredResponse } from '../_shared/mfa.ts'
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
   'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
@@ -43,6 +44,7 @@ Deno.serve(async (req) => {
     })
     const user = await userRes.json()
     if (!user.id) return jsonResponse({ error: 'Unauthorized' }, 401)
+    if (mfaBlocked(token, user)) return mfaRequiredResponse(corsHeaders)
 
     // Derive the coach + recipient server-side. The previous version trusted a
     // client-supplied `coachEmail`, making this an open email relay capable of

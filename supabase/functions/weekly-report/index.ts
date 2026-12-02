@@ -1,4 +1,5 @@
 import { callAnthropic } from '../_shared/anthropic.ts'
+import { mfaBlocked, mfaRequiredResponse } from '../_shared/mfa.ts'
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -56,6 +57,7 @@ async function verifyCoachOwnsClient(req: Request, clientId: unknown) {
   })
   const user = await userRes.json()
   if (!user.id) return { error: jsonResponse({ error: 'Unauthorized' }, 401) }
+  if (mfaBlocked(token, user)) return { error: mfaRequiredResponse(corsHeaders) }
 
   const relRes = await fetch(
     `${supabaseUrl}/rest/v1/coach_clients?select=id&coach_id=eq.${user.id}&client_id=eq.${clientId}&status=eq.active`,

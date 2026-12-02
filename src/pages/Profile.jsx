@@ -20,6 +20,7 @@ import { SECTION_ICONS } from '../utils/sectionIcons'
 import ConfirmDialog from '../components/ConfirmDialog'
 import HistoryImport from '../components/HistoryImport'
 import SharedPhotos from '../components/SharedPhotos'
+import TwoFactorSettings from '../components/TwoFactorSettings'
 import TargetCalculator from '../components/TargetCalculator'
 import { checkTargets, checkDayPlans, dayPlansHaveErrors, dayPlansToRow, dayPlansFromRow, sameDayPlans } from '../utils/targetChecks'
 import DayPlansEditor from '../components/DayPlansEditor'
@@ -400,6 +401,12 @@ function Profile({ session, profile, subscription, soloSubscription, onProfileUp
       photoLinks = Object.fromEntries((signed || []).map(x => [x.path, x.signedUrl]))
     }
 
+    // Two-step sign-in, as the facts about it. Never the secret or the
+    // recovery codes, which are credentials, not data.
+    const { data: mfa } = await supabase.auth.mfa.listFactors()
+    const twoStep = (mfa?.all || []).filter(f => f.status === 'verified')
+      .map(f => ({ type: f.factor_type, name: f.friendly_name, created_at: f.created_at }))
+
     const payload = {
       exported_at: new Date().toISOString(),
       account: { id: userId, email: currentSession.user.email },
@@ -424,6 +431,7 @@ function Profile({ session, profile, subscription, soloSubscription, onProfileUp
       notification_preferences: emailPreferences.data || null,
       progress_photos: photoRows.map(r => ({ ...r, download_url_7_days: photoLinks[r.path] || null })),
       photo_share_requests: photoShares.data || [],
+      two_step_sign_in: twoStep,
       coach_note_entries: coachNotes.data || [],
     }
 
@@ -1315,6 +1323,15 @@ function Profile({ session, profile, subscription, soloSubscription, onProfileUp
               </div>
             </>
           )}
+        </div>
+
+        <div style={{ height: '1px', backgroundColor: 'var(--color-border)' }} />
+
+        {/* An authenticator code after the password or emailed code. The
+            database enforces it, not just this screen
+            (docs/two-factor-design.md). */}
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-12)' }}>
+          <TwoFactorSettings email={session.user.email} />
         </div>
 
         <div style={{ height: '1px', backgroundColor: 'var(--color-border)' }} />
