@@ -9,6 +9,8 @@
 | Identity / account | email, full_name, password (hash) | Supabase Auth + `profiles` | — |
 | Profile / biometric | sex, birth_date, height_cm, activity_level, primary_goal, unit_preference | `profiles` | **health** |
 | Profile photo | avatar JPEG | Supabase Storage `avatars` (**private**, signed-URL reads) | **sensitive** (face) |
+| Progress photos | front / side / back JPEGs by date | `progress_photos` + Supabase Storage `progress-photos` (**private**, signed-URL reads; owner + active coach) | **health + sensitive** (body images) |
+| Photo-share consent | a coach's request to save one before/after (two dates), the client's answer, when, and the exact photo paths frozen at the moment of Allow; Stop sharing marks it revoked. Written only through `request_photo_share` / `decide_photo_share` / `revoke_photo_share` (Dec 1 2026) | `photo_share_requests` | — (consent record) |
 | Nutrition | food, calories, protein/carbs/fat, servings, meal grouping | `nutrition_log`, `saved_meals`(+items) | **health** |
 | Body metrics | weight + time-of-day, body measurements (neck/chest/waist/hips/arm/thigh), step counts, cardio | `weight_log`, `body_measurements`, `steps_log`, `cardio_log` | **health** |
 | Metric provenance | `source` (manual, the device that supplied it, or `import` for a weigh-in brought in from another app), `source_connection_id`, `external_id` on the three metric tables | `weight_log`, `steps_log`, `cardio_log` | **health** (context) |
@@ -27,6 +29,7 @@
 | Technical | IP, user-agent, device, usage | Supabase + Vercel request logs | — |
 | Client-side prefs | theme, notif last-seen, chart prefs | browser `localStorage` (not cookies) | — |
 | Abuse control | per-user rate-limit counters | `rate_limits` | — |
+| Two-step sign-in | authenticator (TOTP) secret and status, held by Supabase Auth; ten one-time recovery codes stored only as HMACs, never readable by the client (Dec 1 2026) | `auth.mfa_factors`, `mfa_recovery_codes` | — (credential) |
 
 **"Consumer health data"** (WA My Health My Data Act / NV SB370 / CT defns) = weight, body measurements, nutrition, fitness activity, body-composition goals, biometric profile fields, and arguably the profile photo. This is the trigger for the separate **Consumer Health Data Privacy Policy** + affirmative collection/share consent.
 
