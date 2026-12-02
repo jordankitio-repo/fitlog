@@ -47,7 +47,7 @@ import {
   Legend,
   Filler
 } from 'chart.js'
-import { Icon, Notice, Pill, Textarea, Field, IconButton, Toggle } from '../components/ui'
+import { Icon, Notice, Pill, Textarea, Field, IconButton } from '../components/ui'
 import { scrollBehavior } from '../utils/motion'
 
 ChartJS.register(
@@ -204,13 +204,6 @@ function Dashboard({ profile, hasSoloPremium = true }) {
   const [checkinInterval, setCheckinInterval] = useState(1)
   const [checkinWeekday, setCheckinWeekday] = useState(DEFAULT_CHECKIN_WEEKDAY)
   const [checkinRequested, setCheckinRequested] = useState(false)
-  // The client's consent to before/after images (profiles.share_progress_photos).
-  const [shareConsent, setShareConsent] = useState(Boolean(profile?.share_progress_photos))
-  async function saveShareConsent(on) {
-    setShareConsent(on)
-    const { error } = await supabase.from('profiles').update({ share_progress_photos: on }).eq('id', profile.id)
-    if (error) { console.error(error); setShareConsent(!on); setNotice("Couldn't save that. Try again.") }
-  }
   const [coveringCheckIn, setCoveringCheckIn] = useState(null)
   const [questions, setQuestions] = useState([])      // coach's custom check-in questions (empty = legacy form)
   const [answers, setAnswers] = useState({})          // { [questionId]: value }
@@ -1483,18 +1476,13 @@ function Dashboard({ profile, hasSoloPremium = true }) {
       {/* Progress photos, compared: the change a scale and a tape miss. */}
       <div key="photos" style={cardStyle}>
         <SectionHeader title="Progress photos">
-          <PhotoCompare userId={profile?.id} unit={weightDisplayUnit} emptyText="Add front, side and back photos on Today."
-            canExport onToast={(m) => setNotice(m)}
-            footer={profile?.role === 'client' && (
-              /* The client's consent, beside the photos it is about: off
-                 until they turn it on, and only they can. */
-              <Toggle
-                checked={shareConsent}
-                onChange={() => saveShareConsent(!shareConsent)}
-                label="Let my coach make before/after images"
-                description="For your coach to send you or, with your say-so, share."
-              />
-            )} />
+          {/* No standing consent switch here any more: a coach asks per image,
+              in the Coach thread, and what was allowed is listed in Profile ›
+              Data (utils/photoShare). The empty state is an action, not
+              directions to another tab. */}
+          <PhotoCompare userId={profile?.id} unit={weightDisplayUnit}
+            emptyAction={<Button variant="muted" size="sm" onClick={() => navigate('/log?action=photos')}>Add photos</Button>}
+            canExport onToast={(m) => setNotice(m)} />
         </SectionHeader>
       </div>
 

@@ -408,6 +408,8 @@ Deno.serve(async (req) => {
       // After the two logs whose rows reference it.
       `history_imports?user_id=eq.${uid}`,
       `body_measurements?user_id=eq.${uid}`,
+      `photo_share_requests?client_id=eq.${uid}`,
+      `photo_share_requests?coach_id=eq.${uid}`,
       `progress_photos?user_id=eq.${uid}`,
       `targets?user_id=eq.${uid}`,
       `target_versions?user_id=eq.${uid}`,

@@ -719,6 +719,23 @@ html.native-app .coach-page {
   display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2;
   overflow: hidden;
 }
+/* A coach's request to share a before/after. The report card's envelope and
+   eyebrow, but not pressable: the decision is its two buttons. The image is
+   capped at 240px tall so a pending ask never takes the whole thread; it is
+   the composite the coach would save, so it is shown whole (contain), never
+   cropped. The hairline keeps its white ground off a light panel. */
+.coach-share {
+  width: 100%; max-width: 100%;
+  display: flex; flex-direction: column; align-items: flex-start;
+  gap: var(--space-12);
+  margin-top: var(--space-8);
+}
+.coach-share-img {
+  display: block; max-height: 240px; max-width: 100%; width: auto;
+  border-radius: var(--radius); border: 1px solid var(--color-border);
+}
+.coach-share-note { margin: 0; font-size: var(--text-sm); color: var(--color-muted); }
+
 /* The card is the full width of the thread while a message is a bubble at 78%.
    That is the point: a report is not a message, and on a wide column the
    difference should be visible before the eyebrow is read. */

@@ -414,6 +414,8 @@ function Log({ session, profile, hasSoloPremium = true }) {
       if (action === 'add-food') { setOpenSection('food'); setShowCopyPanel(false); setNutritionExpanded(true) }
       if (action === 'scan') { setOpenSection('food'); setShowCopyPanel(false); setNutritionExpanded(true); setShowScanner(true) }
       if (action === 'log-weight') setOpenSection('weight')
+      // From Progress's empty photos card: today's front / side / back.
+      if (action === 'photos') setPhotoSheet(true)
       // Bring the field into view and give it the cursor once it has rendered.
       // (iOS raises the keyboard only for a focus that comes from a tap, so on
       // the phone this places the reader at the field; one tap types.)
