@@ -7,7 +7,9 @@ import Skeleton from './Skeleton'
 import ActionSheet from './ActionSheet'
 import ConfirmDialog from './ConfirmDialog'
 import { POSES, listPhotos, savePhoto, deletePhoto, signPhotos, datesFor, weightNear, weightsAround, photoSets } from '../utils/progressPhotos'
-import { beforeAfterImage, saveBlob } from '../utils/beforeAfterImage'
+import { saveBlob } from '../utils/beforeAfterImage'
+import { askBlock, fetchShareRequests, requestFor, requestShare, shareErrorMessage, pairPhotos, shareImage, stampDate } from '../utils/photoShare'
+import { supabase } from '../supabase'
 import { convertWeight, unitLabel } from '../utils/weightTarget'
 import { useFocusTrap } from '../hooks/useFocusTrap'
 import { parseLocalDateString, toLocalDateString, addDays } from '../utils/dateHelpers'
@@ -323,12 +325,23 @@ export function PhotoSetGrid({ before, after, urls, weightText }) {
   )
 }
 
-// `canExport`: whether this reader may save a before/after image (the client
-// always, for their own photos; the coach when the client has allowed it).
-// `exportNote`: the line shown instead, when they may not. `footer`: the
-// client's consent switch, under everything.
-export function PhotoCompare({ userId, emptyText, unit = 'lbs', canExport = false, exportNote = null, footer = null, onToast }) {
+// `canExport`: the client, saving a before/after of their own photos.
+// `share`: the coach, who saves one only when the client has allowed that
+// exact image ({ clientFirstName }); see utils/photoShare. `emptyAction`: a
+// control under "No photos yet".
+export function PhotoCompare({ userId, emptyText, emptyAction = null, unit = 'lbs', canExport = false, share = null, onToast }) {
   const { photos, urls, error, retry } = usePhotos(userId)
+  const [requests, setRequests] = useState(null)
+  const [asking, setAsking] = useState(null) // { before, after } awaiting confirm
+  const sharing = Boolean(share)
+  useEffect(() => {
+    if (!sharing || !userId) return undefined
+    let live = true
+    supabase.auth.getUser().then(({ data }) => fetchShareRequests({ coachId: data?.user?.id, clientId: userId }))
+      .then(r => { if (live) setRequests(r) })
+      .catch(e => { console.error(e); if (live) setRequests([]) })
+    return () => { live = false }
+  }, [sharing, userId])
   const [weights, setWeights] = useState([])
   const [pose, setPose] = useState(null)
   const [before, setBefore] = useState(null)
@@ -366,7 +379,7 @@ export function PhotoCompare({ userId, emptyText, unit = 'lbs', canExport = fals
       <div style={{ padding: 'var(--space-8) 0' }}>
         <p style={{ fontSize: 'var(--text-base)', fontWeight: 'var(--weight-medium)' }}>No photos yet</p>
         {emptyText && <p style={{ fontSize: 'var(--text-sm)', color: 'var(--color-muted)', marginTop: 'var(--space-2)' }}>{emptyText}</p>}
-        {footer}
+        {emptyAction && <div style={{ marginTop: 'var(--space-12)' }}>{emptyAction}</div>}
       </div>
     )
   }
@@ -404,6 +417,21 @@ export function PhotoCompare({ userId, emptyText, unit = 'lbs', canExport = fals
     delta != null && (delta === 0 ? 'Same weight' : `${delta > 0 ? '+' : '\u2212'}${Math.abs(delta).toFixed(1)} ${unitLabel(unit)}`),
     `${days} day${days === 1 ? '' : 's'} apart`,
   ].filter(Boolean).join(' \u00b7 ')
+
+  // Save the before/after of `paths` (see utils/photoShare.shareImage).
+  async function save(paths, before, after) {
+    if (!paths) { onToast?.('These two dates share no pose.', 'error'); return }
+    setExporting(true)
+    try {
+      const blob = await shareImage({ userId, paths, before, after, unit })
+      await saveBlob(blob, `before-after-${before}-${after}.jpg`)
+    } catch (e) {
+      console.error(e)
+      onToast?.(e?.message === 'photos_missing' ? 'Some of these photos were removed.' : "Couldn't make the image. Try again.", 'error')
+    } finally {
+      setExporting(false)
+    }
+  }
 
   // A calendar with only the photo days choosable (PhotoDatePicker).
   const dateSelect = (label, value, onChange) => (
@@ -496,31 +524,73 @@ export function PhotoCompare({ userId, emptyText, unit = 'lbs', canExport = fals
         </div>
       )}
 
-      {/* A before/after image of the two dates, every pose both have. */}
-      {b && (canExport ? (
+      {/* A before/after image of the two dates, every pose both have. The
+          client saves their own freely. The coach asks first, per image, and
+          saves only the photos the client allowed (utils/photoShare). */}
+      {b && canExport && (
         <div>
-          <Button variant="muted" size="sm" loading={exporting} disabled={exporting} onClick={async () => {
-            setExporting(true)
-            try {
-              const setOf = (d) => sets.find(x => x.date === d)
-              const urlsOf = (set) => Object.fromEntries(Object.entries(set.byPose).map(([k, ph]) => [k, urls[ph.path]]))
-              const blob = await beforeAfterImage({
-                before: { date: b, weight: weightText(b), urls: urlsOf(setOf(b)) },
-                after: { date: a, weight: weightText(a), urls: urlsOf(setOf(a)) },
-                dateLabel: dayLabel,
-              })
-              await saveBlob(blob, `before-after-${b}-${a}.jpg`)
-            } catch (e) {
-              console.error(e)
-              onToast?.(e?.message === 'No pose is in both sets.' ? 'These two dates share no pose.' : "Couldn't make the image. Try again.", 'error')
-            } finally {
-              setExporting(false)
-            }
-          }}>Save before/after</Button>
+          <Button variant="muted" size="sm" loading={exporting} disabled={exporting} onClick={() => save(pairPhotos(photos, b, a), b, a)}>
+            Save before/after
+          </Button>
         </div>
-      ) : exportNote && (
-        <p style={{ fontSize: 'var(--text-xs)', color: 'var(--color-muted)', margin: 0 }}>{exportNote}</p>
-      ))}
+      )}
+      {b && sharing && requests && (() => {
+        const req = requestFor(requests, b, a)
+        const status = { fontSize: 'var(--text-sm)', color: 'var(--color-muted)', margin: 0 }
+        const blocked = !req && askBlock(requests)
+        if (blocked) {
+          return (
+            <p style={status}>
+              {blocked.reason === 'pending'
+                ? `Waiting on ${share?.clientFirstName || 'your client'}'s answer to your other request`
+                : `You can ask again from ${stampDate(blocked.until)}`}
+            </p>
+          )
+        }
+        if (!req) {
+          return (
+            <div>
+              <Button variant="muted" size="sm" onClick={() => setAsking({ before: b, after: a })}>Ask to share</Button>
+            </div>
+          )
+        }
+        if (req.status === 'allowed') {
+          return (
+            <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-12)', flexWrap: 'wrap' }}>
+              <Button variant="muted" size="sm" loading={exporting} disabled={exporting} onClick={() => save(req.photos, b, a)}>
+                Save before/after
+              </Button>
+              <p style={status}>Allowed {stampDate(req.decided_at)}</p>
+            </div>
+          )
+        }
+        return (
+          <p style={status}>
+            {req.status === 'pending' ? `Asked ${stampDate(req.requested_at)}`
+              : req.status === 'declined' ? 'Not shared' : 'Sharing stopped'}
+          </p>
+        )
+      })()}
+
+      <ConfirmDialog
+        open={Boolean(asking)}
+        title={`Ask ${share?.clientFirstName || 'your client'} if you can share these?`}
+        message="They'll see the exact image and decide."
+        confirmLabel="Ask"
+        onCancel={() => setAsking(null)}
+        onConfirm={async () => {
+          const pair = asking
+          setAsking(null)
+          try {
+            const row = await requestShare(userId, pair.before, pair.after)
+            setRequests(rs => [row, ...(rs || []).filter(r => r.id !== row.id)])
+            onToast?.(`Asked ${share?.clientFirstName || 'your client'}.`)
+          } catch (e) {
+            console.error(e)
+            onToast?.(shareErrorMessage(e), 'error')
+          }
+        }}
+      />
 
       <PhotoViewer
         open={Boolean(viewing)}

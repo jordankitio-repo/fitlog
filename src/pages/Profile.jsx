@@ -19,6 +19,7 @@ import AppleHealthSettings from '../components/AppleHealthSettings'
 import { SECTION_ICONS } from '../utils/sectionIcons'
 import ConfirmDialog from '../components/ConfirmDialog'
 import HistoryImport from '../components/HistoryImport'
+import SharedPhotos from '../components/SharedPhotos'
 import TargetCalculator from '../components/TargetCalculator'
 import { checkTargets, checkDayPlans, dayPlansHaveErrors, dayPlansToRow, dayPlansFromRow, sameDayPlans } from '../utils/targetChecks'
 import DayPlansEditor from '../components/DayPlansEditor'
@@ -363,7 +364,7 @@ function Profile({ session, profile, subscription, soloSubscription, onProfileUp
       profile, targets, targetVersions, nutrition, weight, cardio, steps, measurements,
       savedMeals, savedMealItems, dayComplete, checkIns, messages, notifications,
       deviceConnections, deviceMetricSources, healthConsents,
-      emailPreferences, progressPhotos, coachNotes, historyImports,
+      emailPreferences, progressPhotos, photoShares, coachNotes, historyImports,
     ] = await Promise.all([
       supabase.from('profiles').select('*').eq('id', userId).maybeSingle(),
       supabase.from('targets').select('*').eq('user_id', userId),
@@ -384,6 +385,7 @@ function Profile({ session, profile, subscription, soloSubscription, onProfileUp
       supabase.from('health_data_consents').select('*').eq('user_id', userId).order('granted_at', { ascending: true }),
       supabase.from('notification_preferences').select('*').eq('user_id', userId).maybeSingle(),
       supabase.from('progress_photos').select('*').eq('user_id', userId).order('taken_on', { ascending: true }),
+      supabase.from('photo_share_requests').select('*').or(`client_id.eq.${userId},coach_id.eq.${userId}`).order('requested_at', { ascending: true }),
       // A coach's private notes are the coach's own writing, so they are in
       // the coach's export (and never in the client's).
       supabase.from('coach_note_entries').select('*').eq('coach_id', userId).order('created_at', { ascending: true }),
@@ -421,6 +423,7 @@ function Profile({ session, profile, subscription, soloSubscription, onProfileUp
       health_data_consents: healthConsents.data || [],
       notification_preferences: emailPreferences.data || null,
       progress_photos: photoRows.map(r => ({ ...r, download_url_7_days: photoLinks[r.path] || null })),
+      photo_share_requests: photoShares.data || [],
       coach_note_entries: coachNotes.data || [],
     }
 
@@ -1356,6 +1359,11 @@ function Profile({ session, profile, subscription, soloSubscription, onProfileUp
         </SettingRow>
 
         <div style={{ height: '1px', backgroundColor: 'var(--color-border)' }} />
+
+        {/* The before/after images this client let their coach save, each one
+            revocable. Nothing at all until there is one (it draws its own
+            divider). */}
+        {profile?.role === 'client' && <SharedPhotos userId={session.user.id} />}
 
         {/* Past food and weight from another app. Not for coaches: they have
             no log of their own. */}

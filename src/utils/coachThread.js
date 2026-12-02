@@ -27,12 +27,12 @@ export function threadRows(items) {
       out.push({ kind: 'day', key: `d-${day}`, at: it.at })
       lastSender = null
     }
-    // A report is never a continuation: it is a different KIND of thing, and
-    // the gap before it is what says so.
-    const sender = it.report ? null : it.message.sender_id
+    // A report or a photo request is never a continuation: it is a
+    // different KIND of thing, and the gap before it is what says so.
+    const sender = it.report || it.share ? null : it.message.sender_id
     out.push({
       ...it,
-      kind: it.report ? 'report' : 'message',
+      kind: it.report ? 'report' : it.share ? 'photoShare' : 'message',
       cont: sender !== null && sender === lastSender,
     })
     lastDay = day

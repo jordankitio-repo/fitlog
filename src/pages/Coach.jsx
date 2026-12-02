@@ -15,6 +15,8 @@ import { refreshNotifications } from '../utils/notifyRefresh'
 import ReportReader, { ReportArchive } from './Reports'
 import { leadOf } from '../utils/reportFeed'
 import { threadRows } from '../utils/coachThread'
+import { fetchShareRequests } from '../utils/photoShare'
+import PhotoShareCard from '../components/PhotoShareCard'
 import { fetchMessageWindow, refreshSize, growSize, hasOlderMessages } from '../utils/messageThread'
 import { dayStamp, relativeTime } from '../utils/relativeTime'
 
@@ -130,6 +132,7 @@ export default function Coach({ profile, archiveOpen = false }) {
   // yet. Say hello." for a beat on every visit, to a client mid-conversation.
   const [threadLoaded, setThreadLoaded] = useState(false)
   const endRef = useRef(null)
+  const coachIdRef = useRef(null)
   const msgsRef = useRef(null)
 
   // One fetch for the surface, because the surface is one list. Messages and
@@ -141,11 +144,16 @@ export default function Coach({ profile, archiveOpen = false }) {
   const fetchThread = useCallback(async (size = refreshSize(0)) => {
     const { data: { session } } = await supabase.auth.getSession()
     if (!session) return
-    const [msgRes, repRes] = await Promise.all([
+    const [msgRes, repRes, shares] = await Promise.all([
       fetchMessageWindow((q) => q.eq('client_id', session.user.id), size),
       supabase.from('reports').select('id, subject, content, created_at, read_at', { count: 'exact' })
         .order('created_at', { ascending: false })
         .limit(THREAD_REPORTS),
+      // Requests to share a before/after. Only the CURRENT coach's: a former
+      // coach's unanswered ask must not be answerable from here.
+      coachIdRef.current
+        ? fetchShareRequests({ coachId: coachIdRef.current, clientId: session.user.id }).catch((e) => { console.error(e); return [] })
+        : [],
     ])
     if (msgRes.error) { console.error(msgRes.error); return }
     if (repRes.error) console.error(repRes.error)
@@ -158,6 +166,7 @@ export default function Coach({ profile, archiveOpen = false }) {
     setItems([
       ...messages.map(m => ({ key: `m${m.id}`, at: m.created_at, message: m })),
       ...reports.map(r => ({ key: `r${r.id}`, at: r.created_at, report: r })),
+      ...shares.map(r => ({ key: `p${r.id}`, at: r.requested_at, share: r })),
     ].sort((a, b) => new Date(a.at) - new Date(b.at)))
 
     // Opening the thread IS reading it, for messages — but only when the
@@ -198,6 +207,7 @@ export default function Coach({ profile, archiveOpen = false }) {
         .from('coach_clients').select('coach_id, paused_until')
         .eq('client_id', session.user.id).eq('status', 'active').maybeSingle()
       if (!rel) { setNoCoach(true); return }
+      coachIdRef.current = rel.coach_id
       const todayIso = new Date().toLocaleDateString('en-CA')
       setPausedUntil(rel.paused_until && rel.paused_until >= todayIso ? rel.paused_until : null)
       const [{ data: c }, { data: away }] = await Promise.all([
@@ -437,6 +447,19 @@ export default function Coach({ profile, archiveOpen = false }) {
                 {rows.map(row => {
                   if (row.kind === 'day') {
                     return <p key={row.key} className="coach-day">{dayStamp(row.at)}</p>
+                  }
+                  if (row.kind === 'photoShare') {
+                    return (
+                      <PhotoShareCard
+                        key={row.key}
+                        request={row.share}
+                        coachFirstName={coach?.full_name?.split(' ')[0] || 'Your coach'}
+                        onChange={(next) => {
+                          setItems(its => its.map(it => (it.key === row.key ? { ...it, share: next } : it)))
+                          refreshNotifications()
+                        }}
+                      />
+                    )
                   }
                   if (row.kind === 'report') {
                     return (

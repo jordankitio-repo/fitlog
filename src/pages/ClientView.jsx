@@ -4179,7 +4179,7 @@ async function sendMessage(text) {
           {!isCollapsed('photos') && (
             <PhotoCompare key={clientId} userId={clientId} unit={weightDisplayUnit}
               emptyText={`${clientFirstName} adds these in their check-in or on their Today tab.`}
-              canExport={Boolean(clientProfile?.share_progress_photos)}
+              share={{ clientFirstName }}
               onToast={showToast} />
           )}
         </SectionHeader>
