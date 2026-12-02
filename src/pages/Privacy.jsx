@@ -14,7 +14,7 @@ export default function Privacy() {
       <h1 style={{ fontSize: 'var(--text-xl)', fontWeight: 700, letterSpacing: '-0.02em', marginBottom: 8 }}>
         Privacy Policy
       </h1>
-      <p style={{ color: 'var(--color-muted)', marginBottom: 48 }}>Last updated October 15, 2026</p>
+      <p style={{ color: 'var(--color-muted)', marginBottom: 48 }}>Last updated December 1, 2026</p>
 
       <section style={{ marginBottom: 40 }}>
         <p style={p}>
@@ -42,6 +42,7 @@ export default function Privacy() {
           <li style={li}>Health and fitness data you voluntarily enter: body weight, body measurements (e.g. neck, chest, waist, hips, arm, thigh), nutrition intake (calories and macronutrients), cardio activity, and step counts</li>
           <li style={li}>Profile and biometric details used to estimate your daily targets: sex, date of birth, height, activity level, and your weight or body-composition goals</li>
           <li style={li}>A profile photo, if you choose to upload one (stored in our Supabase storage)</li>
+          <li style={li}>Progress photos (front, side and back) that you choose to take, stored privately in our Supabase storage</li>
           <li style={li}>Coaching content: targets set by coaches, messages, reports, check-ins, and private notes</li>
           <li style={li}>Payment information (processed by Stripe — we do not store your card details)</li>
         </ul>
@@ -91,7 +92,10 @@ export default function Privacy() {
         <p style={p}>
           Coach and client data is shared between coach and client within the platform as a core feature of the
           Services. Coaches can view their connected clients' logged data. Clients can view reports and messages
-          sent by their coach.
+          sent by their coach. A coach can also ask to save a before/after image of a client's progress photos
+          to show their results publicly; they can save it only if the client allows that exact image, and the
+          client can stop sharing it at any time in Profile › Data › Shared photos. See our Consumer Health Data
+          Privacy Policy for details.
         </p>
       </section>
 
@@ -143,7 +147,7 @@ export default function Privacy() {
         <p style={p}>
           When you delete your account via the Profile page, we permanently delete all of your data from our
           active databases. This includes your nutrition logs, weight logs, body measurements, cardio logs,
-          step logs, profile and biometric details, any uploaded profile photo, messages, reports, and all
+          step logs, profile and biometric details, any uploaded profile and progress photos, messages, reports, and all
           other data associated with your account.
         </p>
       </section>
@@ -215,8 +219,8 @@ export default function Privacy() {
         <p style={p}>
           We have implemented appropriate technical and organizational security measures to protect your personal
           information. These include row-level security on all database tables, encrypted connections (HTTPS),
-          server-side API key management, hashed password storage, and a private, access-controlled store for
-          profile photos. However, no electronic transmission or storage system is 100% secure, and we cannot
+          server-side API key management, hashed password storage, a private, access-controlled store for
+          profile and progress photos, and optional two-step sign-in with an authenticator app. However, no electronic transmission or storage system is 100% secure, and we cannot
           guarantee absolute security. If a breach affecting your personal information occurs, we will notify you
           and any relevant authorities as required by applicable law, including the FTC Health Breach Notification
           Rule.

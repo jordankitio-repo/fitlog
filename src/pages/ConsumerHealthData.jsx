@@ -27,7 +27,7 @@ export default function ConsumerHealthData({ embedded = false }) {
         Consumer Health Data Privacy Policy
       </h1>
       )}
-      <p style={{ color: 'var(--color-muted)', marginBottom: 48 }}>Effective June 24, 2026 · Last updated October 26, 2026</p>
+      <p style={{ color: 'var(--color-muted)', marginBottom: 48 }}>Effective June 24, 2026 · Last updated December 1, 2026</p>
 
       <section style={{ marginBottom: 40 }}>
         <p style={p}>
@@ -54,6 +54,7 @@ export default function ConsumerHealthData({ embedded = false }) {
           <li style={li}>If you connect Apple Health: your daily steps and walking distance, weigh-ins, and workouts (type, duration, calories burned, average and maximum heart rate, distance, and the device or app that recorded them), and your sex, date of birth and height, read when you connect to fill in your profile</li>
           <li style={li}>Biometric and profile details used to estimate targets: sex, date of birth, height, activity level, and body-composition goals</li>
           <li style={li}>A profile photo, if you choose to upload one</li>
+          <li style={li}>Progress photos (front, side and back) that you choose to take, and before/after images made from them</li>
           <li style={li}>Coaching content that reflects the above: check-ins, coach targets and notes, reports, and messages</li>
         </ul>
       </section>
@@ -91,6 +92,7 @@ export default function ConsumerHealthData({ embedded = false }) {
         <p style={p}>We share consumer health data only as needed to run the Services:</p>
         <ul style={ul}>
           <li style={li}><strong style={{ color: 'var(--color-text)' }}>Your coach or connected clients</strong> — sharing data between a coach and the client they are connected with is the core function of the Services.</li>
+          <li style={li}><strong style={{ color: 'var(--color-text)' }}>Your coach, to post a before/after, only with your permission for each image</strong> — a coach can ask to save a before/after image of your progress photos to show their clients' results, for example on social media or their website. They can save it only if you allow that exact image, after seeing it. You can stop sharing it at any time in Profile › Data › Shared photos. Stopping prevents any new saves but cannot recall a copy your coach has already posted; ask your coach to take it down, or contact us and we will ask them.</li>
           <li style={li}><strong style={{ color: 'var(--color-text)' }}>Supabase</strong> — our database, authentication, and storage provider (hosted on AWS, U.S. East), which stores your data on our behalf.</li>
           <li style={li}><strong style={{ color: 'var(--color-text)' }}>Anthropic</strong> — when an AI feature is triggered, the relevant logged data is sent to Anthropic's Claude API to generate the text. Anthropic does not use it to train models.</li>
           <li style={li}><strong style={{ color: 'var(--color-text)' }}>Resend</strong> — our transactional email provider, used to send coaching-related notifications.</li>
@@ -121,6 +123,11 @@ export default function ConsumerHealthData({ embedded = false }) {
           consent.
         </p>
         <p style={p}>
+          Letting your coach post a before/after image of your progress photos is one such use. We ask for it
+          separately for each image, show you the exact image first, and share nothing unless you choose Allow.
+          Saying no has no effect on your coaching or your account.
+        </p>
+        <p style={p}>
           You can withdraw consent at any time by deleting the relevant entries or your account. Because we never sell
           consumer health data or share it for targeted advertising, we do not seek the separate written authorization
           that those activities would require under the law.
@@ -132,8 +139,8 @@ export default function ConsumerHealthData({ embedded = false }) {
         <p style={p}>You have the right to:</p>
         <ul style={ul}>
           <li style={li}><strong style={{ color: 'var(--color-text)' }}>Access</strong> — confirm whether we process your consumer health data and get a copy. Use "Export my data" on your <a href="/profile" style={link}>Profile</a> page, which downloads all of it.</li>
-          <li style={li}><strong style={{ color: 'var(--color-text)' }}>Delete</strong> — request deletion of your consumer health data. Deleting your account on the Profile page permanently removes your data from our systems, including your profile photo. Our service providers are contractually required to delete data they process for us, and data sent to our AI provider is automatically deleted within about 30 days.</li>
-          <li style={li}><strong style={{ color: 'var(--color-text)' }}>Withdraw consent</strong> — stop logging, delete entries, or delete your account at any time.</li>
+          <li style={li}><strong style={{ color: 'var(--color-text)' }}>Delete</strong> — request deletion of your consumer health data. Deleting your account on the Profile page permanently removes your data from our systems, including your profile and progress photos. Our service providers are contractually required to delete data they process for us, and data sent to our AI provider is automatically deleted within about 30 days.</li>
+          <li style={li}><strong style={{ color: 'var(--color-text)' }}>Withdraw consent</strong> — stop logging, delete entries, stop sharing a before/after image (Profile › Data › Shared photos), or delete your account at any time.</li>
           <li style={li}><strong style={{ color: 'var(--color-text)' }}>Appeal</strong> — if we deny a request, you may appeal by replying to our decision; we will respond with our reasoning. Washington residents may also contact the Washington State Attorney General.</li>
         </ul>
         <p style={p}>
@@ -160,8 +167,9 @@ export default function ConsumerHealthData({ embedded = false }) {
         <h2 style={h2}>8. How we protect it</h2>
         <p style={p}>
           Consumer health data is protected by row-level security on every database table, encrypted (HTTPS)
-          connections, hashed passwords, server-side key management, and a private, access-controlled store for
-          profile photos. Access is limited to you, a coach you are actively connected with, and the service
+          connections, hashed passwords, server-side key management, a private, access-controlled store for
+          profile and progress photos, and optional two-step sign-in with an authenticator app, which our database
+          enforces on every request. Access is limited to you, a coach you are actively connected with, and the service
           providers listed above. If a breach affecting your health data occurs, we will notify you consistent with
           the FTC Health Breach Notification Rule and applicable state law.
         </p>
