@@ -254,14 +254,16 @@ export default function Landing() {
           </ul>
         </div>
         <figure className="lp-hero-visual lp-hero-shot">
-          <img
-            src={hero.shot.img}
-            alt={hero.shot.alt}
-            width={hero.shot.width}
-            height={hero.shot.height}
-            fetchPriority="high"
-            decoding="async"
-          />
+          <div className="lp-frame lp-frame-phone">
+            <img
+              src={hero.shot.img}
+              alt={hero.shot.alt}
+              width={hero.shot.width}
+              height={hero.shot.height}
+              fetchPriority="high"
+              decoding="async"
+            />
+          </div>
           <figcaption>{hero.shot.note}</figcaption>
         </figure>
       </section>
@@ -298,13 +300,15 @@ export default function Landing() {
                   <h3 className="lp-feature-title">{f.title}</h3>
                   <p className="lp-feature-text">{f.copy}</p>
                 </div>
-                <figure className="lp-feature-shot">
-                  <picture>
-                    {f.imgPhone && (
-                      <source media="(max-width: 768px)" srcSet={f.imgPhone} width={f.phoneWidth} height={f.phoneHeight} />
-                    )}
-                    <img src={f.img} alt={f.alt} width={f.width} height={f.height} loading="lazy" decoding="async" />
-                  </picture>
+                <figure className={`lp-feature-shot${f.bleed ? ' is-bleed' : ''}`}>
+                  <div className="lp-frame">
+                    <picture>
+                      {f.imgPhone && (
+                        <source media="(max-width: 768px)" srcSet={f.imgPhone} width={f.phoneWidth} height={f.phoneHeight} />
+                      )}
+                      <img src={f.img} alt={f.alt} width={f.width} height={f.height} loading="lazy" decoding="async" />
+                    </picture>
+                  </div>
                   <figcaption>{instruments.sampleNote}</figcaption>
                 </figure>
               </article>

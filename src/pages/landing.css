@@ -168,15 +168,45 @@ button.lp-cta { font-family: inherit; box-shadow: none; outline-offset: 3px; }
 .lp-trust-item { font-size: 0.82rem; color: var(--lp-muted); letter-spacing: -0.01em; }
 .lp-trust-item + .lp-trust-item::before { content: '·'; margin: 0 10px; color: var(--lp-line-strong); }
 
+/* ---------- SCREENSHOT FRAME ---------- */
+/* Every product screenshot sits in the same frame, so they read as part of the
+   page and not as grey rectangles pasted onto black. The app's own surface
+   (#141414) is greyer than the page; a bezel a step lighter than the page,
+   lit along its top edge, sits between the two. Depth is layered shadow plus a
+   faint NEUTRAL backlight (not green: the page already spends its green). */
+.lp-hero-shot, .lp-feature-shot { position: relative; isolation: isolate; }
+.lp-hero-shot::before, .lp-feature-shot::before {
+  content: ''; position: absolute; inset: -14% -12%; z-index: -1; pointer-events: none;
+  background: radial-gradient(closest-side, rgba(232, 245, 236, 0.07), transparent);
+}
+.lp-frame {
+  position: relative; overflow: hidden;
+  padding: 7px; border-radius: 18px;
+  background: linear-gradient(180deg, #1b1f1c 0%, #111412 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.09),
+    0 0 0 1px rgba(232, 245, 236, 0.09),
+    0 2px 4px rgba(0, 0, 0, 0.35),
+    0 18px 36px -10px rgba(0, 0, 0, 0.55),
+    0 50px 100px -30px rgba(0, 0, 0, 0.75);
+}
+.lp-frame img {
+  display: block; width: 100%; height: auto; border-radius: 12px;
+  /* hairline where the screen meets the bezel */
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.5);
+}
+
 /* ---------- HERO SHOT ---------- */
 /* A real screenshot of the client list (phone layout), framed like a phone
    screen. Replaced the outdated product video on 2026-12-03. */
 .lp-hero-shot { margin: 0; justify-self: center; width: 100%; max-width: 440px; }
-.lp-hero-shot img {
-  display: block; width: 100%; height: auto;
-  border-radius: 28px; border: 1px solid var(--lp-line-strong);
-  box-shadow: 0 40px 90px rgba(0, 0, 0, 0.6);
+/* The list dissolves into the hero instead of ending on a cut-off card. */
+.lp-frame-phone {
+  border-radius: 34px; padding: 9px;
+  -webkit-mask-image: linear-gradient(180deg, #000 72%, transparent 100%);
+          mask-image: linear-gradient(180deg, #000 72%, transparent 100%);
 }
+.lp-frame-phone img { border-radius: 26px; }
 .lp-hero-shot figcaption {
   margin-top: 10px; text-align: right;
   font-family: var(--lp-mono); font-size: 0.66rem; letter-spacing: 0.1em; text-transform: uppercase; color: var(--lp-muted);
@@ -241,13 +271,18 @@ button.lp-cta { font-family: inherit; box-shadow: none; outline-offset: 3px; }
 .lp-feature-title { margin: 0 0 14px; font-size: clamp(1.4rem, 2.2vw, 1.75rem); font-weight: 800; letter-spacing: -0.03em; line-height: 1.15; color: var(--lp-text); }
 .lp-feature-text { margin: 0; font-size: 1rem; line-height: 1.7; color: var(--lp-body); letter-spacing: -0.01em; }
 .lp-feature-shot { margin: 0; }
-.lp-feature-shot img {
-  display: block; width: 100%; height: auto;
-  border-radius: 14px; border: 1px solid var(--lp-line-strong);
-  box-shadow: 0 30px 70px rgba(0, 0, 0, 0.5);
-}
 /* The compliance grid is square-ish; capped so it doesn't tower over its copy. */
-.lp-feature:nth-child(3) .lp-feature-shot img { max-width: 420px; margin-left: auto; margin-right: auto; }
+.lp-feature:nth-child(3) .lp-frame { max-width: 440px; margin-left: auto; margin-right: auto; }
+/* The ranked table is shown wider than its column and fades off to the right,
+   so its text reads at a useful size. The frame clips it; nothing scrolls. */
+@media (min-width: 769px) {
+  .lp-feature-shot.is-bleed .lp-frame {
+    border-top-right-radius: 0; border-bottom-right-radius: 0; padding-right: 0;
+    -webkit-mask-image: linear-gradient(90deg, #000 80%, transparent 100%);
+            mask-image: linear-gradient(90deg, #000 80%, transparent 100%);
+  }
+  .lp-feature-shot.is-bleed img { width: 122%; max-width: none; }
+}
 .lp-feature-shot figcaption {
   margin-top: 10px; text-align: right;
   font-family: var(--lp-mono); font-size: 0.66rem; letter-spacing: 0.1em; text-transform: uppercase; color: var(--lp-muted);
@@ -354,7 +389,7 @@ button.lp-cta { font-family: inherit; box-shadow: none; outline-offset: 3px; }
   .lp-section-lede { margin-bottom: 28px; }
   .lp-pain-list { grid-template-columns: 1fr; gap: 20px; }
   .lp-features { gap: 48px; }
-  .lp-feature:nth-child(3) .lp-feature-shot img { max-width: 100%; }
+  .lp-feature:nth-child(3) .lp-frame { max-width: 100%; }
   .lp-founding { grid-template-columns: 1fr; }
   .lp-founding-col { padding: 22px 22px; }
   .lp-founding-col + .lp-founding-col { border-left: 0; border-top: 1px solid var(--lp-line); }
