@@ -76,16 +76,30 @@ export const hero = {
     'No client caps',
     'No card required',
   ],
-  // The hero visual is a real screenshot of the client list (phone layout),
-  // ranked by attention. Cropped to six rows so the ranking itself is visible:
-  // red at the top, amber, then green. It replaced the July 2026 product video, which showed
-  // the pre-redesign roster (pills with dots, kg, "Coach Dashboard") and
-  // misspelled the brand in a burned-in caption.
-  shot: {
-    img: '/landing/triage-phone.webp',
-    alt: 'The Gardnr client list on a phone, ranked by attention. In red at the top: Hugo Bennett, 6 days no log; Iris Calder, never logged; Dan Moreau, 0 of 28 days on target. Then in amber: Gia Ferrante, 3 days no log; Tom Byrne, 18 of 28 days on target. Then in green: Ava Lindqvist, logged today.',
-    width: 820,
-    height: 1276,
+  // The hero shows both sides at once (2026-12-03, after the Kahunas
+  // homepage): the coach's client list on desktop, with a client's Today screen
+  // on a phone overlapping its corner. "Clients log here, you see it there"
+  // without reading a word. Real screenshots on sample data, US units.
+  // Phones get `phone` alone: the desktop list is unreadable at phone width.
+  shots: {
+    coach: {
+      img: '/landing/hero-coach.webp',
+      width: 2000,
+      height: 1236,
+      alt: 'The coach’s client list in Gardnr, ranked by attention. At the top in red: Hugo Bennett, 6 days no log; Iris Calder, never logged; Dan Moreau, 0 of 28 days on target. Then amber, then clients who logged today in green.',
+    },
+    client: {
+      img: '/landing/hero-client.webp',
+      width: 585,
+      height: 1266,
+      alt: 'A client’s Today screen on their phone: calories, protein, carbs and fat against their targets, cardio, steps and weight, and the meals they logged.',
+    },
+    phone: {
+      img: '/landing/triage-phone.webp',
+      width: 820,
+      height: 1276,
+      alt: 'The Gardnr client list on a phone, ranked by attention. In red at the top: Hugo Bennett, 6 days no log; Iris Calder, never logged; Dan Moreau, 0 of 28 days on target. Then in amber: Gia Ferrante, 3 days no log; Tom Byrne, 18 of 28 days on target. Then in green: Ava Lindqvist, logged today.',
+    },
     note: 'Sample data',
   },
 }
@@ -113,17 +127,17 @@ export const instruments = {
   items: [
     {
       title: 'See who needs you first.',
-      copy: 'Your client list ranks itself by compliance and last log. The client who went quiet five days ago is at the top, not the one who messaged most recently.',
-      img: '/landing/triage.webp',
-      alt: 'Gardnr client list ranked by attention: Hugo Bennett, 6 days no log, at the top; clients who logged today at the bottom.',
-      width: 1600,
-      height: 1049,
-      // The desktop table is unreadable at phone width, so
-      // phones get the summary of the same screen instead (the list itself
-      // is already the hero image).
-      // The desktop table is shown larger than its column and fades off to
-      // the right, so its text is readable at landing-page size.
-      bleed: true,
+      // The coach picks the order (View: Attention, Compliance, Last logged,
+      // Check-in). "Ranks itself" undersold that and was not quite true.
+      copy: 'Sort your clients by what matters to you: who needs attention, compliance, last log or check-in. The client who went quiet five days ago doesn’t get buried.',
+      // Desktop: the list as a coach sees it on their phone (the desktop list
+      // is already the hero). Phones: the summary of the same screen, since
+      // the list itself is their hero image.
+      img: '/landing/triage-phone.webp',
+      alt: 'The Gardnr client list on a phone, ranked by attention: Hugo Bennett, 6 days no log, at the top; clients who logged today at the bottom.',
+      width: 820,
+      height: 1276,
+      tall: true,
       imgPhone: '/landing/triage-summary-phone.webp',
       phoneWidth: 900,
       phoneHeight: 550,
@@ -133,18 +147,42 @@ export const instruments = {
       // An unmeasured time saving ("about a minute instead of an evening") was
       // cut on 2026-12-03: a number in marketing copy needs evidence behind it.
       copy: 'Each week’s report is drafted from that client’s real data. Review it, edit it, send it, instead of writing it from scratch.',
-      img: '/landing/report.webp',
-      alt: 'A drafted weekly report with a subject line, the report as the client will see it, and Send to client and Edit buttons.',
-      width: 1492,
-      height: 898,
+      // Rendered live (ReportDraft in Landing.jsx): each figure from the
+      // client's week lights up as the line it produced appears in the draft.
+      // Same sample report as the screenshot it replaced (report.webp), with
+      // its two em dashes taken out (no em dashes in UI copy).
+      live: 'report',
+      alt: 'A weekly report being drafted from a client’s week. Above it, Maya’s figures: adherence 94%, weight trending down, waist down 2 inches, steps on target 7 of 7 days. Each figure lights up as the line it produced appears in the draft, then the Send to client button becomes ready.',
+      demo: {
+        subjectLabel: 'Subject',
+        subject: 'Great week, and the weekend held',
+        weekLabel: 'Maya’s week',
+        stats: [
+          { label: 'Adherence', value: '94%' },
+          { label: 'Weight', value: '↓ trend' },
+          { label: 'Waist', value: '−2 in' },
+          { label: 'Steps', value: '7/7 days' },
+        ],
+        previewLabel: 'As Maya will see it',
+        // One line per stat above, in the same order; `close` comes last.
+        lines: [
+          { lead: 'Great week.', text: 'Nutrition adherence held at ~94% and your weekend stayed in range, which has been the hard part.' },
+          { lead: 'Weight:', text: 'trending down gently, right on plan for the cut.', bullet: true },
+          { lead: 'Body comp:', text: 'waist down 2 in since we started while your arm is up. That’s a recomp the scale alone would hide.', bullet: true },
+          { lead: 'Cardio & steps:', text: 'consistently clearing target.', bullet: true },
+        ],
+        close: { lead: 'This week:', text: 'hold protein where it is and keep the Zone-2 walks. Nothing to change.' },
+        send: 'Send to client',
+        edit: 'Edit',
+      },
     },
     {
       title: 'Every day. Not just check-in day.',
       copy: 'Calorie compliance for every day, at a glance. Patterns a weekly check-in would never show you, like a client whose Fridays go quiet, stand out on their own.',
-      img: '/landing/adherence.webp',
+      // Rendered live (ComplianceFill in Landing.jsx) so it can fill in day by
+      // day. The alt text becomes its accessible label.
+      live: 'compliance',
       alt: 'A calorie compliance grid by weekday over two months. The Friday row is almost entirely empty.',
-      width: 1131,
-      height: 972,
     },
   ],
 }
@@ -212,7 +250,8 @@ export const faq = {
 }
 
 export const finalCta = {
-  h2: 'Start your next check-in from Gardnr.',
+  // Non-breaking hyphen (U+2011): on phones the line broke as "check-" / "in".
+  h2: 'Start your next check\u2011in from Gardnr.',
   copy: 'Client logging, compliance and weekly reports in one place.',
   note: 'Free while we’re in early access',
   cta: 'Start free',

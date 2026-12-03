@@ -190,6 +190,150 @@ function QuietClientRises() {
   )
 }
 
+// ── "Every day, not just check-in day" ──────────────────────────────────────
+// The calorie compliance grid from the client page, rebuilt live so it can
+// fill in. Same sample client and the same cells as the screenshot it
+// replaced (public/landing/adherence.webp, 2026-12-03): nine weeks, Sunday to
+// Saturday, and a Friday row that is almost all "no log".
+//
+// On first view the days fill in, in date order, week by week. Every Friday
+// but two stays grey while the rest turns colour. Then the other rows dim, so
+// the Friday row is what you're left looking at. Plays once. Colours are the
+// app's dark-theme compliance scale (index.css --compliance-*), so the grid
+// grades like the product does. With prefers-reduced-motion it renders the
+// final frame and never animates.
+//   g 90-110%  o >110%  a 60-89%  r <60%  n no log  . not yet
+const CF_ROWS = [
+  ['S', 'ngaaggggo'],
+  ['M', 'nggoagagg'],
+  ['T', 'ngagggagg'],
+  ['W', 'naggaggga'],
+  ['Th', 'ggagaoag.'],
+  ['F', 'onnnnnna.'],
+  ['S', 'ggggggag.'],
+]
+const CF_FOCUS_ROW = 5
+const CF_STEP_MS = 22
+const CF_FILL_MS = 9 * 7 * CF_STEP_MS + 450
+const CF_LEGEND = [['g', '90-110%'], ['o', '>110%'], ['a', '60-89%'], ['r', '<60%'], ['n', 'No log']]
+
+function ComplianceFill({ label }) {
+  const [ref, inView] = useInView(0.45)
+  const [reduced] = useState(() =>
+    typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches)
+  // empty -> fill -> focus. Only moves forward; every step is a timer that
+  // the effect cleanup clears, so nothing fires after unmount.
+  const [phase, setPhase] = useState(reduced ? 'focus' : 'empty')
+
+  useEffect(() => {
+    if (reduced || !inView || phase === 'focus') return undefined
+    const t = phase === 'empty'
+      ? setTimeout(() => setPhase('fill'), 80)
+      : setTimeout(() => setPhase('focus'), CF_FILL_MS + 500)
+    return () => clearTimeout(t)
+  }, [inView, phase, reduced])
+
+  return (
+    <div
+      ref={ref}
+      className={`lp-cf is-${phase}${reduced ? ' is-static' : ''}`}
+      role="img"
+      aria-label={label}
+    >
+      <div className="lp-cf-grid" aria-hidden="true">
+        <span className="lp-cf-month" style={{ gridColumn: 2 }}>Oct</span>
+        <span className="lp-cf-month" style={{ gridColumn: 6 }}>Nov</span>
+        {CF_ROWS.map(([day, cells], row) => (
+          <div key={row} className={`lp-cf-row${row === CF_FOCUS_ROW ? ' is-focus' : ''}`}>
+            <span className="lp-cf-day" style={{ gridRow: row + 2, gridColumn: 1 }}>{day}</span>
+            {[...cells].map((c, col) => (
+              <span
+                key={col}
+                className={`lp-cf-cell is-${c === '.' ? 'future' : c}`}
+                style={{
+                  gridRow: row + 2,
+                  gridColumn: col + 2,
+                  transitionDelay: phase === 'fill' ? `${(col * 7 + row) * CF_STEP_MS}ms` : undefined,
+                }}
+              />
+            ))}
+          </div>
+        ))}
+      </div>
+      <div className="lp-cf-legend" aria-hidden="true">
+        {CF_LEGEND.map(([c, text]) => (
+          <span key={c}><i className={`is-${c}`} />{text}</span>
+        ))}
+      </div>
+    </div>
+  )
+}
+
+// ── "Your weekly report, already drafted" ───────────────────────────────────
+// The report draft, rebuilt live so you can see where it comes from. The
+// client's week sits above the draft; each figure lights up as the line it
+// produced appears below it, then the closing line arrives and "Send to
+// client" turns ready. Deliberately NOT a typewriter: lines arrive whole.
+//
+// step -1: nothing drafted yet. 0..n-1: stat n lit, line n in. n: closing
+// line. n+1: ready to send. Plays once on first view. Copy lives in
+// landingContent (instruments.items[1].demo). With prefers-reduced-motion it
+// renders the finished draft and never animates.
+const RD_FIRST_MS = 700
+const RD_STEP_MS = 1100
+
+function ReportDraft({ demo, label }) {
+  const [ref, inView] = useInView(0.45)
+  const [reduced] = useState(() =>
+    typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches)
+  const n = demo.lines.length
+  const last = n + 1
+  const [step, setStep] = useState(reduced ? last : -1)
+
+  useEffect(() => {
+    if (reduced || !inView || step >= last) return undefined
+    const t = setTimeout(() => setStep(step + 1), step < 0 ? RD_FIRST_MS : RD_STEP_MS)
+    return () => clearTimeout(t)
+  }, [inView, step, last, reduced])
+
+  const lit = step >= 0 && step < n ? step : null
+  return (
+    <div ref={ref} className={`lp-rd${reduced ? ' is-static' : ''}`} role="img" aria-label={label}>
+      <div aria-hidden="true">
+        <p className="lp-rd-label">{demo.subjectLabel}</p>
+        <div className="lp-rd-field">{demo.subject}</div>
+
+        <p className="lp-rd-label">{demo.weekLabel}</p>
+        <div className="lp-rd-stats">
+          {demo.stats.map((st, i) => (
+            <div key={st.label} className={`lp-rd-stat${lit === i ? ' is-lit' : ''}${step > i ? ' is-used' : ''}`}>
+              <span className="lp-rd-stat-label">{st.label}</span>
+              <span className="lp-rd-stat-value">{st.value}</span>
+            </div>
+          ))}
+        </div>
+
+        <p className="lp-rd-label">{demo.previewLabel}</p>
+        <div className="lp-rd-body">
+          {[...demo.lines, demo.close].map((ln, i) => (
+            <p
+              key={ln.lead}
+              className={`lp-rd-line${ln.bullet ? ' is-bullet' : ''}${step >= i ? ' is-in' : ''}${lit === i ? ' is-lit' : ''}`}
+            >
+              <strong>{ln.lead}</strong> {ln.text}
+            </p>
+          ))}
+        </div>
+
+        <div className="lp-rd-actions">
+          <span className={`lp-rd-send${step >= last ? ' is-ready' : ''}`}>{demo.send}</span>
+          <span className="lp-rd-edit">{demo.edit}</span>
+        </div>
+      </div>
+    </div>
+  )
+}
+
 // ── Main ─────────────────────────────────────────────────────────────────────
 
 export default function Landing() {
@@ -254,17 +398,35 @@ export default function Landing() {
           </ul>
         </div>
         <figure className="lp-hero-visual lp-hero-shot">
-          <div className="lp-frame lp-frame-phone">
-            <img
-              src={hero.shot.img}
-              alt={hero.shot.alt}
-              width={hero.shot.width}
-              height={hero.shot.height}
-              fetchPriority="high"
-              decoding="async"
-            />
+          {/* Coach's list on desktop, a client's Today screen on a phone over
+              its corner. Phones get the phone list alone (the <source>), and
+              the client phone is hidden there; it is lazy so it isn't fetched. */}
+          <div className="lp-hero-stage">
+            <div className="lp-frame lp-hero-coach">
+              <picture>
+                <source media="(max-width: 768px)" srcSet={hero.shots.phone.img} width={hero.shots.phone.width} height={hero.shots.phone.height} />
+                <img
+                  src={hero.shots.coach.img}
+                  alt={hero.shots.coach.alt}
+                  width={hero.shots.coach.width}
+                  height={hero.shots.coach.height}
+                  fetchPriority="high"
+                  decoding="async"
+                />
+              </picture>
+            </div>
+            <div className="lp-frame lp-hero-client">
+              <img
+                src={hero.shots.client.img}
+                alt={hero.shots.client.alt}
+                width={hero.shots.client.width}
+                height={hero.shots.client.height}
+                loading="lazy"
+                decoding="async"
+              />
+            </div>
           </div>
-          <figcaption>{hero.shot.note}</figcaption>
+          <figcaption>{hero.shots.note}</figcaption>
         </figure>
       </section>
 
@@ -300,14 +462,18 @@ export default function Landing() {
                   <h3 className="lp-feature-title">{f.title}</h3>
                   <p className="lp-feature-text">{f.copy}</p>
                 </div>
-                <figure className={`lp-feature-shot${f.bleed ? ' is-bleed' : ''}`}>
+                <figure className={`lp-feature-shot${f.tall ? ' is-tall' : ''}`}>
                   <div className="lp-frame">
-                    <picture>
-                      {f.imgPhone && (
-                        <source media="(max-width: 768px)" srcSet={f.imgPhone} width={f.phoneWidth} height={f.phoneHeight} />
-                      )}
-                      <img src={f.img} alt={f.alt} width={f.width} height={f.height} loading="lazy" decoding="async" />
-                    </picture>
+                    {f.live === 'compliance' && <ComplianceFill label={f.alt} />}
+                    {f.live === 'report' && <ReportDraft demo={f.demo} label={f.alt} />}
+                    {!f.live && (
+                      <picture>
+                        {f.imgPhone && (
+                          <source media="(max-width: 768px)" srcSet={f.imgPhone} width={f.phoneWidth} height={f.phoneHeight} />
+                        )}
+                        <img src={f.img} alt={f.alt} width={f.width} height={f.height} loading="lazy" decoding="async" />
+                      </picture>
+                    )}
                   </div>
                   <figcaption>{instruments.sampleNote}</figcaption>
                 </figure>
@@ -345,7 +511,7 @@ export default function Landing() {
       </section>
 
       {/* FAQ */}
-      <section id="faq" className="lp-section lp-band lp-photo lp-photo-lift">
+      <section id="faq" className="lp-section lp-band">
         <div className="lp-section-inner">
           <p className="lp-mono-label">{faq.eyebrow}</p>
           <h2 className="lp-h2">{faq.h2}</h2>
