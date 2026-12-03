@@ -1,5 +1,6 @@
-// Rasterize the Gardnr SVG marks into the PNG sizes that iOS, PWA installs,
-// and social scrapers require (they don't all accept SVG).
+// Rasterize the Gardnr SVG marks into the PNG sizes that iOS and PWA installs
+// require (they don't all accept SVG). The social share card (public/og.png) is
+// NOT made here any more: it is rendered from scripts/og-card/og.html.
 //
 //   node scripts/gen-icons.mjs
 //
@@ -12,14 +13,12 @@ import { dirname, join } from 'node:path'
 const root = join(dirname(fileURLToPath(import.meta.url)), '..')
 const pub = join(root, 'public')
 const icon = readFileSync(join(pub, 'logo-icon.svg'))
-const og = readFileSync(join(pub, 'og.svg'))
 
 const jobs = [
   [icon, 'apple-touch-icon.png', 180, 180],
   [icon, 'icon-192.png', 192, 192],
   [icon, 'icon-512.png', 512, 512],
   [icon, 'favicon-32.png', 32, 32],
-  [og, 'og.png', 1200, 630],
 ]
 
 await Promise.all(
