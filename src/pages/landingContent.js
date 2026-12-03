@@ -84,8 +84,8 @@ export const hero = {
   shot: {
     img: '/landing/triage-phone.webp',
     alt: 'The Gardnr client list on a phone, ranked by attention. In red at the top: Hugo Bennett, 6 days no log; Iris Calder, never logged; Dan Moreau, 0 of 28 days on target. Then in amber: Gia Ferrante, 3 days no log; Tom Byrne, 18 of 28 days on target. Then in green: Ava Lindqvist, logged today.',
-    width: 900,
-    height: 1288,
+    width: 820,
+    height: 1276,
     note: 'Sample data',
   },
 }
@@ -117,10 +117,13 @@ export const instruments = {
       img: '/landing/triage.webp',
       alt: 'Gardnr client list ranked by attention: Hugo Bennett, 6 days no log, at the top; clients who logged today at the bottom.',
       width: 1600,
-      height: 1055,
+      height: 1049,
       // The desktop table is unreadable at phone width, so
       // phones get the summary of the same screen instead (the list itself
       // is already the hero image).
+      // The desktop table is shown larger than its column and fades off to
+      // the right, so its text is readable at landing-page size.
+      bleed: true,
       imgPhone: '/landing/triage-summary-phone.webp',
       phoneWidth: 900,
       phoneHeight: 550,
