@@ -471,6 +471,8 @@ html:has(.lp), body:has(.lp) { background-color: #070908; }
 .lp-final-inner { max-width: 640px; margin: 0 auto; }
 .lp-final-h2 { font-size: clamp(2.2rem, 4.2vw, 3.4rem); font-weight: 900; letter-spacing: -0.045em; color: var(--lp-text); margin: 0 0 16px; line-height: 1.04; }
 .lp-final-copy { font-size: 1.04rem; color: var(--lp-body); margin: 0 0 32px; line-height: 1.7; letter-spacing: -0.01em; }
+/* With no supporting line, the buttons need their own gap below the heading. */
+.lp-final-h2 + .lp-final-row { margin-top: 32px; }
 .lp-final-row { display: flex; gap: 20px; justify-content: center; align-items: center; flex-wrap: wrap; }
 .lp-final-note { margin: 18px 0 0; font-family: var(--lp-mono); font-size: 0.7rem; letter-spacing: 0.1em; text-transform: uppercase; color: var(--lp-muted); }
 

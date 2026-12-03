@@ -40,8 +40,10 @@ export const meta = {
   // Kept under ~160 chars so it isn't truncated in search results.
   description:
     'See who’s slipping before they go quiet. Client tracking for nutrition coaches, with weekly reports drafted from real data. Free in early access.',
+  // Same specific line as the description. "Client logging, compliance and
+  // weekly reports in one place" was cut in the 2026-12-03 anti-AI pass.
   ogDescription:
-    'See who’s slipping before they go quiet. Client logging, compliance and weekly reports in one place. Free while we’re in early access.',
+    'See who’s slipping before they go quiet. Client tracking for nutrition coaches, with weekly reports drafted from real data. Free in early access.',
 }
 
 export const nav = {
@@ -108,7 +110,8 @@ export const hero = {
 // lines carry the section on their own.
 export const pain = {
   eyebrow: 'The problem',
-  h2: 'Nutrition coaching still loses the signal.',
+  // "Loses the signal" named a category, not a thing (anti-AI pass).
+  h2: 'Most of your clients’ week never reaches you.',
   items: [
     'Food screenshots buried in three different message threads.',
     'Rebuilding the same compliance spreadsheet every Sunday.',
@@ -146,7 +149,7 @@ export const instruments = {
       title: 'Your weekly report, already drafted.',
       // An unmeasured time saving ("about a minute instead of an evening") was
       // cut on 2026-12-03: a number in marketing copy needs evidence behind it.
-      copy: 'Each week’s report is drafted from that client’s real data. Review it, edit it, send it, instead of writing it from scratch.',
+      copy: 'Each week’s report is drafted from what the client logged: adherence, weight, measurements and steps. You edit it and send it.',
       // Rendered live (ReportDraft in Landing.jsx): each figure from the
       // client's week lights up as the line it produced appears in the draft.
       // Same sample report as the screenshot it replaced (report.webp), with
@@ -177,8 +180,10 @@ export const instruments = {
       },
     },
     {
-      title: 'Every day. Not just check-in day.',
-      copy: 'Calorie compliance for every day, at a glance. Patterns a weekly check-in would never show you, like a client whose Fridays go quiet, stand out on their own.',
+      // Was "Every day. Not just check-in day." (a not-X-but-Y line). The
+      // Friday row is the one detail only this page has, so it leads.
+      title: 'Spot the Fridays that go quiet.',
+      copy: 'Every day of the last two months on one grid, graded against the client’s calorie target. A client who stops logging on Fridays shows up as an empty row.',
       // Rendered live (ComplianceFill in Landing.jsx) so it can fill in day by
       // day. The alt text becomes its accessible label.
       live: 'compliance',
@@ -199,7 +204,7 @@ export const instruments = {
 export const founding = {
   eyebrow: 'Private early access',
   h2: 'We’re looking for 5 founding coaches.',
-  copy: 'Coaches who want a better way to track their clients, and want a say in what Gardnr becomes.',
+  copy: 'For coaches tired of chasing food photos, who want a say in what we build next.',
   getTitle: 'What you get',
   // "Free for 60 days" read as LESS than everyone else gets (the whole product
   // is free during early access). The perk is now 60 free days once billing
@@ -223,8 +228,10 @@ export const founding = {
 // Every objection below is one a coach will actually have, and an unanswered
 // objection resolves as "no". Each answer is checkable against the code.
 export const faq = {
-  eyebrow: 'Before you ask',
-  h2: 'The questions coaches actually ask.',
+  eyebrow: 'FAQ',
+  // Not "the questions coaches actually ask": no coach calls have happened
+  // yet, so that claimed evidence we don't have.
+  h2: 'Before you sign up.',
   items: [
     {
       q: 'What does Gardnr cost?',
@@ -252,7 +259,7 @@ export const faq = {
 export const finalCta = {
   // Non-breaking hyphen (U+2011): on phones the line broke as "check-" / "in".
   h2: 'Start your next check\u2011in from Gardnr.',
-  copy: 'Client logging, compliance and weekly reports in one place.',
+  // No supporting line: the old one only repeated the page (anti-AI pass).
   note: 'Free while we’re in early access',
   cta: 'Start free',
   signIn: 'Sign in',
