@@ -34,209 +34,164 @@
 //                              NOTE: data *export* does NOT ship — do not claim it.
 
 export const meta = {
-  title: 'Gardnr — Nutrition coaching software',
+  // Shown as the bold title on link previews and search results. Keep the
+  // ' — ' separator: Landing.jsx takes the brand name from the part before it.
+  title: 'Gardnr — Client tracking for nutrition coaches',
   // Kept under ~160 chars so it isn't truncated in search results.
   description:
-    'Nutrition coaching software for online coaches: client logging, 7-day compliance, and weekly reports drafted from real data. Free while in early access.',
+    'See who’s slipping before they go quiet. Client tracking for nutrition coaches, with weekly reports drafted from real data. Free in early access.',
   ogDescription:
-    'Client logging, compliance, and weekly reports in one place. Free while we’re in early access.',
+    'See who’s slipping before they go quiet. Client logging, compliance and weekly reports in one place. Free while we’re in early access.',
 }
 
 export const nav = {
   // No "Pricing" link — there is no pricing section to point it at. See the
   // note where that section used to live, further down this file.
   links: [
-    ['#how', 'Workflow'],
+    ['#features', 'Features'],
+    ['#founding', 'Founding coaches'],
     ['#faq', 'FAQ'],
   ],
   signIn: 'Sign in',
   cta: 'Start free',
 }
 
+// 2026-12-03 align pass: the page a coach lands on from an Instagram DM must
+// tell the same story as @gardnr.fit. Same headline as the bio, same founding
+// offer as the pinned post, same plain voice. No em dashes in UI copy (design
+// system, rejected pattern 0).
 export const hero = {
-  // "For nutrition coaches" over the old "Nutrition coaching intelligence":
-  // names the reader instead of the category. A stranger should know in one
-  // glance whether this page is for them.
   eyebrow: 'For nutrition coaches',
-  h1: "Stop guessing how your clients' week actually went.",
+  // Rendered as two parts so the second can carry the one green accent, the
+  // way every Instagram post does.
+  h1: 'See who’s slipping',
+  h1Accent: 'before they go quiet.',
   subhead:
-    'You coach nutrition on food screenshots and rebuilt spreadsheets. Gardnr puts client logging, compliance, and weekly reports in one place — so you walk into every check-in already knowing how the week went.',
+    'Your clients log food, weight, steps and check-ins from their phone. Gardnr ranks who needs you first and drafts their weekly report, so you walk into every check-in already knowing how the week went.',
   cta: 'Start free',
-  secondaryCta: 'See the workflow',
-  // The entire treatment money gets on this page: three words in a checklist.
-  // "while we're in early access" is what makes charging later fair — everyone
-  // understands a beta ends — and it costs three words to say, not a section.
-  //
-  // "No client caps" replaced "no per-seat fee". The competitors don't charge
-  // per seat either (TrueCoach, Practice Better and Healthie all bill a flat fee
-  // inside a client-count band), so "no per-seat fee" was differentiating against
-  // nobody. Caps are the thing they all have and we don't — Healthie's entry tier
-  // stops at 10 clients. That's the true claim, and it's the sharper one.
+  secondaryCta: 'Claim a founding spot',
+  // Free is a fact stated once, here, and answered once in the FAQ.
   trust: [
     'Free while we’re in early access',
-    'No client caps — coach as many as you like',
-    'Installs like an app — no App Store',
+    'No client caps',
+    'No card required',
   ],
-  // "No card" is the single strongest thing this page can say to a stranger who
-  // has never heard of Gardnr and has no reason to trust it yet. Say it directly
-  // under the CTA, where the hesitation actually lives. Then stop talking.
-  ctaNote: 'No card required.',
+  // The hero visual is a real screenshot of the client list (phone layout),
+  // ranked by attention. Cropped to six rows so the ranking itself is visible:
+  // red at the top, amber, then green. It replaced the July 2026 product video, which showed
+  // the pre-redesign roster (pills with dots, kg, "Coach Dashboard") and
+  // misspelled the brand in a burned-in caption.
+  shot: {
+    img: '/landing/triage-phone.webp',
+    alt: 'The Gardnr client list on a phone, ranked by attention. In red at the top: Hugo Bennett, 6 days no log; Iris Calder, never logged; Dan Moreau, 0 of 28 days on target. Then in amber: Gia Ferrante, 3 days no log; Tom Byrne, 18 of 28 days on target. Then in green: Ava Lindqvist, logged today.',
+    width: 900,
+    height: 1288,
+    note: 'Sample data',
+  },
 }
 
-export const tagline = {
-  accent: "Coaches don't build physiques.",
-  rest: 'They create conditions for growth.',
-}
-
+// The emoji icons are gone (design system, rejected pattern 4). The three
+// lines carry the section on their own.
 export const pain = {
   eyebrow: 'The problem',
   h2: 'Nutrition coaching still loses the signal.',
   items: [
-    { icon: '📲', text: 'Food screenshots buried in three different message threads' },
-    { icon: '📊', text: 'Rebuilding the same compliance spreadsheet every week' },
-    { icon: '🤔', text: 'Starting every check-in by asking "how did your week go?"' },
+    'Food screenshots buried in three different message threads.',
+    'Rebuilding the same compliance spreadsheet every Sunday.',
+    'Starting every check-in by asking “how did your week go?”',
   ],
 }
 
-export const contrast = {
-  eyebrow: 'What changes',
-  h2: 'Replace scattered proof with one coaching record.',
-  headBefore: 'Without Gardnr',
-  headAfter: 'With Gardnr',
-  rows: [
-    {
-      before: 'Screenshots and text threads',
-      after: 'Daily nutrition, weight, cardio, and steps — all tied to the client',
-    },
-    {
-      before: 'The scale as the only progress signal',
-      after: 'Weight plus body measurements — neck to thigh — with per-site trends and change since day one',
-    },
-    {
-      before: 'Manual weekly averages',
-      after: '7-day compliance across calories, protein, cardio, and steps',
-    },
-    {
-      before: 'Generic check-in questions',
-      after: 'Check-ins you design — your cadence, your questions, answered against real data',
-    },
-    {
-      before: 'Guessing who needs attention',
-      after: 'Dashboard sorted by compliance and last log',
-    },
-  ],
-}
-
-// Cut from twelve equally-weighted cards to three. Twelve features with equal
-// visual weight means none of them lands; a visitor takes one idea off a page,
-// not twelve. These three are the ones a spreadsheet cannot do — the rest of the
-// product's depth is carried by the interactive hero tour and the contrast table,
-// not spelled out in a feature list that competes with the argument.
+// Three things a spreadsheet can't do, each shown with a REAL screenshot of the
+// product on sample data (public/landing/*.webp, captured from the seeded demo
+// roster in US units). The old "Without / With Gardnr" table and the separate
+// workflow section said the same things again and were cut.
 export const instruments = {
-  eyebrow: 'The layer between tracking and coaching',
+  eyebrow: 'What changes',
   h2: 'Three things a spreadsheet will never do for you.',
+  sampleNote: 'Sample data',
   items: [
     {
-      title: 'Attention triage',
-      copy: "Your dashboard ranks who needs you first — by compliance and last log. Ready, watch, or nudge. Your limited hours go to the client who's actually slipping, not the one who emailed most recently.",
+      title: 'See who needs you first.',
+      copy: 'Your client list ranks itself by compliance and last log. The client who went quiet five days ago is at the top, not the one who messaged most recently.',
+      img: '/landing/triage.webp',
+      alt: 'Gardnr client list ranked by attention: Hugo Bennett, 6 days no log, at the top; clients who logged today at the bottom.',
+      width: 1600,
+      height: 1055,
+      // The desktop table is unreadable at phone width, so
+      // phones get the summary of the same screen instead (the list itself
+      // is already the hero image).
+      imgPhone: '/landing/triage-summary-phone.webp',
+      phoneWidth: 900,
+      phoneHeight: 550,
     },
     {
-      title: 'Weekly reports, already drafted',
-      copy: "Each week's report is drafted from that client's real data, in your voice. Review it, edit it, send it — in about a minute, instead of an evening.",
+      title: 'Your weekly report, already drafted.',
+      // An unmeasured time saving ("about a minute instead of an evening") was
+      // cut on 2026-12-03: a number in marketing copy needs evidence behind it.
+      copy: 'Each week’s report is drafted from that client’s real data. Review it, edit it, send it, instead of writing it from scratch.',
+      img: '/landing/report.webp',
+      alt: 'A drafted weekly report with a subject line, the report as the client will see it, and Send to client and Edit buttons.',
+      width: 1492,
+      height: 898,
     },
     {
-      title: 'Their real maintenance, not a formula',
-      copy: 'Empirical maintenance calories and weight trajectory, read from what your client actually ate and actually weighed — not a calculator that assumes an average human.',
+      title: 'Every day. Not just check-in day.',
+      copy: 'Calorie compliance for every day, at a glance. Patterns a weekly check-in would never show you, like a client whose Fridays go quiet, stand out on their own.',
+      img: '/landing/adherence.webp',
+      alt: 'A calorie compliance grid by weekday over two months. The Friday row is almost entirely empty.',
+      width: 1131,
+      height: 972,
     },
   ],
 }
 
-export const workflow = {
-  eyebrow: 'Workflow',
-  h2: 'Invite, log, coach.',
-  steps: [
-    {
-      n: '01',
-      kind: 'targets',
-      title: 'Set the targets',
-      copy: 'Invite a client — Gardnr suggests starting macros from their stats, then you set calories, macros, cardio, steps, and weight goals.',
-    },
-    {
-      n: '02',
-      kind: 'log',
-      title: 'Clients log from their phone',
-      copy: 'Installs like an app from any browser — no App Store. It opens straight to logging, so they actually keep it up.',
-    },
-    {
-      n: '03',
-      kind: 'chart',
-      title: 'Coach from the evidence',
-      copy: 'One view for compliance, messages, check-ins, notes, reports, and trends.',
-    },
+
+// No pricing section, deliberately: Gardnr is free while in early access, so
+// there is no price objection to answer. Bring one back the day there is a
+// number to put in it (see the BILLING_ENABLED note at the top of this file).
+
+// Founding coaches. Replaces "The proof plan". Wording matches the pinned
+// Instagram post and the DM scripts in docs/coach-outreach.md, word for word, so
+// a coach hears one offer wherever they meet it. The CTA opens an Instagram DM
+// to @gardnr.fit, which is where the offer says to reply.
+export const founding = {
+  eyebrow: 'Private early access',
+  h2: 'We’re looking for 5 founding coaches.',
+  copy: 'Coaches who want a better way to track their clients, and want a say in what Gardnr becomes.',
+  getTitle: 'What you get',
+  // "Free for 60 days" read as LESS than everyone else gets (the whole product
+  // is free during early access). The perk is now 60 free days once billing
+  // starts. Decided 2026-12-03; honour it when BILLING_ENABLED goes true.
+  get: [
+    'Free through early access, plus 60 days after',
+    'We set up your account and your clients for you',
+    'A direct line to the team',
+    'Founding price, locked in',
   ],
-}
-
-export const video = {
-  // The product video is now the hero visual; only the play-button label is used.
-  duration: '0:59',
-}
-
-export const demo = {
-  eyebrow: 'Try it yourself',
-  h2: "Now click through the coach's side.",
-  sub: "The same workflow, but you're driving. Follow the green highlight through each step — or skip the tour and poke around.",
-}
-
-// ── No pricing section, deliberately ────────────────────────────────────────
-//
-// There used to be one here: a price card, a paragraph explaining our future
-// monetisation, a promise to give notice, a "what's the catch" FAQ. All of it
-// is gone, and the section in Landing.jsx with it.
-//
-// A pricing section exists to answer a price objection. Gardnr has no price, so
-// there is no objection — and the only thing such a section can do is make the
-// page talk anxiously about our business model on real estate that belongs to
-// the coach's problem. Naming a future number was worse still: it anchors us to
-// a price the market says is far too low (Healthie charges $129/mo for the
-// unlimited-client tier we were about to price at $19), and it manufactures the
-// pricing objection at the exact moment the honest answer is "it's free".
-//
-// Free is a fact we state once — in `hero.trust`, and once more in the FAQ.
-// It is not a topic. Bring a pricing section back the day there's a number to
-// put in it, and see the BILLING_ENABLED warning at the top of this file.
-
-// Was "The proof plan — use the trial to run one real check-in". There is no
-// trial any more, but the section is the best on the page: it tells a coach
-// exactly how to evaluate Gardnr instead of asking them to browse features. The
-// framing survives, the trial clock doesn't.
-export const trial = {
-  eyebrow: 'The proof plan',
-  h2: 'Judge it on one real check-in.',
-  copy:
-    'Don’t take our word for any of this. Give it one client and one week, then look at the check-in that comes out the other end and decide.',
-  steps: [
-    'Invite one client and set their targets',
-    'Have them log a normal week from their phone',
-    'Review their compliance before the check-in',
-    'Generate, edit, and send the weekly report',
+  askTitle: 'What we ask',
+  ask: [
+    'Use it with at least 3 real clients',
+    'A 15-minute call every two weeks to help shape what we build next',
   ],
-  cta: 'Start free',
-  note: 'Free while we’re in early access. No card required.',
+  cta: 'DM us “FOUNDING”',
+  ctaHref: 'https://ig.me/m/gardnr.fit',
+  secondaryCta: 'Or just start free',
 }
 
 // Every objection below is one a coach will actually have, and an unanswered
-// objection resolves as "no". Answers are deliberately plain — each one is
-// checkable against the code, and none of them oversells.
+// objection resolves as "no". Each answer is checkable against the code.
 export const faq = {
   eyebrow: 'Before you ask',
   h2: 'The questions coaches actually ask.',
   items: [
-    // One cost question, answered in one line. No future number, no explaining,
-    // and deliberately no "what's the catch?" — that question plants the doubt
-    // it pretends to settle, and nobody asked it.
     {
       q: 'What does Gardnr cost?',
-      a: 'Nothing right now — it’s free while we’re in early access. No card, no limits.',
+      a: 'Nothing right now. It’s free while we’re in early access. No card, no limits.',
+    },
+    {
+      q: 'What is a founding coach?',
+      a: 'One of the first five coaches using Gardnr with real clients. You stay free through early access plus 60 days after paid plans start, we set everything up for you, and your founding price is locked in. In return, a 15-minute call every two weeks to help shape what we build next.',
     },
     {
       q: 'How many clients can I coach?',
@@ -246,84 +201,47 @@ export const faq = {
       q: 'Do my clients pay anything?',
       a: 'No. Clients use Gardnr free, and they always will.',
     },
-    // "Do my clients need to download an app?" lived here and was cut: the hero
-    // trust badge and Workflow step 02 both already say "installs like an app,
-    // no App Store" — an FAQ that restates above-the-fold copy is padding. The
-    // four questions that remain each answer an objection with no other home.
     {
       q: 'What happens to my clients’ health data?',
-      a: 'It’s theirs. We don’t sell it, and we don’t share it with advertisers. Clients can permanently delete their account and everything in it at any time. The details are in our Consumer Health Data Policy.',
+      a: 'It’s theirs. We don’t sell it, and we don’t share it with advertisers. Clients can permanently delete their account and everything in it at any time. The details are in our Consumer Health Data Privacy Policy.',
     },
   ],
 }
 
 export const finalCta = {
   h2: 'Start your next check-in from Gardnr.',
-  copy: 'Everything your coaching workflow needs, in one place.',
-  // Small reassurance line under the copy. The "no card" half was dropped: the
-  // hero note and the FAQ both say it, so a third time here just read repetitive.
+  copy: 'Client logging, compliance and weekly reports in one place.',
   note: 'Free while we’re in early access',
   cta: 'Start free',
   signIn: 'Sign in',
-  // Rehomed from the deleted pricing section. The free solo product is the
-  // lowest-commitment door Gardnr owns; it shouldn't only exist in the footer.
-  soloLine: 'Not coaching anyone? Gardnr is free for tracking your own nutrition.',
-  soloCta: 'Start free',
 }
 
-// A fuller footer, in the mould of other early-access products (visibilityradar,
-// plainwork): a brand block with a live status pill, three link columns, and a
-// legal base line. Everything here points somewhere real — in-page anchors, live
-// routes, or the contact address used across the legal pages. No social links,
-// because there are no accounts yet; inventing them would be the one dishonest
-// thing on the page. Add them here the day they exist.
+// Footer: brand block, three link columns, legal base line. Every link points
+// somewhere real (in-page anchors, live routes, the contact address used across
+// the legal pages).
 //
-// Link convention consumed by Landing.jsx: a target starting with '#' or
-// 'mailto:' renders as a plain <a>; anything else renders as a router <Link>.
+// 2026-12-03: the "Key features" chip cloud (each chip with a dot) and the
+// pulsing status dot were removed. Status dots are a banned pattern (design
+// system C1), and the chip cloud restated sections the page already shows. The
+// solo sign-up link went with the retired solo plan.
+//
+// Link convention consumed by Landing.jsx: a target starting with '#', 'mailto:'
+// or 'http' renders as a plain <a>; anything else renders as a router <Link>.
 export const footer = {
-  blurb: 'Nutrition-coaching software for online coaches.',
+  blurb: 'Client tracking for nutrition coaches.',
   status: 'Early access',
-  // Social links — real accounts. The Instagram href is the clean profile URL;
-  // the QR share link's igsh/utm_source params are dropped. No LinkedIn yet —
-  // add { label: 'LinkedIn', icon: 'linkedin', href: … } when it exists (the
-  // icon is already in SOCIAL_PATHS). The row renders only when non-empty.
+  // Real accounts only. Add LinkedIn here the day it exists (the icon is
+  // already in SOCIAL_PATHS). The row renders only when non-empty.
   social: [
     { label: 'X', icon: 'x', href: 'https://x.com/gardnr_fit' },
     { label: 'Instagram', icon: 'instagram', href: 'https://www.instagram.com/gardnr.fit' },
   ],
-  // What's inside — a full-width chip band, not links: there are no per-feature
-  // pages to point at, and minting an anchor for each would be dishonest padding.
-  //
-  // ⚠️ Every chip below is a SHIPPED capability, verified against product code
-  // (edge functions, DB tables + RLS, computed utils, coach-facing UI) — not a
-  // claim borrowed from marketing copy. A 12th chip, "Re-engagement pauses", was
-  // removed here: no feature pauses check-ins/cadence when a client goes quiet
-  // (the nearest real things are a 48h nudge cooldown and a client-side progress
-  // lock), and it doubled up on "Attention triage". Same rule if you add one:
-  // point at the code that implements it, or don't ship the chip.
-  features: {
-    title: 'Key features',
-    items: [
-      'Attention triage',
-      'Weekly reports, drafted',
-      'Empirical maintenance',
-      'Body composition — neck to thigh',
-      '90-day adherence map',
-      'Custom check-in questions',
-      'Per-client check-in cadence',
-      'Meeting-prep briefs',
-      'One-tap contextual nudges',
-      'Private coach notes',
-      'Weekday vs weekend splits',
-    ],
-  },
   columns: [
     {
       title: 'Product',
       links: [
-        ['Workflow', '#how'],
-        ['What changes', '#contrast'],
-        ['What a spreadsheet can’t do', '#instruments'],
+        ['Features', '#features'],
+        ['Founding coaches', '#founding'],
         ['FAQ', '#faq'],
       ],
     },
@@ -331,7 +249,6 @@ export const footer = {
       title: 'Get started',
       links: [
         ['Start free', '/login?mode=signup&role=coach'],
-        ['Track solo, free', '/login?mode=signup&role=solo'],
         ['Sign in', '/login'],
       ],
     },
@@ -345,7 +262,7 @@ export const footer = {
       ],
     },
   ],
-  // Rendered as "© <year> Digigarden LLC" — the entity named in the Terms.
+  // Rendered as "© <year> Digigarden LLC", the entity named in the Terms.
   entity: 'Digigarden LLC',
   tagline: 'Create conditions for growth.',
 }

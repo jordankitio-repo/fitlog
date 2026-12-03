@@ -1,607 +1,389 @@
 /* ============================================================
    Gardnr landing page
    Namespace: lp-   |   Import once at top of Landing.jsx
+
+   The landing page is always-dark and excluded from tokenization (see
+   Landing.jsx). Its palette lives in the custom properties on .lp below.
+
+   2026-12-03 align pass. The page was rebuilt to look like the @gardnr.fit
+   Instagram posts, and the "generic AI landing page" tells were removed: the
+   drifting aurora glows, film grain, dot grid, glow shadows on buttons, the
+   pill-with-a-dot eyebrow and the dotted feature chips. Depth now comes from a
+   very slightly green-tinted near-black (pure #000 reads as "nobody set a
+   background"), hairlines drawn as a translucent version of the text colour,
+   and type. Small labels and numbers are monospace, as on the posts. The green
+   accent is spent sparingly: one phrase in the hero, labels, and the buttons.
    ============================================================ */
 
 .lp {
-  /* The background is a living aurora, not a flat wall. A viewport-fixed layer of
-     soft green glows sits behind everything and drifts on a slow loop
-     (.lp::before), with a fine grain laid over the page (.lp::after) so nothing
-     reads as smooth dead black. Because the glow layer is fixed, every open
-     section is lit as you scroll — and the solid bands punctuate it, so you move
-     through light and dark instead of one tone. All green: the growth motif.
-     Both effects respect prefers-reduced-motion (the drift freezes). */
+  --lp-bg: #070908;
+  --lp-band: #0b0e0c;
+  --lp-surface: #0e110f;
+  --lp-line: rgba(232, 245, 236, 0.07);
+  --lp-line-strong: rgba(232, 245, 236, 0.13);
+  --lp-text: #f2f4f3;
+  --lp-body: #a7aca9;
+  --lp-muted: #7f8481;
+  --lp-accent: #22c55e;
+  /* Status grades, the same values as the app's --color-error/-warning/-success
+     (dark theme), so the illustration grades like the product does. */
+  --lp-red: #f87171;
+  --lp-amber: #fbbf24;
+  --lp-green: #34d399;
+  --lp-on-accent: #052e16;
+  --lp-mono: ui-monospace, 'SF Mono', SFMono-Regular, Menlo, Consolas, monospace;
+  --lp-ease: cubic-bezier(0.16, 1, 0.3, 1);
+
   position: relative;
-  z-index: 0;
-  background-color: #060606;
-  color: #d0d0d0;
+  background-color: var(--lp-bg);
+  color: var(--lp-body);
   font-family: 'DM Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
   min-height: 100vh;
   overflow-x: hidden;
 }
 .lp *, .lp *::before, .lp *::after { box-sizing: border-box; }
 
-/* Aurora — three green-family glows, viewport-fixed so they pervade the whole
-   scroll, drifting on a slow 26s loop. Sits below content, above the base tone. */
-.lp::before {
-  content: '';
-  position: fixed;
-  inset: -20vh -20vw;
-  z-index: -2;
-  pointer-events: none;
-  background:
-    radial-gradient(46% 52% at 80% 4%, rgba(34, 197, 94, 0.22), transparent 62%),
-    radial-gradient(44% 48% at 8% 26%, rgba(16, 185, 129, 0.13), transparent 60%),
-    radial-gradient(52% 56% at 60% 100%, rgba(52, 211, 153, 0.11), transparent 62%);
-  animation: lpAurora 26s ease-in-out infinite alternate;
-  will-change: transform;
-}
-@keyframes lpAurora {
-  from { transform: translate3d(-2%, -1.2%, 0) scale(1.02); }
-  to   { transform: translate3d(2.5%, 1.8%, 0) scale(1.12); }
-}
-/* Fine film grain over the whole page — pulls it off "flat gradient" and reads
-   as a designed surface. Above content but inert; low enough not to touch text. */
-.lp::after {
-  content: '';
-  position: fixed;
-  inset: 0;
-  z-index: 3;
-  pointer-events: none;
-  opacity: 0.05;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='150' height='150'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.8' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
-  background-size: 150px 150px;
-}
-@media (prefers-reduced-motion: reduce) {
-  .lp::before { animation: none; }
-}
-
-/* Page-load motion */
+/* Page-load motion: one short rise on the hero, on the one ease curve. */
 @keyframes lpFadeUp {
-  from { opacity: 0; transform: translateY(12px); }
+  from { opacity: 0; transform: translateY(10px); }
   to   { opacity: 1; transform: none; }
 }
-.lp-hero-copy > * { animation: lpFadeUp 0.55s ease both; }
+.lp-hero-copy > * { animation: lpFadeUp 0.6s var(--lp-ease) both; }
 .lp-hero-copy > *:nth-child(2) { animation-delay: 0.05s; }
 .lp-hero-copy > *:nth-child(3) { animation-delay: 0.10s; }
 .lp-hero-copy > *:nth-child(4) { animation-delay: 0.15s; }
 .lp-hero-copy > *:nth-child(5) { animation-delay: 0.20s; }
-.lp-hero-visual { animation: lpFadeUp 0.7s ease 0.18s both; }
-
-/* ---------- HERO TOUR ---------- */
-/* Three real screens of the app behind real tabs. The frame keeps the shadow
-   treatment the old fabricated mock had — what changed is that the thing inside
-   it is now true. */
-.lp-tour { display: flex; flex-direction: column; gap: 14px; }
-
-.lp-tour-tabs { display: flex; gap: 6px; flex-wrap: wrap; }
-.lp-tour-tab {
-  font-family: inherit;
-  font-size: 0.78rem;
-  font-weight: 600;
-  letter-spacing: -0.01em;
-  color: #858585;
-  background: #0d0d0d;
-  border: 1px solid #1c1c1c;
-  border-radius: 999px;
-  padding: 7px 14px;
-  cursor: pointer;
-  transition: color 0.15s ease, background-color 0.15s ease, border-color 0.15s ease;
-}
-.lp-tour-tab:hover { color: #ccc; border-color: #2a2a2a; }
-.lp-tour-tab[aria-selected='true'] {
-  color: #34d399;
-  background: rgba(52, 211, 153, 0.08);
-  border-color: rgba(52, 211, 153, 0.35);
-}
-
-/* The stage positions the hotspots over the picture. Aspect ratio is pinned per
-   breakpoint to match the two art-directed crops (narrow 720x900, wide
-   1240x1040), so the box is reserved before the image lands and switching tabs
-   never shifts the page. */
-.lp-tour-stage {
-  position: relative;
-  display: block;
-  aspect-ratio: 720 / 900;
-  animation: lpTourIn 0.35s ease both;
-}
-@media (min-width: 769px) {
-  .lp-tour-stage { aspect-ratio: 1240 / 1040; }
-}
-@keyframes lpTourIn {
-  from { opacity: 0; transform: translateY(4px); }
-  to   { opacity: 1; transform: none; }
-}
-
-.lp-tour-shot {
-  display: block;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  border-radius: 14px;
-  border: 1px solid #1c1c1c;
-  box-shadow: 0 48px 96px rgba(0, 0, 0, 0.7), 0 0 0 1px rgba(255, 255, 255, 0.03);
-}
-
-/* A hotspot is an invisible region over the screenshot. Hovering it lifts the
-   region the way the real app lifts a row under the cursor — the picture comes
-   alive without pretending a click will do anything, because it won't. */
-.lp-tour-hot {
-  position: absolute;
-  margin: 0;
-  padding: 0;
-  background: transparent;
-  border: 1px solid transparent;
-  border-radius: 10px;
-  cursor: pointer;
-  transition: background-color 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease;
-}
-/* Lift the region with a soft fill + halo, NOT a crisp border. The hotspot box
-   is auto-measured to a container a hair larger than the visible card, so a hard
-   1px edge runs parallel to any outline baked into the screenshot (e.g. the red
-   at-risk border on Sam's card) and reads as two misaligned lines. A fill + blur
-   has no edge to misalign, and still clearly marks the live region. Keyboard
-   users still get the global green focus ring (index.css) for WCAG 2.4.7. */
-.lp-tour-hot:hover,
-.lp-tour-hot.is-hot,
-.lp-tour-hot:focus-visible {
-  background: rgba(52, 211, 153, 0.13);
-  border-color: transparent;
-  box-shadow: 0 0 26px rgba(16, 185, 129, 0.30);
-}
-
-/* Visually hidden, still read aloud. The callout text lives inside each hotspot
-   button so a screen reader gets it from the button itself, not only from the
-   live region below. */
-.lp-sr-only {
-  position: absolute;
-  width: 1px; height: 1px;
-  padding: 0; margin: -1px;
-  overflow: hidden;
-  clip-path: inset(50%);
-  white-space: nowrap;
-  border: 0;
-}
-
-.lp-tour-caption {
-  margin: 0;
-  font-size: 0.8rem;
-  line-height: 1.6;
-  color: #858585;
-  letter-spacing: -0.01em;
-  /* Reserve three lines. The caption doubles as the hotspot callout, and the
-     page must not jump every time the pointer crosses a client row. */
-  min-height: 4.2em;
-  transition: color 0.18s ease;
-}
-
+.lp-hero-visual { animation: lpFadeUp 0.7s var(--lp-ease) 0.18s both; }
 @media (prefers-reduced-motion: reduce) {
-  .lp-tour-stage { animation: none !important; }
-  .lp-tour-hot { transition: none !important; }
+  .lp-hero-copy > *, .lp-hero-visual { animation: none; }
 }
+
+/* ---------- SHARED ---------- */
+/* Small labels: monospace, uppercase, tracked, green. The same treatment as
+   "PRIVATE EARLY ACCESS" and "01 / 02 / 03" on the Instagram posts. */
+.lp-mono-label {
+  margin: 0 0 16px;
+  font-family: var(--lp-mono);
+  font-size: 0.72rem;
+  font-weight: 500;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--lp-accent);
+}
+.lp-accent { color: var(--lp-accent); }
+
+.lp-section { padding: 80px 48px; }
+/* In-page links (#features, #founding, #faq) stop below the sticky nav instead
+   of tucking the section's label under it. Phones have a two-row nav. */
+.lp-section[id] { scroll-margin-top: 64px; }
+.lp-band { background: var(--lp-band); border-top: 1px solid var(--lp-line); border-bottom: 1px solid var(--lp-line); }
+.lp-section-inner { max-width: 1040px; margin: 0 auto; }
+.lp-h2 {
+  font-size: clamp(1.9rem, 3.4vw, 2.75rem); font-weight: 800; letter-spacing: -0.035em;
+  color: var(--lp-text); margin: 0 0 48px; line-height: 1.08; max-width: 760px;
+}
+.lp-h2-tight { margin-bottom: 16px; }
+.lp-section-lede { max-width: 620px; margin: 0 0 40px; font-size: 1.02rem; line-height: 1.7; color: var(--lp-body); letter-spacing: -0.01em; }
+
+/* Buttons. Solid green for the one action that matters on each screen, a
+   hairline ghost for the alternative. No glow shadows. */
+.lp-cta-row { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
+.lp-cta, .lp-cta-ghost {
+  display: inline-flex; align-items: center; justify-content: center;
+  min-height: 48px; padding: 0 26px; border-radius: 10px;
+  font-family: inherit; font-size: 0.95rem; font-weight: 700; letter-spacing: -0.01em;
+  text-decoration: none; white-space: nowrap;
+  transition: filter 0.2s var(--lp-ease), background-color 0.2s var(--lp-ease), border-color 0.2s var(--lp-ease), color 0.2s var(--lp-ease);
+}
+.lp-cta { background: var(--lp-accent); color: var(--lp-on-accent); border: 0; cursor: pointer; }
+button.lp-cta { font-family: inherit; box-shadow: none; outline-offset: 3px; }
+.lp-cta:hover { filter: brightness(1.08); }
+.lp-cta-ghost { color: var(--lp-text); border: 1px solid var(--lp-line-strong); background: transparent; }
+.lp-cta-ghost:hover { border-color: rgba(34, 197, 94, 0.5); color: #ffffff; }
+
+/* ---------- BACKGROUND PHOTOS ---------- */
+/* Four real training photos, toned almost to black-and-white with a faint green
+   cast, run at low opacity and faded out at the top and bottom of their section
+   so they read as atmosphere, never as content. Never behind the product
+   screenshots or the animation. The ::before bleeds to the full viewport width
+   even inside a max-width section (.lp has overflow-x: hidden).
+
+   Sources (free licences, commercial use allowed, no attribution required):
+     bg-runner    Jorgen Hendriksen, Unsplash  https://unsplash.com/photos/TVTwrKyM0ik
+     bg-ropes     Tima Miroshnichenko, Pexels  https://www.pexels.com/photo/6388387/
+     bg-lift      Rodrigo Rodrigues, Unsplash  https://unsplash.com/photos/78E-sY8mVsM
+     bg-deadlift  Victor Freitas, Unsplash     https://unsplash.com/photos/vqDAUejnwKw
+   Toned and cropped from the originals (2026-12-03). */
+.lp-photo { position: relative; isolation: isolate; }
+.lp-photo::before {
+  content: ''; position: absolute; top: 0; bottom: 0; left: 50%; width: 100vw; transform: translateX(-50%);
+  z-index: -1; pointer-events: none;
+  background: var(--lp-photo) center / cover no-repeat;
+  opacity: var(--lp-photo-opacity, 0.24);
+  -webkit-mask-image: linear-gradient(to bottom, transparent 0%, #000 20%, #000 75%, transparent 100%);
+  mask-image: linear-gradient(to bottom, transparent 0%, #000 20%, #000 75%, transparent 100%);
+}
+.lp-photo-runner { --lp-photo: url('/landing/bg-runner.webp'); }
+.lp-photo-runner::before { background-position: 35% 40%; }
+.lp-photo-ropes { --lp-photo: url('/landing/bg-ropes.webp'); }
+.lp-photo-ropes::before { background-position: 70% 50%; }
+/* The FAQ is reading text, so its photo sits fainter. */
+.lp-photo-lift { --lp-photo: url('/landing/bg-lift.webp'); --lp-photo-opacity: 0.18; }
+.lp-photo-deadlift { --lp-photo: url('/landing/bg-deadlift.webp'); }
 
 /* ---------- NAV ---------- */
 .lp-nav {
   position: sticky; top: 0; z-index: 100;
-  background: rgba(8,8,8,0.9);
+  background: rgba(7, 9, 8, 0.88);
   backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);
-  border-bottom: 1px solid #131313;
+  border-bottom: 1px solid var(--lp-line);
   padding: 0 48px;
   display: flex; align-items: center; justify-content: space-between;
-  height: 56px;
+  height: 60px;
 }
 .lp-brand { display: flex; align-items: center; gap: 9px; text-decoration: none; }
-.lp-brand-name { font-weight: 800; font-size: 1.1rem; color: #f0f0f0; letter-spacing: -0.03em; }
-.lp-nav-right { display: flex; align-items: center; gap: 32px; }
-.lp-nav-links { display: flex; align-items: center; gap: 32px; }
-.lp-nav-link { font-size: 0.82rem; color: #9a9a9a; text-decoration: none; font-weight: 500; letter-spacing: -0.01em; transition: color 0.15s; }
-.lp-nav-link:hover { color: #bbb; }
-.lp-signin { font-size: 0.82rem; color: #888; text-decoration: none; font-weight: 500; }
+.lp-brand-name { font-weight: 800; font-size: 1.1rem; color: var(--lp-text); letter-spacing: -0.03em; }
+.lp-nav-right { display: flex; align-items: center; gap: 28px; }
+.lp-nav-links { display: flex; align-items: center; gap: 28px; }
+.lp-nav-link { font-size: 0.85rem; color: var(--lp-body); text-decoration: none; font-weight: 500; letter-spacing: -0.01em; transition: color 0.2s var(--lp-ease); }
+.lp-nav-link:hover { color: var(--lp-text); }
+.lp-signin { font-size: 0.85rem; color: var(--lp-body); text-decoration: none; font-weight: 500; transition: color 0.2s var(--lp-ease); }
+.lp-signin:hover { color: var(--lp-text); }
 .lp-cta-sm {
-  background: #22c55e; color: #052e16; padding: 8px 18px; border-radius: 8px;
-  font-size: 0.82rem; font-weight: 700; text-decoration: none; letter-spacing: -0.01em;
-  box-shadow: 0 0 0 1px rgba(34,197,94,0.5);
-  white-space: nowrap;
+  background: var(--lp-accent); color: var(--lp-on-accent); padding: 8px 18px; border-radius: 8px;
+  font-size: 0.85rem; font-weight: 700; text-decoration: none; letter-spacing: -0.01em; white-space: nowrap;
 }
 
 /* ---------- HERO ---------- */
 .lp-hero {
-  position: relative; z-index: 0;
-  max-width: 1160px; margin: 0 auto; padding: 88px 48px 72px;
-  display: grid; grid-template-columns: 1fr 1.15fr; gap: 72px; align-items: center;
+  max-width: 1200px; margin: 0 auto; padding: 84px 48px 80px;
+  display: grid; grid-template-columns: 1fr 1.1fr; gap: 64px; align-items: center;
 }
-/* A faint dot grid behind the hero for texture — masked so it dissolves before
-   it reaches the copy edges and the section below. Decorative and subtle; it's
-   what keeps the first screen from reading as flat black. */
-.lp-hero::before {
-  content: '';
-  position: absolute; inset: -48px 0 0; z-index: -1; pointer-events: none;
-  background-image: radial-gradient(rgba(255, 255, 255, 0.04) 1px, transparent 1px);
-  background-size: 24px 24px;
-  -webkit-mask-image: radial-gradient(125% 95% at 72% 2%, #000 0%, transparent 68%);
-  mask-image: radial-gradient(125% 95% at 72% 2%, #000 0%, transparent 68%);
-}
-.lp-eyebrow {
-  display: inline-flex; align-items: center; gap: 8px;
-  background: rgba(52,211,153,0.06); border: 1px solid rgba(52,211,153,0.15);
-  border-radius: 20px; padding: 5px 14px; margin-bottom: 28px;
-}
-.lp-eyebrow-dot { width: 6px; height: 6px; border-radius: 50%; background: #34d399; display: block; flex: 0 0 auto; }
-.lp-eyebrow-label { font-size: 0.72rem; font-weight: 600; color: #34d399; letter-spacing: 0.06em; text-transform: uppercase; }
 .lp-h1 {
-  font-size: clamp(2.4rem, 4.5vw, 3.6rem); font-weight: 900; line-height: 1.05;
-  letter-spacing: -0.04em; color: #f5f5f5; margin: 0 0 22px;
+  font-size: clamp(2.7rem, 5.2vw, 4.2rem); font-weight: 900; line-height: 1.02;
+  letter-spacing: -0.045em; color: var(--lp-text); margin: 0 0 24px;
 }
-.lp-subhead { font-size: 1.05rem; color: #9a9a9a; line-height: 1.75; margin: 0 0 40px; max-width: 420px; letter-spacing: -0.01em; }
-.lp-cta-row { display: flex; gap: 12px; align-items: center; margin-bottom: 32px; flex-wrap: wrap; }
-.lp-cta {
-  background: #22c55e; color: #052e16; padding: 14px 30px; border-radius: 10px;
-  font-size: 0.95rem; font-weight: 700; text-decoration: none; letter-spacing: -0.02em;
-  box-shadow: 0 0 0 1px rgba(34,197,94,0.4), 0 12px 32px rgba(34,197,94,0.2);
-  white-space: nowrap;
+.lp-subhead { font-size: 1.08rem; color: var(--lp-body); line-height: 1.7; margin: 0 0 36px; max-width: 470px; letter-spacing: -0.01em; }
+.lp-trust { list-style: none; margin: 28px 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px 0; }
+.lp-trust-item { font-size: 0.82rem; color: var(--lp-muted); letter-spacing: -0.01em; }
+.lp-trust-item + .lp-trust-item::before { content: '·'; margin: 0 10px; color: var(--lp-line-strong); }
+
+/* ---------- HERO SHOT ---------- */
+/* A real screenshot of the client list (phone layout), framed like a phone
+   screen. Replaced the outdated product video on 2026-12-03. */
+.lp-hero-shot { margin: 0; justify-self: center; width: 100%; max-width: 440px; }
+.lp-hero-shot img {
+  display: block; width: 100%; height: auto;
+  border-radius: 28px; border: 1px solid var(--lp-line-strong);
+  box-shadow: 0 40px 90px rgba(0, 0, 0, 0.6);
 }
-.lp-link-arrow { color: #9a9a9a; font-size: 0.88rem; text-decoration: none; font-weight: 500; letter-spacing: -0.01em; display: inline-flex; align-items: center; gap: 4px; }
-.lp-trust { display: flex; gap: 20px; flex-wrap: wrap; }
-.lp-trust-item { font-size: 0.78rem; color: #858585; display: flex; align-items: center; gap: 6px; letter-spacing: -0.01em; }
-.lp-trust-check { color: #34d399; font-weight: 800; font-size: 0.7rem; }
-.lp-cta-note { margin: 14px 0 0; max-width: 460px; color: #858585; font-size: 0.74rem; line-height: 1.55; }
-
-/* ---------- TAGLINE BAND ---------- */
-.lp-tagline { border-top: 1px solid #111; border-bottom: 1px solid #111; padding: 28px 48px; text-align: center; background: #0a0a0a; }
-.lp-tagline p { margin: 0; font-size: clamp(1rem, 2vw, 1.25rem); font-weight: 700; letter-spacing: -0.02em; color: #858585; }
-.lp-tagline-accent { color: #34d399; }
-
-/* ---------- SHARED SECTION ---------- */
-.lp-section { padding: 80px 48px; }
-.lp-band { background: #0a0a0a; border-top: 1px solid #111; border-bottom: 1px solid #111; }
-.lp-section-inner { max-width: 960px; margin: 0 auto; }
-.lp-section-narrow { max-width: 900px; margin: 0 auto; }
-.lp-eyebrow-text { font-size: 0.7rem; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; margin-bottom: 14px; }
-.lp-eyebrow-green { color: #34d399; }
-.lp-eyebrow-red { color: #f87171; }
-.lp-h2 { font-size: clamp(1.8rem, 3vw, 2.4rem); font-weight: 800; letter-spacing: -0.03em; color: #f0f0f0; margin: 0 0 44px; line-height: 1.1; }
-
-/* ---------- PAIN ---------- */
-.lp-pain-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
-.lp-pain-card { background: #0d0d0d; border: 1px solid #161616; border-radius: 12px; padding: 22px 24px; }
-.lp-pain-icon { font-size: 1.5rem; display: block; margin-bottom: 12px; }
-.lp-pain-text { margin: 0; font-size: 0.88rem; color: #9a9a9a; line-height: 1.65; letter-spacing: -0.01em; }
-
-/* ---------- INSTRUMENTS ---------- */
-.lp-cap-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
-.lp-cap-card { background: #0d0d0d; border: 1px solid #161616; border-radius: 12px; padding: 22px 24px; transition: border-color 0.15s ease, background-color 0.15s ease, transform 0.15s ease; }
-.lp-cap-card:hover { border-color: rgba(52,211,153,0.3); background: #0f0f0f; transform: translateY(-2px); }
-.lp-cap-dot { display: block; width: 7px; height: 7px; border-radius: 50%; background: var(--color-primary); box-shadow: 0 0 0 4px rgba(34,197,94,0.12); margin-bottom: 16px; }
-.lp-cap-title { margin: 0 0 8px; font-size: 0.95rem; font-weight: 700; color: #eee; letter-spacing: -0.01em; }
-.lp-cap-copy { margin: 0; font-size: 0.84rem; color: #9a9a9a; line-height: 1.6; letter-spacing: -0.01em; }
-
-/* ---------- CONTRAST ---------- */
-.lp-contrast-table { border-radius: 14px; overflow: hidden; border: 1px solid #161616; }
-.lp-contrast-head, .lp-contrast-row { display: grid; grid-template-columns: 1fr 1fr; }
-.lp-contrast-head-before { background: #0d0d0d; padding: 14px 24px; border-bottom: 1px solid #161616; }
-.lp-contrast-head-after { background: #0a130e; padding: 14px 24px; border-bottom: 1px solid #161616; border-left: 1px solid #161616; }
-.lp-contrast-head span { font-size: 0.7rem; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; }
-.lp-contrast-head-before span { color: #858585; }
-.lp-contrast-head-after span { color: #34d399; }
-.lp-contrast-before { background: #0a0a0a; padding: 18px 24px; border-top: 1px solid #111; }
-.lp-contrast-after { background: #090f0c; padding: 18px 24px; border-top: 1px solid #111; border-left: 1px solid #161616; }
-.lp-contrast-before p { margin: 0; font-size: 0.88rem; color: #858585; line-height: 1.55; letter-spacing: -0.01em; }
-.lp-contrast-after p { margin: 0; font-size: 0.88rem; color: #9ee8c8; line-height: 1.55; letter-spacing: -0.01em; }
-.lp-contrast-mobile-label { display: none; margin-bottom: 6px; font-size: 0.64rem; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; }
-.lp-contrast-before .lp-contrast-mobile-label { color: #858585; }
-.lp-contrast-after .lp-contrast-mobile-label { color: #34d399; }
-
-/* ---------- WORKFLOW ---------- */
-.lp-step-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
-.lp-step { background: #0d0d0d; border: 1px solid #161616; border-radius: 12px; padding: 24px 26px; }
-.lp-step-num { display: inline-block; background: rgba(52,211,153,0.08); color: #34d399; font-size: 0.68rem; font-weight: 800; letter-spacing: 0.06em; padding: 4px 10px; border-radius: 6px; margin-bottom: 16px; border: 1px solid rgba(52,211,153,0.12); }
-.lp-step-title { margin: 0 0 8px; font-size: 1rem; font-weight: 700; color: #ececec; letter-spacing: -0.02em; }
-.lp-step-copy { margin: 0; font-size: 0.875rem; color: #9a9a9a; line-height: 1.65; letter-spacing: -0.01em; }
-
-/* Per-step mini-animations. Resting state = empty; they build in and settle
-   when the section scrolls into view (.is-playing), then stop. Scrolling
-   away and back replays them. Colors borrow the dashboard metric palette. */
-.lp-viz { margin-top: 20px; padding-top: 18px; border-top: 1px solid #161616; }
-
-/* 01 — setting target values (calories / protein / cardio) */
-.lp-viz-targets { display: flex; flex-direction: column; gap: 9px; }
-.lp-viz-track { height: 6px; background: rgba(255,255,255,0.05); border-radius: 999px; overflow: hidden; }
-.lp-viz-fill { display: block; height: 100%; width: 0; border-radius: 999px; }
-.lp-viz-track:nth-child(1) .lp-viz-fill { --w: 72%; background: var(--color-calories); }
-.lp-viz-track:nth-child(2) .lp-viz-fill { --w: 48%; background: var(--color-protein); }
-.lp-viz-track:nth-child(3) .lp-viz-fill { --w: 86%; background: var(--color-cardio); }
-.lp-step-grid.is-playing .lp-viz-fill { animation: vizFillIn 0.8s cubic-bezier(0.16,1,0.3,1) forwards; animation-delay: calc(var(--i) * 0.2s); }
-@keyframes vizFillIn { from { width: 0; } to { width: var(--w); } }
-
-/* 02 — a week of logs filling in */
-.lp-viz-log { display: flex; gap: 5px; }
-.lp-viz-cell { flex: 1; height: 30px; border-radius: 5px; background: rgba(255,255,255,0.05); transform: scaleY(0.82); }
-.lp-step-grid.is-playing .lp-viz-cell { animation: vizCellIn 0.5s ease forwards; animation-delay: calc(var(--i) * 0.18s); }
-@keyframes vizCellIn { from { background: rgba(255,255,255,0.05); transform: scaleY(0.82); } to { background: var(--color-weight); transform: scaleY(1); } }
-
-/* 03 — evidence forming into a multi-metric trend */
-.lp-viz-chart { display: flex; align-items: flex-end; gap: 4px; height: 38px; }
-.lp-viz-bar { flex: 1; height: 0; border-radius: 3px 3px 0 0; }
-.lp-viz-chart .lp-viz-bar:nth-child(1) { background: var(--color-calories); }
-.lp-viz-chart .lp-viz-bar:nth-child(2) { background: var(--color-protein); }
-.lp-viz-chart .lp-viz-bar:nth-child(3) { background: var(--color-carbs); }
-.lp-viz-chart .lp-viz-bar:nth-child(4) { background: var(--color-fat); }
-.lp-viz-chart .lp-viz-bar:nth-child(5) { background: var(--color-cardio); }
-.lp-viz-chart .lp-viz-bar:nth-child(6) { background: var(--color-steps); }
-.lp-step-grid.is-playing .lp-viz-bar { animation: vizBarIn 0.8s cubic-bezier(0.16,1,0.3,1) forwards; animation-delay: calc(var(--i) * 0.1s); }
-@keyframes vizBarIn { from { height: 0; } to { height: var(--h); } }
-
-/* ---------- INTERACTIVE COACH DEMO ---------- */
-/* A little wider than the reading columns so the app mock has room to breathe.
-   The demo is an iframe (public/coach-demo.html) that reports its own height. */
-.lp-demo-inner { max-width: 1080px; margin: 0 auto; }
-.lp-demo-sub {
-  max-width: 640px; margin: -28px 0 8px; color: #9a9a9a;
-  font-size: 0.98rem; line-height: 1.7; letter-spacing: -0.01em;
+.lp-hero-shot figcaption {
+  margin-top: 10px; text-align: right;
+  font-family: var(--lp-mono); font-size: 0.66rem; letter-spacing: 0.1em; text-transform: uppercase; color: var(--lp-muted);
 }
-.lp-demo-frame {
-  margin-top: 24px; border-radius: 16px; overflow: hidden;
-  border: 1px solid #161616; background: #060606;
-  box-shadow: 0 30px 80px rgba(0, 0, 0, 0.45);
-}
-.lp-demo-frame iframe { width: 100%; border: 0; display: block; }
 
-/* ---------- PRODUCT VIDEO ---------- */
-/* Poster + preload="none": nothing loads until the visitor presses play. A big
-   green play button over a real product frame, in the same framed treatment as
-   the interactive demo below it. */
-.lp-video {
-  position: relative; border-radius: 16px; overflow: hidden;
-  border: 1px solid #1c1c1c; background: #060606; aspect-ratio: 16 / 9;
-  box-shadow: 0 48px 96px rgba(0, 0, 0, 0.7), 0 0 0 1px rgba(255, 255, 255, 0.03);
+/* ---------- PROBLEM ---------- */
+/* Three numbered lines on a hairline, not three boxed cards. */
+.lp-pain-list { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: 32px; }
+.lp-pain-item { border-top: 1px solid var(--lp-line-strong); padding-top: 20px; }
+.lp-pain-num { display: block; margin-bottom: 12px; font-family: var(--lp-mono); font-size: 0.75rem; letter-spacing: 0.08em; color: var(--lp-accent); }
+.lp-pain-text { margin: 0; font-size: 1.08rem; line-height: 1.55; color: var(--lp-text); letter-spacing: -0.015em; font-weight: 500; }
+
+/* Problem text beside the animation. In this layout the three lines stack. */
+.lp-problem { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 420px); gap: 64px; align-items: center; }
+.lp-problem .lp-h2 { margin-bottom: 36px; }
+.lp-problem .lp-pain-list { grid-template-columns: 1fr; gap: 20px; }
+.lp-problem .lp-pain-item { display: grid; grid-template-columns: 44px 1fr; align-items: baseline; padding-top: 16px; }
+.lp-problem .lp-pain-num { margin-bottom: 0; }
+
+/* ---------- "THE QUIET CLIENT RISES" ---------- */
+/* Six abstract rows, absolutely positioned and moved by transform so the
+   re-rank is a slide, not a jump. Row height must match QC_ROW_H (64px). */
+.lp-qc {
+  position: relative; height: calc(6 * 64px + 16px);
+  background: var(--lp-surface); border: 1px solid var(--lp-line-strong); border-radius: 20px;
+  overflow: hidden; box-shadow: 0 30px 70px rgba(0, 0, 0, 0.45);
+  transition: opacity 0.35s var(--lp-ease);
 }
-.lp-video-el { display: block; width: 100%; height: 100%; object-fit: cover; background: #060606; }
-.lp-video-play {
-  position: absolute; inset: 0; width: 100%; height: 100%;
-  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px;
-  background: radial-gradient(closest-side at 50% 46%, rgba(0, 0, 0, 0.34), rgba(0, 0, 0, 0.12));
-  border: 0; cursor: pointer; color: #fff; font-family: inherit;
+.lp-qc.is-fading { opacity: 0; }
+.lp-qc-row {
+  position: absolute; left: 8px; right: 8px; top: 8px; height: 64px;
+  display: grid; grid-template-columns: 36px 1fr 76px; align-items: center; gap: 14px;
+  padding: 0 14px; background: var(--lp-surface); border-bottom: 1px solid var(--lp-line);
+  transition: transform 0.75s var(--lp-ease);
 }
-.lp-video-play-icon {
-  width: 76px; height: 76px; border-radius: 50%; display: grid; place-items: center;
-  background: #22c55e; color: #052e16;
-  box-shadow: 0 0 0 1px rgba(34, 197, 94, 0.5), 0 16px 40px rgba(34, 197, 94, 0.35);
-  transition: transform 0.15s ease, filter 0.15s ease;
+.lp-qc-row.is-target { z-index: 2; }
+.lp-qc-avatar { width: 36px; height: 36px; border-radius: 50%; background: rgba(34, 197, 94, 0.12); }
+.lp-qc-lines { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.lp-qc-lines span { display: block; height: 8px; border-radius: 4px; background: rgba(232, 245, 236, 0.14); }
+.lp-qc-lines span + span { height: 6px; background: rgba(232, 245, 236, 0.07); }
+/* The client the story is about reads a touch brighter, so the eye follows it. */
+.lp-qc-row.is-target .lp-qc-lines span:first-child { background: rgba(232, 245, 236, 0.3); }
+.lp-qc-row.is-target .lp-qc-avatar { background: rgba(34, 197, 94, 0.22); }
+.lp-qc-status {
+  justify-self: end; font-family: var(--lp-mono); font-size: 0.8rem; letter-spacing: 0.02em;
+  font-variant-numeric: tabular-nums; transition: color 0.4s var(--lp-ease);
 }
-.lp-video-play-icon svg { width: 34px; height: 34px; margin-left: 3px; }
-.lp-video-play:hover .lp-video-play-icon,
-.lp-video-play:focus-visible .lp-video-play-icon { transform: scale(1.06); filter: brightness(1.06); }
-.lp-video-play-label {
-  font-size: 0.82rem; font-weight: 600; letter-spacing: -0.01em; color: #eafff3;
-  background: rgba(0, 0, 0, 0.35); padding: 6px 14px; border-radius: 999px;
-  backdrop-filter: blur(4px); -webkit-backdrop-filter: blur(4px);
-}
+.lp-qc-status.is-green { color: var(--lp-green); font-weight: 400; }
+.lp-qc-status.is-amber { color: var(--lp-amber); font-weight: 600; }
+.lp-qc-status.is-red { color: var(--lp-red); font-weight: 600; }
 @media (prefers-reduced-motion: reduce) {
-  .lp-video-play:hover .lp-video-play-icon,
-  .lp-video-play:focus-visible .lp-video-play-icon { transform: none; }
+  .lp-qc, .lp-qc-row, .lp-qc-status { transition: none; }
 }
 
-/* ---------- PRICING ---------- */
-.lp-pricing-lede { max-width: 620px; margin: -24px 0 30px; color: #9a9a9a; font-size: 0.96rem; line-height: 1.7; }
-.lp-pricing-card { max-width: 620px; padding: 34px; border: 1px solid rgba(52,211,153,0.2); border-radius: 18px; background: linear-gradient(145deg, #0c1811, #0b0d0c); box-shadow: 0 20px 60px rgba(0,0,0,0.28); }
-.lp-price { display: flex; align-items: baseline; gap: 6px; }
-.lp-price-amount { color: #f5f5f5; font-size: 3rem; font-weight: 900; letter-spacing: -0.05em; }
-.lp-price-period { color: #858585; font-size: 0.9rem; }
-.lp-pricing-trial { margin: 4px 0 24px; color: #34d399; font-size: 0.84rem; font-weight: 600; }
-.lp-pricing-includes { display: grid; gap: 12px; margin: 0 0 28px; padding: 0; list-style: none; color: #b4b4b4; }
-.lp-pricing-includes li { position: relative; padding-left: 22px; font-size: 0.86rem; line-height: 1.5; }
-.lp-pricing-includes li::before { content: '✓'; position: absolute; left: 0; color: #34d399; font-weight: 800; }
-.lp-pricing-cta { display: inline-block; text-align: center; }
-.lp-solo-line { margin: 22px 0 0; color: #929292; font-size: 0.86rem; line-height: 1.6; }
-.lp-solo-line a { color: #34d399; font-weight: 700; text-decoration: none; }
-
-/* ---------- TRIAL ---------- */
-.lp-trial-card {
-  background: linear-gradient(135deg, #0c1a12 0%, #090f0d 60%, #080d0b 100%);
-  border: 1px solid rgba(52,211,153,0.12); border-radius: 18px; padding: 56px 60px;
-  display: grid; grid-template-columns: 1fr 1fr; gap: 60px; align-items: start;
-  position: relative; overflow: hidden;
+/* ---------- FEATURES ---------- */
+/* Each feature is copy beside a real screenshot, alternating sides. */
+.lp-features { display: flex; flex-direction: column; gap: 56px; }
+.lp-feature { display: grid; grid-template-columns: 5fr 7fr; gap: 56px; align-items: center; }
+.lp-feature:nth-child(even) { grid-template-columns: 7fr 5fr; }
+.lp-feature:nth-child(even) .lp-feature-copy { order: 2; }
+.lp-feature-num { margin-bottom: 12px; }
+.lp-feature-title { margin: 0 0 14px; font-size: clamp(1.4rem, 2.2vw, 1.75rem); font-weight: 800; letter-spacing: -0.03em; line-height: 1.15; color: var(--lp-text); }
+.lp-feature-text { margin: 0; font-size: 1rem; line-height: 1.7; color: var(--lp-body); letter-spacing: -0.01em; }
+.lp-feature-shot { margin: 0; }
+.lp-feature-shot img {
+  display: block; width: 100%; height: auto;
+  border-radius: 14px; border: 1px solid var(--lp-line-strong);
+  box-shadow: 0 30px 70px rgba(0, 0, 0, 0.5);
 }
-.lp-trial-glow { position: absolute; top: -80px; left: -80px; width: 300px; height: 300px; background: radial-gradient(circle, rgba(52,211,153,0.04) 0%, transparent 70%); pointer-events: none; }
-.lp-trial-left { position: relative; }
-.lp-trial-h2 { font-size: clamp(1.6rem, 2.8vw, 2.2rem); font-weight: 800; letter-spacing: -0.03em; color: #f0f0f0; margin: 0 0 16px; line-height: 1.15; }
-.lp-trial-copy { font-size: 0.92rem; color: #9a9a9a; line-height: 1.75; margin: 0 0 36px; letter-spacing: -0.01em; }
-.lp-trial-cta { display: inline-block; background: #22c55e; color: #052e16; padding: 13px 26px; border-radius: 10px; font-size: 0.92rem; font-weight: 700; text-decoration: none; letter-spacing: -0.02em; box-shadow: 0 0 0 1px rgba(34,197,94,0.4), 0 8px 24px rgba(34,197,94,0.15); }
-.lp-trial-note { margin: 14px 0 0; font-size: 0.75rem; color: #858585; letter-spacing: -0.01em; }
-.lp-trial-checklist { display: flex; flex-direction: column; gap: 8px; position: relative; }
-.lp-trial-item { display: flex; gap: 14px; align-items: flex-start; background: rgba(255,255,255,0.015); border: 1px solid rgba(52,211,153,0.06); border-radius: 10px; padding: 14px 16px; }
-.lp-trial-num { min-width: 24px; height: 24px; background: rgba(52,211,153,0.1); color: #34d399; border-radius: 6px; font-size: 0.7rem; font-weight: 800; display: flex; align-items: center; justify-content: center; border: 1px solid rgba(52,211,153,0.12); flex-shrink: 0; }
-.lp-trial-text { margin: 0; font-size: 0.875rem; color: #9a9a9a; line-height: 1.55; letter-spacing: -0.01em; }
-/* Steps light up one after another on scroll into view */
-.lp-trial-checklist:not(.is-shown) .lp-trial-item { opacity: 0; transform: translateY(10px); }
-.lp-trial-checklist.is-shown .lp-trial-item { opacity: 0; animation: trialItemIn 0.55s cubic-bezier(0.16,1,0.3,1) forwards; animation-delay: calc(var(--i) * 0.16s); }
-.lp-trial-checklist.is-shown .lp-trial-num { animation: trialNumLight 0.7s ease both; animation-delay: calc(var(--i) * 0.16s); }
-@keyframes trialItemIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
-@keyframes trialNumLight {
-  0% { transform: scale(0.82); background: rgba(52,211,153,0.1); color: #34d399; box-shadow: 0 0 0 0 rgba(34,197,94,0); }
-  55% { transform: scale(1.18); background: var(--color-primary); color: #06240f; box-shadow: 0 0 0 6px rgba(34,197,94,0.16); }
-  100% { transform: scale(1); background: rgba(52,211,153,0.1); color: #34d399; box-shadow: 0 0 0 0 rgba(34,197,94,0); }
+/* The compliance grid is square-ish; capped so it doesn't tower over its copy. */
+.lp-feature:nth-child(3) .lp-feature-shot img { max-width: 420px; margin-left: auto; margin-right: auto; }
+.lp-feature-shot figcaption {
+  margin-top: 10px; text-align: right;
+  font-family: var(--lp-mono); font-size: 0.66rem; letter-spacing: 0.1em; text-transform: uppercase; color: var(--lp-muted);
 }
 
-/* Respect reduced-motion: show end states, drop the motion */
-@media (prefers-reduced-motion: reduce) {
-  .lp-trial-checklist .lp-trial-item { opacity: 1 !important; transform: none !important; animation: none !important; }
-  .lp-trial-checklist .lp-trial-num { animation: none !important; }
-  .lp-viz-fill { width: var(--w) !important; animation: none !important; }
-  .lp-viz-cell { background: var(--color-weight) !important; transform: none !important; animation: none !important; }
-  .lp-viz-bar { height: var(--h) !important; animation: none !important; }
+/* ---------- FOUNDING COACHES ---------- */
+/* One panel, two columns of hairline rows. Same wording as the pinned post. */
+.lp-founding {
+  display: grid; grid-template-columns: 1fr 1fr; gap: 0;
+  border: 1px solid var(--lp-line-strong); border-radius: 16px; background: var(--lp-surface);
+  margin-bottom: 32px; overflow: hidden;
 }
+.lp-founding-col { padding: 28px 32px; }
+.lp-founding-col + .lp-founding-col { border-left: 1px solid var(--lp-line); }
+.lp-founding-title { margin: 0 0 8px; font-family: var(--lp-mono); font-size: 0.72rem; font-weight: 500; letter-spacing: 0.12em; text-transform: uppercase; color: var(--lp-muted); }
+.lp-founding-list { list-style: none; margin: 0; padding: 0; }
+.lp-founding-list li {
+  padding: 14px 0; border-bottom: 1px solid var(--lp-line);
+  font-size: 1rem; line-height: 1.5; color: var(--lp-text); letter-spacing: -0.01em;
+}
+.lp-founding-list li:last-child { border-bottom: 0; padding-bottom: 0; }
 
 /* ---------- FAQ ---------- */
-.lp-faq-list { display: grid; gap: 10px; }
-.lp-faq-item { border: 1px solid #1a1a1a; border-radius: 12px; background: #0d0d0d; }
-.lp-faq-item summary { padding: 18px 20px; color: #e5e5e5; font-size: 0.92rem; font-weight: 700; cursor: pointer; }
-.lp-faq-item p { margin: 0; padding: 0 20px 20px; color: #9a9a9a; font-size: 0.86rem; line-height: 1.7; }
+.lp-faq-list { display: grid; gap: 0; max-width: 800px; border-top: 1px solid var(--lp-line-strong); }
+.lp-faq-item { border-bottom: 1px solid var(--lp-line-strong); }
+.lp-faq-item summary {
+  padding: 22px 32px 22px 0; color: var(--lp-text); font-size: 1.02rem; font-weight: 600; letter-spacing: -0.015em;
+  cursor: pointer; list-style: none; position: relative;
+}
+.lp-faq-item summary::-webkit-details-marker { display: none; }
+.lp-faq-item summary::after {
+  content: '+'; position: absolute; right: 4px; top: 50%; transform: translateY(-50%);
+  font-family: var(--lp-mono); font-size: 1.1rem; font-weight: 400; color: var(--lp-muted);
+  transition: transform 0.25s var(--lp-ease);
+}
+.lp-faq-item[open] summary::after { transform: translateY(-50%) rotate(45deg); }
+.lp-faq-item p { margin: 0; padding: 0 32px 24px 0; color: var(--lp-body); font-size: 0.96rem; line-height: 1.7; }
 
 /* ---------- FINAL CTA ---------- */
-/* A green glow rises from the bottom-centre into the closing CTA — the page's
-   own growth motif, aimed at the last button. */
-.lp-final {
-  border-top: 1px solid #111; padding: 88px 48px; text-align: center;
-  background:
-    radial-gradient(760px 420px at 50% 118%, rgba(34, 197, 94, 0.10), transparent 62%),
-    #0a0a0a;
-}
-.lp-final-inner { max-width: 540px; margin: 0 auto; }
-.lp-final-h2 { font-size: clamp(2rem, 3.5vw, 2.8rem); font-weight: 900; letter-spacing: -0.04em; color: #f5f5f5; margin: 0 0 16px; line-height: 1.1; }
-.lp-final-copy { font-size: 0.98rem; color: #9a9a9a; margin: 0 0 10px; line-height: 1.7; letter-spacing: -0.01em; }
-.lp-final-note { margin: 0 0 36px; font-size: 0.8rem; color: #7d7d7d; letter-spacing: 0.01em; }
-.lp-final-row { display: flex; gap: 12px; justify-content: center; align-items: center; flex-wrap: wrap; }
+.lp-final { padding: 88px 48px; text-align: center; }
+.lp-final-inner { max-width: 640px; margin: 0 auto; }
+.lp-final-h2 { font-size: clamp(2.2rem, 4.2vw, 3.4rem); font-weight: 900; letter-spacing: -0.045em; color: var(--lp-text); margin: 0 0 16px; line-height: 1.04; }
+.lp-final-copy { font-size: 1.04rem; color: var(--lp-body); margin: 0 0 32px; line-height: 1.7; letter-spacing: -0.01em; }
+.lp-final-row { display: flex; gap: 20px; justify-content: center; align-items: center; flex-wrap: wrap; }
+.lp-final-note { margin: 18px 0 0; font-family: var(--lp-mono); font-size: 0.7rem; letter-spacing: 0.1em; text-transform: uppercase; color: var(--lp-muted); }
 
 /* ---------- FOOTER ---------- */
-/* A full footer in the mould of other early-access products: a brand block with
-   a live status pill, three real link columns, and a legal base line. */
-.lp-footer { border-top: 1px solid #151515; max-width: 1160px; margin: 0 auto; padding: 60px 48px 40px; }
+.lp-footer { border-top: 1px solid var(--lp-line); max-width: 1200px; margin: 0 auto; padding: 56px 48px 36px; }
 .lp-footer-top {
   display: grid; grid-template-columns: 1.7fr 1fr 1fr 1.1fr; gap: 40px 36px;
   padding-bottom: 40px;
 }
 .lp-footer-brand { display: flex; flex-direction: column; align-items: flex-start; gap: 14px; }
 .lp-footer-brand-row { display: flex; align-items: center; gap: 9px; }
-.lp-footer-name { font-size: 1.05rem; font-weight: 800; color: #e8e8e8; letter-spacing: -0.03em; }
-.lp-footer-blurb { margin: 0; font-size: 0.8rem; color: #7d7d7d; line-height: 1.6; max-width: 230px; letter-spacing: -0.01em; }
-.lp-footer-status {
-  display: inline-flex; align-items: center; gap: 7px;
-  font-size: 0.72rem; font-weight: 600; color: #34d399;
-  background: rgba(52,211,153,0.06); border: 1px solid rgba(52,211,153,0.18);
-  border-radius: 999px; padding: 5px 12px; margin-top: 2px;
-}
-.lp-footer-status-dot {
-  width: 6px; height: 6px; border-radius: 50%; background: #34d399; flex: 0 0 auto;
-  box-shadow: 0 0 0 0 rgba(52,211,153,0.5);
-  animation: lpFooterPulse 2.6s ease-out infinite;
-}
-@keyframes lpFooterPulse {
-  0%   { box-shadow: 0 0 0 0 rgba(52,211,153,0.45); }
-  70%  { box-shadow: 0 0 0 6px rgba(52,211,153,0); }
-  100% { box-shadow: 0 0 0 0 rgba(52,211,153,0); }
-}
+.lp-footer-name { font-size: 1.05rem; font-weight: 800; color: var(--lp-text); letter-spacing: -0.03em; }
+.lp-footer-blurb { margin: 0; font-size: 0.84rem; color: var(--lp-muted); line-height: 1.6; max-width: 240px; letter-spacing: -0.01em; }
+.lp-footer-status { margin: 0; }
 .lp-footer-col { display: flex; flex-direction: column; align-items: flex-start; gap: 12px; }
-.lp-footer-col-title { margin: 0 0 3px; font-size: 0.68rem; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; color: #6c6c6c; }
-.lp-footer-link { font-size: 0.82rem; color: #9a9a9a; text-decoration: none; letter-spacing: -0.01em; transition: color 0.15s ease; }
-.lp-footer-link:hover { color: #d8d8d8; }
+.lp-footer-col-title { margin: 0 0 3px; font-family: var(--lp-mono); font-size: 0.68rem; font-weight: 500; letter-spacing: 0.12em; text-transform: uppercase; color: var(--lp-muted); }
+.lp-footer-link { font-size: 0.86rem; color: var(--lp-body); text-decoration: none; letter-spacing: -0.01em; transition: color 0.2s var(--lp-ease); }
+.lp-footer-link:hover { color: var(--lp-text); }
 
-/* Features — a full-width chip band under the columns. Each chip carries the
-   brand's green growth-dot, so "what's inside" reads as a designed showcase
-   rather than a gray list. Not links (no per-feature pages), but they lift on
-   hover so the band feels alive. */
-.lp-footer-features { border-top: 1px solid #131313; padding: 30px 0; }
-.lp-footer-features-title { margin: 0 0 16px; font-size: 0.68rem; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; color: #6c6c6c; }
-.lp-footer-chips { display: flex; flex-wrap: wrap; gap: 9px; }
-.lp-footer-chip {
-  display: inline-flex; align-items: center; gap: 8px;
-  padding: 8px 14px; border: 1px solid #1b1b1b; border-radius: 999px;
-  background: #0c0c0c; color: #a6a6a6; font-size: 0.78rem; letter-spacing: -0.01em; line-height: 1.2;
-  transition: border-color 0.15s ease, color 0.15s ease, background-color 0.15s ease;
-}
-.lp-footer-chip:hover { border-color: rgba(52,211,153,0.4); background: rgba(52,211,153,0.05); color: #d4ede2; }
-.lp-footer-chip-dot {
-  width: 5px; height: 5px; border-radius: 50%; background: #34d399; flex: 0 0 auto;
-  box-shadow: 0 0 0 3px rgba(52,211,153,0.1);
-}
-
-/* Social icons. Placeholder hrefs today; the icons are drawn in currentColor so
-   the hover tint is one rule. */
+/* Social icons, drawn in currentColor so the hover tint is one rule. */
 .lp-footer-social { display: flex; gap: 10px; margin-top: 4px; }
 .lp-footer-social-link {
   display: inline-flex; align-items: center; justify-content: center;
-  width: 34px; height: 34px; border-radius: 9px;
-  color: #9a9a9a; background: #0e0e0e; border: 1px solid #1c1c1c;
-  transition: color 0.15s ease, border-color 0.15s ease, background-color 0.15s ease;
+  width: 36px; height: 36px; border-radius: 9px;
+  color: var(--lp-body); border: 1px solid var(--lp-line-strong);
+  transition: color 0.2s var(--lp-ease), border-color 0.2s var(--lp-ease);
 }
-.lp-footer-social-link:hover { color: #34d399; border-color: rgba(52,211,153,0.4); background: rgba(52,211,153,0.06); }
+.lp-footer-social-link:hover { color: var(--lp-accent); border-color: rgba(34, 197, 94, 0.45); }
 .lp-footer-base {
   display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap;
-  border-top: 1px solid #131313; padding-top: 24px;
+  border-top: 1px solid var(--lp-line); padding-top: 24px;
 }
-.lp-footer-copy { font-size: 0.76rem; color: #6c6c6c; letter-spacing: -0.01em; }
-.lp-footer-tag { font-size: 0.76rem; color: #6c6c6c; letter-spacing: -0.01em; }
-
-@media (prefers-reduced-motion: reduce) {
-  .lp-footer-status-dot { animation: none !important; }
-}
+.lp-footer-copy, .lp-footer-tag { font-size: 0.78rem; color: var(--lp-muted); letter-spacing: -0.01em; }
 
 /* ============================================================
    RESPONSIVE
    ============================================================ */
 @media (max-width: 1040px) {
-  .lp-hero { grid-template-columns: 1fr; gap: 48px; padding: 64px 40px 56px; }
-  .lp-subhead { max-width: none; }
-  .lp-trial-card { grid-template-columns: 1fr; gap: 36px; padding: 44px 40px; }
+  .lp-hero { grid-template-columns: 1fr; gap: 48px; padding: 72px 40px 64px; }
+  .lp-subhead { max-width: 560px; }
   .lp-section { padding: 72px 40px; }
-  .lp-tagline { padding: 26px 40px; }
+  .lp-feature, .lp-feature:nth-child(even) { grid-template-columns: 1fr; gap: 28px; }
+  .lp-feature:nth-child(even) .lp-feature-copy { order: 0; }
+  .lp-feature-copy { max-width: 600px; }
+  .lp-problem { grid-template-columns: 1fr; gap: 44px; }
+  .lp-problem .lp-qc { width: 100%; max-width: 420px; }
 }
 
 @media (max-width: 768px) {
-  .lp-nav { height: auto; min-height: 56px; padding: 0 20px; flex-wrap: wrap; }
-  .lp-nav-links { order: 3; width: 100%; justify-content: center; gap: 24px; padding: 9px 0 11px; border-top: 1px solid #131313; }
+  /* Two rows on phones: brand + actions, then the section links. The padding
+     and the links' top margin give the first row room, so the CTA never sits
+     flush against the top edge or the divider. */
+  .lp-nav { height: auto; min-height: 56px; padding: 10px 20px 0; flex-wrap: wrap; row-gap: 10px; }
+  .lp-nav-links { order: 3; width: 100%; justify-content: center; gap: 22px; padding: 2px 0 4px; border-top: 1px solid var(--lp-line); }
   .lp-nav-right { gap: 16px; }
-  .lp-hero { padding: 48px 20px 44px; gap: 36px; }
-  .lp-tagline { padding: 24px 20px; }
-  .lp-section { padding: 56px 20px; }
+  .lp-hero { padding: 48px 20px 52px; gap: 36px; }
+  .lp-section { padding: 60px 20px; }
+  .lp-section[id] { scroll-margin-top: 118px; }
   .lp-h2 { margin-bottom: 32px; }
-  .lp-pain-grid { grid-template-columns: 1fr; }
-  .lp-step-grid { grid-template-columns: 1fr; }
-  .lp-cap-grid { grid-template-columns: repeat(2, 1fr); }
-  .lp-contrast-head, .lp-contrast-row { grid-template-columns: 1fr; }
-  .lp-contrast-head-after, .lp-contrast-after { border-left: none; }
-  .lp-trial-card { padding: 32px 22px; }
-  .lp-final { padding: 64px 20px; }
-  .lp-footer { padding: 48px 20px 32px; }
+  .lp-h2-tight { margin-bottom: 14px; }
+  .lp-section-lede { margin-bottom: 28px; }
+  .lp-pain-list { grid-template-columns: 1fr; gap: 20px; }
+  .lp-features { gap: 48px; }
+  .lp-feature:nth-child(3) .lp-feature-shot img { max-width: 100%; }
+  .lp-founding { grid-template-columns: 1fr; }
+  .lp-founding-col { padding: 22px 22px; }
+  .lp-founding-col + .lp-founding-col { border-left: 0; border-top: 1px solid var(--lp-line); }
+  .lp-final { padding: 72px 20px; }
+  .lp-footer { padding: 44px 20px 32px; }
   .lp-footer-top { grid-template-columns: 1fr 1fr; gap: 32px 24px; }
   .lp-footer-brand { grid-column: 1 / -1; }
 
-  /* Mobile touch targets. Scoped to touch widths so the desktop mouse layout is
-     untouched. Tiers (deliberately NOT "44px on everything"):
-       • Primary + icon-only + tour controls -> 44x44  (Apple HIG 44pt;
-         Material/Lighthouse 48dp) — nav CTA, nav/sign-in links, tour tabs,
-         social icons, the "see the workflow" link.
-       • Secondary link lists (footer) -> >=24px height + spacing
-         (WCAG 2.5.8 AA minimum + spacing exception; 44 each would bloat the
-         footer and fight the design).
-       • The solo-line "Start free" is a link inside a sentence -> LEFT as-is
-         (WCAG 2.5.8 inline exception; padding it would break the sentence).
-     Fonts: only small *interactive/reading* text is nudged up; labels, chips,
-     eyebrows and micro-notes stay small by design (all already >=12.48px, so
-     Lighthouse's legible-font audit already passes). */
+  /* Touch targets: primary and icon-only controls 44px; footer link lists
+     >= 24px with spacing (WCAG 2.5.8). */
   .lp-nav-link, .lp-signin { min-height: 44px; display: inline-flex; align-items: center; }
-  .lp-cta-sm { min-height: 44px; display: inline-flex; align-items: center; justify-content: center; }
-  .lp-link-arrow { min-height: 44px; display: inline-flex; align-items: center; }
-  .lp-tour-tab { min-height: 44px; display: inline-flex; align-items: center; font-size: 0.86rem; }
-  .lp-tour-caption { font-size: 0.85rem; }
+  .lp-cta-sm { min-height: 40px; padding: 0 16px; border-radius: 10px; display: inline-flex; align-items: center; justify-content: center; }
   .lp-footer-social-link { width: 44px; height: 44px; }
-  .lp-footer-link { padding: 6px 0; }          /* ~32px tap height, >= WCAG 2.5.8 AA */
-  .lp-footer-col { gap: 6px; }                  /* re-tighten the padded link rows */
+  .lp-footer-link { padding: 6px 0; }
+  .lp-footer-col { gap: 6px; }
 }
 
 @media (max-width: 480px) {
-  .lp-nav { padding: 0 12px; }
+  .lp-nav { padding: 10px 16px 0; }
   .lp-nav-right { gap: 10px; }
   .lp-brand { gap: 6px; }
   .lp-brand-name { font-size: 1rem; }
-  .lp-cta-sm { padding: 8px 12px; }
+  .lp-cta-sm { padding: 0 14px; }
   .lp-hero { padding-left: 16px; padding-right: 16px; }
-  .lp-cap-grid { grid-template-columns: 1fr; }
-  /* Each row becomes its own card here, so drop the outer table frame — its
-     border/radius otherwise wraps all the cards in a "case" with lines running
-     down the sides connecting them. */
-  .lp-contrast-table { overflow: visible; border: none; border-radius: 0; }
-  .lp-contrast-head { display: none; }
-  .lp-contrast-row { gap: 0; margin-bottom: 12px; border: 1px solid #161616; border-radius: 10px; overflow: hidden; }
-  .lp-contrast-before, .lp-contrast-after { padding: 14px 16px; }
-  .lp-contrast-before { border-top: 0; }
-  .lp-contrast-mobile-label { display: block; }
-  .lp-pricing-card { padding: 26px 20px; }
-  .lp-cta, .lp-trial-cta { width: 100%; text-align: center; }
-  .lp-cta-row { gap: 16px; }
+  .lp-section, .lp-final { padding-left: 16px; padding-right: 16px; }
+  .lp-cta-row .lp-cta, .lp-cta-row .lp-cta-ghost { width: 100%; }
+  .lp-trust { flex-direction: column; gap: 6px; }
+  .lp-trust-item + .lp-trust-item::before { content: none; }
   .lp-final-row { flex-direction: column; }
   .lp-final-row .lp-cta { width: 100%; }
-  .lp-footer-top { grid-template-columns: 1fr 1fr; gap: 28px 20px; }
   .lp-footer-base { flex-direction: column; align-items: flex-start; gap: 8px; }
 }
-

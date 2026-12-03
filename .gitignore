@@ -31,3 +31,6 @@ dist-ssr
 # Supabase local-dev artifacts (created by `supabase start`)
 supabase/.branches
 supabase/.temp
+
+# Coach outreach list (third-party contact data). Never commit.
+/outreach/

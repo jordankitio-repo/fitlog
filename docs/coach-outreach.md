@@ -36,24 +36,33 @@ almost every founder:
 
 ## The opener
 
-Your single biggest asset here is the thing you thought was a weakness: **you are
-not a coach.** That makes them the expert and you the student, and people find it
-very hard to refuse a student. It is also true, which means you never have to
-maintain it.
+Your biggest asset here: **they are the expert and Gardnr is the student.** People
+find it very hard to refuse a student. It is also true, which means you never have
+to maintain it.
 
-> Hey [name] — slightly odd ask.
->
-> I'm a developer, not a coach. I spent the last couple of months building a
-> client-tracking tool for nutrition coaches, and I've realised I built it on
-> assumptions rather than on talking to anyone who does the job.
->
-> Could I borrow 15 minutes to hear how check-ins actually work for you? I'm not
-> pitching you — I genuinely want to know if I got it wrong. Happy to show you
-> what I built at the end if you're curious, but that's not why I'm asking.
+Sent from the @gardnr.fit account. Jordan's own wording (2026-12-02), lightly
+edited. Never say who builds Gardnr or how many people are behind it.
 
-Why it works: it's honest, it's short, it gives them status, and it explicitly
-removes the thing they're bracing for. The line *"I've realised I built it on
-assumptions"* is disarming precisely because it's an admission.
+> Hi [name]! My name is Jordan and I'm from the Gardnr team. We're looking for a
+> few coaches to try Gardnr early and help shape it, and [why them: "with how you
+> coach weight management"], I thought you'd be a great fit.
+>
+> Gardnr shows you which clients are slipping on their nutrition between
+> check-ins, so you're not digging through food screenshots to find out.
+>
+> Would you be up for a quick 15-minute chat about how you run check-ins now? No
+> pressure if the timing's not right.
+>
+> Looking forward to hearing from you soon.
+>
+> -Gardnr team 🌱
+
+No deadline in the ask on purpose. When they say yes, reply with a meeting link.
+
+Only the name and the "why them" phrase change per coach. That one phrase is what
+makes it read as written for them, not sent to a list. Ready-to-paste versions per
+coach live in the coach list sheet. Avoid script tells: no "slightly odd ask", no
+"not a pitch", no em dashes, no slogans ("your trusted compliance tool").
 
 **Where they are:** Instagram is where online nutrition coaches actually live —
 find the ones posting client check-ins and transformations. Also r/personaltraining
@@ -127,8 +136,8 @@ problem teaches you nothing and burns your one shot at them.
 
 If they *have* bled a little:
 
-> Can I show you something for sixty seconds? I built exactly this, and I want to
-> know if I got it wrong.
+> Can I show you something for sixty seconds? We built exactly this, and we want
+> to know if we got it wrong.
 
 You are asking them to **critique**, not to buy. That's a far easier yes — and a
 coach who is critiquing your product is a coach who is using their imagination on
@@ -150,7 +159,7 @@ Ask for something small, specific, and reversible:
 
 > Pick your most annoying client. The one who never sends their food photos.
 >
-> Let me set them up — takes me five minutes, costs you nothing, and if it's
+> We'll set them up for you — takes five minutes, costs you nothing, and if it's
 > useless by next Sunday, delete it.
 
 Why every piece of that is load-bearing:
@@ -169,6 +178,33 @@ Then close the loop, and this is the part people forget:
 
 That scheduled second touch is what turns a trial into a user. Without it, they
 sign up, nothing happens, and you never hear from them again.
+
+---
+
+## The founding invitation (after a good first week)
+
+Same wording as the pinned Instagram post, so the post and the conversation match:
+
+> You're one of the first coaches on Gardnr. We're keeping five founding spots:
+> free through early access plus 60 days after paid plans start, we set up your
+> account and your clients for you, a direct line to the team, and your founding
+> price locked in. All we ask is that you use it
+> with at least 3 real clients, plus a 15-minute call every two weeks to help
+> shape what we build next. Want one of the spots?
+
+## Price, from day one
+
+At the first setup, one sentence, then move on:
+
+> It's free while we're early. Later it'll be paid for coaches — clients never
+> pay — and we'll give you plenty of notice before anything changes.
+
+Around day 45, the actual ask:
+
+> Your founding period ends on [date]. Is Gardnr worth [price] a month to you? If
+> not, what would it need to do to be worth it?
+
+A "no, because…" is as useful as a yes. That's the point of validation.
 
 ---
 
