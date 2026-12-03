@@ -94,7 +94,7 @@ export const hero = {
       img: '/landing/hero-client.webp',
       width: 585,
       height: 1266,
-      alt: 'A client’s Today screen on their phone: calories, protein, carbs and fat against their targets, cardio, steps and weight, and the meals they logged.',
+      alt: 'Ava Lindqvist’s Today screen on her phone: calories, protein, carbs and fat against her targets, cardio, steps and weight, and the meals she logged. She is the client shown as logged today on the coach’s list.',
     },
     phone: {
       img: '/landing/triage-phone.webp',
