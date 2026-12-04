@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { attentionLevel, compareByAttention, summarizeRoster, gradeCompliance } from './attentionLevel'
+import { attentionLevel, compareByAttention, summarizeRoster, gradeCompliance, gradeLogging, gradeCheckin } from './attentionLevel'
 
 // Minimal stats factory — only the fields attentionLevel reads.
 function stats(over = {}) {
@@ -237,5 +237,106 @@ describe('gradeCompliance with day-type targets', () => {
   })
   it('items without `days` still count 7', () => {
     expect(gradeCompliance({ complianceItems: [{ label: 'Calories', value: 6, logged: 6, hasData: true }] }).max).toBe(7)
+  })
+})
+
+// ── First-week states (docs/features/first-week-states) ──────────────────────
+describe('first week: grace', () => {
+  const joinedAt = new Date().toISOString()
+  const grace = (over = {}) => stats({ daysSinceLog: null, checkIn: null, inGrace: true, joinedAt, preFirstCheckin: true, firstCheckinDue: '2099-01-01', ...over })
+
+  it('grades a grace client grey "Joined …" on logging (AC 1)', () => {
+    const g = gradeLogging(grace())
+    expect(g.tone).toBe('setup')
+    expect(g.text.startsWith('Joined')).toBe(true)
+    expect(g.text).toBe('Joined today')
+  })
+
+  it('formats the join day against `now`', () => {
+    const now = new Date(2026, 11, 9, 12)
+    expect(gradeLogging(grace({ joinedAt: new Date(2026, 11, 8, 20).toISOString() }), now).text).toBe('Joined yesterday')
+  })
+
+  it('is red "Never logged" once grace is over (AC 2)', () => {
+    expect(gradeLogging(stats({ daysSinceLog: null, inGrace: false, joinedAt }))).toEqual({ text: 'Never logged', tone: 'red' })
+  })
+
+  it('a client with an own log is graded on logging as today (AC 3)', () => {
+    expect(gradeLogging(stats({ daysSinceLog: 0, inGrace: false, joinedAt })).text).toBe('Logged today')
+  })
+
+  it('lock still outranks grace', () => {
+    expect(gradeLogging(grace({ lockInfo: { locked: true } })).text).toBe('Locked')
+  })
+
+  it('a grace client is never At risk, counts under Needs attention (AC 5)', () => {
+    const r = summarizeRoster({ a: grace({ complianceItems: [comp('Calories', 0, false)] }) })
+    expect(r.atRisk).toBe(0)
+    expect(r.review).toBe(1)
+    expect(r.notLogging).toBe(0)
+  })
+
+  it('without grace the same client is At risk (today\'s behaviour)', () => {
+    const r = summarizeRoster({ a: stats({ daysSinceLog: null, checkIn: null }) })
+    expect(r.atRisk).toBe(1)
+  })
+
+  it('grace with targets: lead "Joined today", no fix', () => {
+    const t = attentionLevel(grace({ complianceItems: [comp('Calories', 0, false)] }))
+    expect(t.level).toBe('yellow')
+    expect(t.tone).toBe('setup')
+    expect(t.reasons).toEqual(['Joined today'])
+    expect(t.fix).toBeUndefined()
+  })
+})
+
+describe('first week: fixes stay visible', () => {
+  it('post-grace never logged + no targets: lead "Never logged", fix targets (AC 10)', () => {
+    const t = attentionLevel(stats({ daysSinceLog: null, complianceItems: [] }))
+    expect(t.tone).toBe('red')
+    expect(t.reasons[0]).toBe('Never logged')
+    expect(t.fix).toBe('targets')
+    expect(t.fixText).toBe('No targets set')
+  })
+
+  it('grace + no targets: lead "Joined …", fix targets (AC 11)', () => {
+    const t = attentionLevel(stats({ daysSinceLog: null, checkIn: null, inGrace: true, joinedAt: new Date().toISOString(), preFirstCheckin: true, firstCheckinDue: '2099-01-01', complianceItems: [] }))
+    expect(t.reasons[0]).toBe('Joined today')
+    expect(t.reasons).toEqual(['Joined today', 'No targets set'])
+    expect(t.fix).toBe('targets')
+    expect(t.fixText).toBe('No targets set')
+  })
+
+  it('when the lead is itself the fix, fixText equals the lead', () => {
+    const t = attentionLevel(stats({ complianceItems: [] }))
+    expect(t.reasons[0]).toBe('No targets set')
+    expect(t.fixText).toBe('No targets set')
+  })
+})
+
+describe('first week: no early check-in grade', () => {
+  const pre = (over = {}) => stats({ checkIn: null, preFirstCheckin: true, firstCheckinDue: '2026-12-12', complianceItems: [comp('Calories', 6)], ...over })
+
+  it('the Check-in grade is grey "First check-in due …" while pre-first', () => {
+    const g = gradeCheckin(pre(), new Date(2026, 11, 7, 12))
+    expect(g).toMatchObject({ text: 'First check-in due Sat', tone: 'setup', preFirst: true })
+  })
+
+  it('renders "tomorrow" as the weekday to fit the 26-char limit', () => {
+    expect(gradeCheckin(pre(), new Date(2026, 11, 11, 12)).text).toBe('First check-in due Sat')
+    expect(gradeCheckin(pre(), new Date(2026, 11, 12, 12)).text).toBe('First check-in due today')
+  })
+
+  it('is not a reason and not a colour in Attention (AC 17)', () => {
+    const t = attentionLevel(pre())
+    expect(t.level).toBe('green')
+    expect(t.reasons).toEqual([])
+  })
+
+  it('red "No check-in" returns once the first due day has passed (AC 17)', () => {
+    const after = pre({ preFirstCheckin: false })
+    expect(gradeCheckin(after)).toEqual({ text: 'No check-in', tone: 'red' })
+    expect(attentionLevel(after).reasons).toContain('No check-in')
+    expect(attentionLevel(after).level).toBe('red')
   })
 })

@@ -1,3 +1,6 @@
+import { formatJoinDay, formatDueDay } from './firstWeek'
+import { firstWeekCopy as copy } from './firstWeekCopy'
+
 // Coach attention triage — collapse a client's already-computed facts into a
 // single red / yellow / green level plus the human reasons behind it.
 //
@@ -53,9 +56,12 @@ const STALE_LOG_DAYS = 4
 // pause ends.
 export const TONE_RANK = { red: 0, setup: 1, yellow: 2, green: 3, paused: 4 }
 
-export function gradeLogging(s) {
+export function gradeLogging(s, now = new Date()) {
   // A locked client outranks the day count: the lock is why they stopped.
   if (s?.lockInfo?.locked) return { text: 'Locked', tone: 'red' }
+  // First 48h with no own log yet (utils/firstWeek): nothing to grade, so
+  // grey, never "Never logged". Ends at the first log or 48h.
+  if (s?.inGrace) return { text: copy.coach.status.joined(formatJoinDay(s.joinedAt, now)), tone: 'setup', grace: true }
   const d = s?.daysSinceLog
   if (d === null || d === undefined) return { text: 'Never logged', tone: 'red' }
   if (d >= STALE_LOG_DAYS) return { text: `${d} days no log`, tone: 'red' }
@@ -85,11 +91,18 @@ export function gradeCompliance(s) {
   return { text: `${sum}/${max} days on target`, tone, sum, max }
 }
 
-export function gradeCheckin(s) {
+export function gradeCheckin(s, now = new Date()) {
   // red    not submitted — the client owes it
+  // grey   the first check-in period has not closed yet — nothing owed
   // yellow submitted, unreviewed — the coach owes it
   // green  reviewed — the loop is closed
-  if (!s?.checkIn) return { text: 'No check-in', tone: 'red' }
+  if (!s?.checkIn) {
+    if (s?.preFirstCheckin && s.firstCheckinDue) {
+      // `tomorrow` would run past the 26-character limit here; the weekday fits.
+      return { text: copy.coach.checkin.firstDue(formatDueDay(s.firstCheckinDue, now, { tomorrow: false })), tone: 'setup', preFirst: true }
+    }
+    return { text: 'No check-in', tone: 'red' }
+  }
   if (!s.checkIn.reviewed_at) return { text: 'Awaiting your review', tone: 'yellow' }
   return { text: 'Reviewed', tone: 'green' }
 }
@@ -102,7 +115,10 @@ export function attentionLevel(stats) {
   if (!stats) return { level: 'green', tone: 'green', reasons: [] }
   if (stats.pausedUntil) return { level: 'paused', tone: 'paused', reasons: [] }
 
+  // A check-in not yet owed (first period still open) is not a grade at all
+  // here: not a reason, not a colour. The Check-in lens still shows it.
   const graded = [gradeLogging(stats), gradeCompliance(stats), gradeCheckin(stats)]
+    .filter(g => !g.preFirst)
     .sort((a, b) => TONE_RANK[a.tone] - TONE_RANK[b.tone])
 
   const worst = graded[0]
@@ -115,11 +131,14 @@ export function attentionLevel(stats) {
     .filter(g => g.tone !== 'green')
     .filter(g => !(loggingDown && g.text === 'Nothing logged'))
     .map(g => g.text)
-  // Carry the winning grade's fix through, so Attention can offer it too.
+  // Carry ANY grade's fix through, not only the winner's: a red with no fix
+  // ("Never logged") used to hide "No targets set", the one thing the coach
+  // could act on. `fixText` is that grade's own text, for a second line.
   // 'setup' still RANKS as yellow so it does not sink to the bottom with the
   // greens; only its colour differs.
+  const fixer = graded.find(g => g.fix)
   const level = worst.tone === 'green' ? 'green' : worst.tone === 'setup' ? 'yellow' : worst.tone
-  return { level, tone: worst.tone, reasons, fix: worst.fix }
+  return { level, tone: worst.tone, reasons, fix: fixer?.fix, fixText: fixer?.text }
 }
 
 // Sort comparator: red first, then yellow, then green. Within a level, more
@@ -152,7 +171,7 @@ export function summarizeRoster(statsMap = {}) {
     onTrack: levelCount('green'),
     paused: levelCount('paused'),
     noTargets: stats.filter((s) => !(s?.complianceItems?.length)).length,
-    notLogging: stats.filter((s) => s?.daysSinceLog === null || s?.daysSinceLog >= STALE_LOG_DAYS).length,
+    notLogging: stats.filter((s) => !s?.inGrace && (s?.daysSinceLog === null || s?.daysSinceLog >= STALE_LOG_DAYS)).length,
     // Coverage: this week's check-ins the coach hasn't reviewed yet.
     checkInsToReview: stats.filter((s) => s?.checkIn && !s.checkIn.reviewed_at).length,
   }

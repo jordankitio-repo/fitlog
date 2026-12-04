@@ -1,7 +1,7 @@
 import { useState, useEffect, useRef, useContext } from 'react'
 import WheelSelect from '../components/WheelSelect'
 import Reveal from '../components/Reveal'
-import { useSearchParams } from 'react-router-dom'
+import { useSearchParams, Link } from 'react-router-dom'
 import { DndContext, DragOverlay, pointerWithin, MouseSensor, TouchSensor, useSensor, useSensors, useDraggable, useDroppable } from '@dnd-kit/core'
 import { supabase } from '../supabase'
 import BarcodeScanner from '../components/BarcodeScanner'
@@ -41,6 +41,10 @@ import { PhotoSlots } from '../components/ProgressPhotos'
 import { todayCells } from '../utils/todayCells'
 import { fetchTargetLookup, targetsOnDay, dayTypeLabel } from '../utils/targetHistory'
 import { t as copy, firstName, hasOwnLog, isFirstMeal } from '../utils/firstRun'
+import { computeClientAlerts } from '../utils/clientStats'
+import { cadenceLabel } from '../utils/cadence'
+import { formatDueDay, showDayCompleteHint } from '../utils/firstWeek'
+import { firstWeekCopy } from '../utils/firstWeekCopy'
 
 const unitConversions = {
   g: 1, oz: 28.35, ml: 1, cup: 240, tbsp: 15, tsp: 5
@@ -291,6 +295,12 @@ function Log({ session, profile, hasSoloPremium = true }) {
   const [everLogged, setEverLogged] = useState(null)
   const [coachId, setCoachId] = useState(null) // null for solo users or on error
   const [coachFirst, setCoachFirst] = useState(null) // null = name read not settled
+  // First-week states. Has this client ever marked a day complete (any
+  // day_complete row)? null = not known yet or the read failed: no hint.
+  const [everCompleted, setEverCompleted] = useState(null)
+  // The check-in this client owes now, by the bell's own rule
+  // (computeClientAlerts). null while loading or on error: no row.
+  const [checkinOwed, setCheckinOwed] = useState(null)
   // Which records show under the Today panel: 'food', 'cardio', 'steps',
   // 'weight', or null. The meals by default, the thing most opened.
   const [openSection, setOpenSection] = useState('food')
@@ -369,7 +379,7 @@ function Log({ session, profile, hasSoloPremium = true }) {
   useTabReturn(() => {
     fetchEntries(); fetchDayComplete(); fetchWeight(); fetchCardioEntries()
     fetchSteps(); fetchMeasurements(); fetchFrequentFoods(); fetchSavedMeals(); fetchLastMeasured()
-    fetchSuggestions()
+    fetchSuggestions(); readFirstWeek()
   })
 
   // Pull to refresh: Apple Health first, so what was just logged in Health or
@@ -386,7 +396,7 @@ function Log({ session, profile, hasSoloPremium = true }) {
     await Promise.allSettled([
       fetchEntries(), fetchDayComplete(), fetchWeight(), fetchCardioEntries(),
       fetchSteps(), fetchMeasurements(), fetchFrequentFoods(), fetchSavedMeals(), fetchLastMeasured(),
-      fetchSuggestions(),
+      fetchSuggestions(), readFirstWeek(),
     ])
   }
 
@@ -491,8 +501,11 @@ function Log({ session, profile, hasSoloPremium = true }) {
   // you log."). Read only while that line can show; the same profiles read
   // onboarding makes. A failed read settles to '' (the fallback line).
   const firstMeal = isFirstMeal({ everLogged })
+  const dayHint = showDayCompleteHint({ role: profile?.role, activeCoachId, everCompleted, hasEntries: entries.length > 0 }) && coachFirst !== null
   useEffect(() => {
-    if (!firstMeal || !coachId) return
+    // Also read while the Mark-day-complete hint can show ("{coachFirst}
+    // sees when you mark your day complete.").
+    if ((!firstMeal && everCompleted !== false) || !coachId) return
     let live = true
     supabase.from('profiles').select('full_name').eq('id', coachId).maybeSingle()
       .then(({ data, error }) => {
@@ -501,7 +514,49 @@ function Log({ session, profile, hasSoloPremium = true }) {
         setCoachFirst(error ? '' : firstName(data?.full_name))
       })
     return () => { live = false }
-  }, [firstMeal, coachId])
+  }, [firstMeal, everCompleted, coachId])
+
+  // Derived from existing rows, no stored flag: the hint goes once any day
+  // has been marked complete, and returns if the only one is undone.
+  async function readEverCompleted(uid) {
+    const { data, error } = await supabase.from('day_complete').select('logged_date').eq('user_id', uid).limit(1)
+    if (error) { console.error('Error reading day-complete history:', error); setEverCompleted(null); return }
+    setEverCompleted((data || []).length > 0)
+  }
+
+  // First-week reads for a coached client: day_complete history and the
+  // check-in owed now. Both are about now, not the day being viewed. Called
+  // on mount / user / coach change, on tab return and on pull to refresh, so
+  // the check-in row goes once the client has submitted on Progress (and
+  // appears when a due window opens while the app stays open). Each call
+  // supersedes the previous one: only the latest read may set state.
+  const firstWeekRead = useRef(0)
+  function readFirstWeek() {
+    const uid = session?.user?.id
+    // Render gates on role and coach too, so stale values never show.
+    if (profile?.role !== 'client' || !activeCoachId || !uid) return Promise.resolve()
+    const gen = ++firstWeekRead.current
+    const live = () => firstWeekRead.current === gen
+    const history = supabase.from('day_complete').select('logged_date').eq('user_id', uid).limit(1)
+      .then(({ data, error }) => {
+        if (!live()) return
+        if (error) { console.error('Error reading day-complete history:', error); return }
+        setEverCompleted((data || []).length > 0)
+      })
+    const owed = computeClientAlerts(uid)
+      .then(a => {
+        if (!live()) return
+        setCheckinOwed(a?.hasCoach && a.checkInDue
+          ? { interval: a.checkinIntervalWeeks, dueDate: a.checkinDueDate }
+          : null)
+      })
+      .catch(err => { console.error('Error reading check-in schedule:', err); if (live()) setCheckinOwed(null) })
+    return Promise.allSettled([history, owed])
+  }
+  useEffect(() => {
+    readFirstWeek()
+    return () => { firstWeekRead.current++ }
+  }, [session?.user?.id, profile?.role, activeCoachId])
 
   // Scale the macros to a new amount. Called from the amount and unit
   // fields, the only things that change the serving after a food is picked
@@ -943,12 +998,12 @@ function Log({ session, profile, hasSoloPremium = true }) {
       const { error } = await supabase.from('day_complete')
         .delete().eq('user_id', cs.user.id).eq('logged_date', selectedDate)
       if (error) { console.error('Error clearing day-complete:', error); showToast('Something went wrong. Try again.', 'error') }
-      else setDayComplete(false)
+      else { setDayComplete(false); if (everCompleted !== null) readEverCompleted(cs.user.id) }
     } else {
       const { error } = await supabase.from('day_complete')
         .upsert({ user_id: cs.user.id, logged_date: selectedDate }, { onConflict: 'user_id,logged_date' })
       if (error) { console.error('Error marking day complete:', error); showToast('Something went wrong. Try again.', 'error') }
-      else { setDayComplete(true); refreshNotifications() }
+      else { setDayComplete(true); setEverCompleted(v => (v === null ? null : true)); refreshNotifications() }
     }
     setDayCompleteSaving(false)
   }
@@ -1921,6 +1976,15 @@ function Log({ session, profile, hasSoloPremium = true }) {
         controls={{ food: 'log-food', cardio: 'log-cardio', steps: 'log-steps', weight: 'log-weight' }}
       />
 
+      {/* The one other thing owed today: a check-in in its due window. A
+          pointer to Progress, not a card; today only, gone once submitted. */}
+      {profile?.role === 'client' && activeCoachId && checkinOwed && selectedDate === toLocalDateString(new Date()) && (
+        <Link to="/?focus=checkin" className="today-due ds-control">
+          {firstWeekCopy.client.today.checkinDue(cadenceLabel(checkinOwed.interval), formatDueDay(checkinOwed.dueDate))}
+          <Icon name="right" size={12} strokeWidth={2.5} aria-hidden="true" />
+        </Link>
+      )}
+
       {/* Workouts: every session, cardio or not (the Watch records judo and
           strength too, and a log that hid them would misrepresent the day).
           Only the cardio ones add up against the target, in the panel above,
@@ -2640,9 +2704,17 @@ function Log({ session, profile, hasSoloPremium = true }) {
             fullWidth={isMobile}
             loading={dayCompleteSaving}
             style={{ marginTop: 'var(--space-4)' }}
+            aria-describedby={dayHint ? 'day-complete-hint' : undefined}
           >
             {dayComplete ? <><Icon name="check" /> Day marked complete. Tap to undo</> : 'Mark day complete'}
           </Button>
+        )}
+        {/* Until it has been used once: the coach sees it. Derived from
+            day_complete rows, no stored flag. */}
+        {entries.length > 0 && dayHint && (
+          <p id="day-complete-hint" className="day-complete-hint">
+            {coachFirst ? firstWeekCopy.client.today.dayCompleteHint(coachFirst) : firstWeekCopy.client.today.dayCompleteHintNoName}
+          </p>
         )}
 
 

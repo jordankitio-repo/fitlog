@@ -13,7 +13,7 @@ Source: CalCoach review (2026-12-03). Gardnr already wins on free/no card/no cli
 | 3 | Suggested meals (light meal plans) | live (2026-12-04) | [spec](meal-plans/spec.md) · [sign-off](meal-plans/signoff.md) · [research](meal-plans/research/verdict.md) |
 | 4 | Help pages | queued | not yet written |
 | 5 | Ready-made branded posts | queued | not yet written |
-| 6 | First-week states | queued (next) | research: `research/guided-tours` worktree, `research/verdict.md` |
+| 6 | First-week states | live (2026-12-04) | [spec](first-week-states/spec.md) · [sign-off](first-week-states/signoff.md) · [research](first-week-states/research/verdict.md) |
 
 ## 1. First-run guidance — live
 
@@ -41,6 +41,10 @@ CalCoach has 68 articles; we need about ten, written against the questions coach
 
 A coach adds their name and logo to a ready post telling their clients they are moving apps. It eases the client side of a switch (which our migration tools already handle on the data side), and every post puts Gardnr in front of the coach's followers, which is distribution we do not pay for. Last because it only helps coaches who are already switching, and the content (and its anti-AI copy pass) is a marketing job that can be done by hand for the first ten coaches before it is a feature.
 
-## 6. First-week states — queued, next after #3
+## 6. First-week states — live
 
 From the guided-tours research (2026-12-04, founder approved): no overlay tour and no welcome video; the evidence does not show tours lift activation. The real first-session problem is that a client who joined minutes ago shows red "Never logged", counts as At risk and gets a "gone quiet" Nudge, while "No targets set ›" is hidden behind that red. Scope: a 48-hour grace state ("Joined {day}", grey, not At risk, no log Nudge); show a grade's fix even when a fix-less red outranks it; the client's "targets set" sentence only when targets exist; no check-in grade before the first period closes, plus a "check-in due" row on Today; one line telling clients their coach sees "Mark day complete". Size about one cycle.
+
+Live 2026-12-04. Founder kept spec Q1-Q6 as built. Post-review fix: the client's Progress check-in card names the first due day while nothing is owed.
+
+Follow-ons logged during #6 (not on this branch): (a) a migrated or coach-switching client can open locked ("Progress view paused") on day 0 because the lock baseline and four client reads include pre-join and imported logs (team-log A1); small, next after #6. (b) `ds-fixbtn` / `ds-sortbtn` rest colour fails text contrast; move both to `--color-muted` with the InfoTip WCAG fix (verdict rank 6, team-log D3). (c) `auto-nudge` counts imported history for never-logged-since-joining clients; needs a function deploy, low priority at ~0 migrated clients (spec Q5).

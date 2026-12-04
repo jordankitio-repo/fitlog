@@ -30,6 +30,8 @@ import { coversPeriod } from '../utils/checkinLookup'
 import { measurementStatus } from '../utils/measurementCadence'
 import { convertWeight, normUnit, unitLabel } from '../utils/weightTarget'
 import { cadenceLabel } from '../utils/cadence'
+import { checkinSchedule, firstDayTargetsKey, formatDueDay } from '../utils/firstWeek'
+import { firstWeekCopy } from '../utils/firstWeekCopy'
 import { blankValue, validateAnswers, buildAnswers, formatAnswer } from '../utils/checkinQuestions'
 import ConfirmDialog from '../components/ConfirmDialog'
 
@@ -192,6 +194,13 @@ function Dashboard({ profile, hasSoloPremium = true }) {
   const [trendRangeKey, setTrendRangeKey] = useState(DEFAULT_RANGE)
   const [calorieHistory, setCalorieHistory] = useState([])
   const [targets, setTargets] = useState(null)
+  // Who wrote the current targets, for the first-day card's sentence
+  // (utils/firstWeek). Separate from `targets` so null keeps meaning "no row"
+  // everywhere else; `loaded: false` withholds the sentence.
+  const [targetsWriter, setTargetsWriter] = useState({ loaded: false, latestSetBy: null, failed: false, uid: null })
+  // Pre-first check-in and not yet in a due window: no "To do" (AC 32).
+  const [checkinNotYetOwed, setCheckinNotYetOwed] = useState(false)
+  const [firstCheckinDueDate, setFirstCheckinDueDate] = useState(null)
   // The plan in force on any day (utils/targetHistory): past days are graded
   // against it, never against today's targets.
   const [targetOn, setTargetOn] = useState(() => constantLookup(null))
@@ -275,8 +284,12 @@ function Dashboard({ profile, hasSoloPremium = true }) {
     let timer, tries = 0
     const scrollWhenReady = () => {
       const el = document.getElementById('section-' + focus)
-      if (el) el.scrollIntoView({ behavior: scrollBehavior(), block: 'start' })
-      else if (tries++ < 20) timer = setTimeout(scrollWhenReady, 100)
+      if (el) {
+        el.scrollIntoView({ behavior: scrollBehavior(), block: 'start' })
+        // Move focus with the view, so a keyboard or screen-reader user lands
+        // on the section too (the sections carry tabIndex -1 for this).
+        el.focus({ preventScroll: true })
+      } else if (tries++ < 20) timer = setTimeout(scrollWhenReady, 100)
     }
     const raf = requestAnimationFrame(() => {
       setSectionsCollapsed(prev => ({ ...prev, [focus]: false }))
@@ -482,12 +495,18 @@ function Dashboard({ profile, hasSoloPremium = true }) {
 
   async function fetchTargets() {
     const uid = (await supabase.auth.getSession()).data.session.user.id
-    const { data, error } = await supabase
-      .from('targets').select('*')
-      .eq('user_id', uid)
-      .maybeSingle()
+    const [{ data, error }, versionRes] = await Promise.all([
+      supabase.from('targets').select('*').eq('user_id', uid).maybeSingle(),
+      // The writer of the latest graded change: honours plan-on-invite, and
+      // is not overwritten when onboarding adds a goal weight to a coach's row.
+      supabase.from('target_versions').select('set_by').eq('user_id', uid)
+        .order('effective_date', { ascending: false }).limit(1).maybeSingle(),
+    ])
     if (error) console.error(error)
     else setTargets(data)
+    if (versionRes.error) console.error(versionRes.error)
+    // Either read failing fails closed: no claim that the coach acted.
+    setTargetsWriter({ loaded: true, latestSetBy: versionRes.data?.set_by ?? null, failed: Boolean(error || versionRes.error), uid })
     const lookup = await fetchTargetLookup(supabase, uid, data)
     setTargetOn(() => lookup)
   }
@@ -552,7 +571,7 @@ function Dashboard({ profile, hasSoloPremium = true }) {
   async function fetchCheckIn() {
     const userId = (await supabase.auth.getSession()).data.session.user.id
     const { data: rel } = await supabase
-      .from('coach_clients').select('coach_id, checkin_interval_weeks, checkin_weekday, checkin_requested_at')
+      .from('coach_clients').select('coach_id, created_at, checkin_interval_weeks, checkin_weekday, checkin_requested_at')
       .eq('client_id', userId).eq('status', 'active').maybeSingle()
     const interval = rel?.checkin_interval_weeks || 1
     const weekday = rel?.checkin_weekday ?? DEFAULT_CHECKIN_WEEKDAY
@@ -584,6 +603,11 @@ function Dashboard({ profile, hasSoloPremium = true }) {
     // asks for a NEW one even if this period's is already in.
     const requested = rel?.checkin_requested_at && !(rows?.[0]?.created_at && rows[0].created_at >= rel.checkin_requested_at)
     setCheckinRequested(Boolean(requested))
+    // First-week states: the first check-in period after joining is still
+    // open and not yet in its due window, so nothing is owed yet.
+    const sched = checkinSchedule({ joinedAt: rel?.created_at, intervalWeeks: interval, weekday, latest: rows?.[0] })
+    setCheckinNotYetOwed(sched.preFirst && !sched.due)
+    setFirstCheckinDueDate(sched.firstDue)
     setCoveringCheckIn(covering)
     const data = requested ? null : covering
     setExistingCheckIn(data)
@@ -1286,9 +1310,14 @@ function Dashboard({ profile, hasSoloPremium = true }) {
               {profile?.role === 'client' ? "Let's get your first day in" : 'Welcome to Gardnr'}
             </h2>
           </div>
-          <p style={{ margin: 0, color: 'var(--color-muted)', fontSize: 'var(--text-base)', lineHeight: 1.6, maxWidth: '54ch' }}>
+          {/* Says the coach set the targets only when the coach did. Withheld
+              while loading, with the line's height kept so nothing jumps. */}
+          <p style={{ margin: 0, color: 'var(--color-muted)', fontSize: 'var(--text-base)', lineHeight: 1.6, maxWidth: '54ch', minHeight: 'calc(var(--text-base) * 1.6)' }}>
             {profile?.role === 'client'
-              ? 'Your coach has set your targets. Log a meal to start your streak.'
+              ? (() => {
+                  const key = firstDayTargetsKey({ targets: targetsWriter.loaded ? targets : undefined, latestSetBy: targetsWriter.latestSetBy, uid: targetsWriter.uid, failed: targetsWriter.failed })
+                  return key ? firstWeekCopy.client.firstDay[key] : null
+                })()
               : 'Log a meal to start your streak, then set your daily targets.'}
           </p>
           <div style={{ display: 'flex', gap: 'var(--space-10)', flexWrap: 'wrap' }}>
@@ -1327,12 +1356,12 @@ function Dashboard({ profile, hasSoloPremium = true }) {
 
       {/* Weekly check-in */}
       {profile?.role === 'client' && (
-        <div id="section-checkin" style={cardStyle}>
+        <div id="section-checkin" tabIndex={-1} style={cardStyle}>
           <SectionHeader
             title={`${cadenceLabel(checkinInterval)} check-in`}
             collapsed={sectionsCollapsed.checkin}
             onToggle={() => toggleSection('checkin')}
-            badge={checkinRequested ? 'Requested' : !existingCheckIn ? 'To do' : null}
+            badge={checkinRequested ? 'Requested' : !existingCheckIn && !checkinNotYetOwed ? 'To do' : null}
             // A request is an ask, not a miss: amber, not the overdue red.
             badgeColor={checkinRequested ? 'var(--color-warning)' : 'var(--color-error)'}
           >
@@ -1341,11 +1370,16 @@ function Dashboard({ profile, hasSoloPremium = true }) {
                   ? (checkinInterval > 1 ? <><Icon name="check" /> Submitted this period</> : <><Icon name="check" /> Submitted this week</>)
                   : checkinRequested
                     ? 'Your coach asked for a check-in now, outside your usual schedule.'
-                    : `Due ${WEEKDAYS[checkinWeekday]}. Let your coach know how your week went.`}
+                    : checkinNotYetOwed && firstCheckinDueDate
+                      // Pre-first and not yet due: name the first due day by
+                      // the same rule and format the coach sees.
+                      ? firstWeekCopy.client.progress.checkinFirstDue(formatDueDay(firstCheckinDueDate))
+                      : `Due ${WEEKDAYS[checkinWeekday]}. Let your coach know how your week went.`}
               </p>
               <Button
                 onClick={() => setShowCheckIn(!showCheckIn)}
-                variant={existingCheckIn ? 'ghost' : 'primary'}
+                // Nothing owed yet: ghost, so it does not read as an ask.
+                variant={existingCheckIn || (checkinNotYetOwed && !checkinRequested) ? 'ghost' : 'primary'}
                 size="sm"
               >
                 {existingCheckIn ? 'Edit' : 'Fill out'}
@@ -1490,7 +1524,7 @@ function Dashboard({ profile, hasSoloPremium = true }) {
           best week, weekday/weekend split, and a 90-day heatmap. Reports the
           user's own consistency, never prescribes or adjusts a plan. */}
       {profile?.role !== 'client' && (
-        <div key="consistency" id="section-consistency" style={cardStyle}>
+        <div key="consistency" id="section-consistency" tabIndex={-1} style={cardStyle}>
           {/* This was the one section on the page with a bare <h3> and no
               SectionHeader, so it was the only card that could not be collapsed
               and the only heading a step off the ramp. */}

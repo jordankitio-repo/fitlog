@@ -94,3 +94,39 @@ describe('a paused client', () => {
     expect(lensToneRank('attention', 'paused')).toBeGreaterThan(lensToneRank('attention', 'green'))
   })
 })
+
+describe('rosterStatus: first week', () => {
+  const joinedAt = new Date().toISOString()
+  const grace = (o = {}) => stats({ daysSinceLog: null, checkIn: null, inGrace: true, joinedAt, preFirstCheckin: true, firstCheckinDue: '2099-01-01', ...o })
+
+  it('Attention: grace + no targets leads "Joined today" with a fix line to targets', () => {
+    const r = rosterStatus('attention', grace())
+    expect(r).toMatchObject({ text: 'Joined today', tone: 'setup', fix: 'targets', fixText: 'No targets set', fixLine: true })
+  })
+  it('Attention: post-grace never logged + no targets leads red with a fix line', () => {
+    const r = rosterStatus('attention', stats({ daysSinceLog: null, complianceItems: [] }))
+    expect(r).toMatchObject({ text: 'Never logged', tone: 'red', fix: 'targets', fixLine: true })
+  })
+  it('Attention: no fix line when the lead is itself "No targets set"', () => {
+    const r = rosterStatus('attention', stats({ complianceItems: [] }))
+    expect(r.text).toBe('No targets set')
+    expect(r.fixLine).toBe(false)
+  })
+  it('Attention: grace with targets is one grey line', () => {
+    const r = rosterStatus('attention', grace({ complianceItems: [comp('Calories', 0, false)] }))
+    expect(r).toMatchObject({ text: 'Joined today', tone: 'setup', fixLine: false })
+  })
+  it('Last logged lens shows "Joined …" grey', () => {
+    expect(rosterStatus('recent', grace())).toMatchObject({ text: 'Joined today', tone: 'setup' })
+  })
+  it('Check-in lens shows "First check-in due …" grey', () => {
+    const r = rosterStatus('checkin', grace())
+    expect(r.tone).toBe('setup')
+    expect(r.text.startsWith('First check-in due')).toBe(true)
+  })
+  it('Compliance lens keeps its own lead, no fix line', () => {
+    const r = rosterStatus('compliance', grace())
+    expect(r.text).toBe('No targets set')
+    expect(r.fixLine).toBeUndefined()
+  })
+})

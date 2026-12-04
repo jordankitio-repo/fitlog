@@ -25,6 +25,7 @@ import { computeClientStats } from '../utils/clientStats'
 import { getInviteBlockReason } from '../utils/inviteValidation'
 import { attentionLevel, summarizeRoster, TONE_RANK } from '../utils/attentionLevel'
 import { nudgeReason } from '../utils/nudgeReason'
+import { firstWeekCopy } from '../utils/firstWeekCopy'
 import { waitingFrom } from '../utils/reviewQueue'
 import { rosterStatus, LENS_HEADERS, LENS_GRADERS, lensToneRank } from '../utils/rosterStatus'
 
@@ -631,7 +632,9 @@ CHECK-IN is their latest adherence and energy, out of 10.`}>Clients</InfoTip></h
         <RosterBanner
           roster={summarizeRoster(clientStats)}
           checkedIn={clients.filter(c => clientStats[c.client_id]?.checkIn).length}
-          total={clients.length}
+          /* A client whose first check-in period is still open owes none,
+             so they are not in the denominator (first-week states, AC 31). */
+          total={clients.filter(c => !clientStats[c.client_id]?.preFirstCheckin).length}
           /* To the LIST, not to whichever client waited longest. Picking for
              the coach treated clients as interchangeable — they are not, and a
              coach who knows which one is drifting wants to start there. The
@@ -797,7 +800,7 @@ CHECK-IN is their latest adherence and energy, out of 10.`}>Clients</InfoTip></h
               {sortedClients.map((c) => {
                 const s = clientStats[c.client_id]
                 const status = rosterStatus(sortBy, s)
-                const nudge = s?.pausedUntil ? null : nudgeReason({ daysSinceLog: s?.daysSinceLog, hasCheckIn: !!s?.checkInCurrent, checkinDue: s?.checkinDue })
+                const nudge = s?.pausedUntil ? null : nudgeReason({ daysSinceLog: s?.daysSinceLog, hasCheckIn: !!s?.checkInCurrent, checkinDue: s?.checkinDue, inGrace: s?.inGrace, preFirstCheckin: s?.preFirstCheckin })
                 return (
                   compact ? (
                   <Row key={c.id} className="roster-row rost-m" cols="minmax(0, 1fr) auto">
@@ -823,6 +826,10 @@ CHECK-IN is their latest adherence and energy, out of 10.`}>Clients</InfoTip></h
                         >
                           {status.text}
                         </span>
+                        {/* A fix carried by a grade other than the lead ("No
+                            targets set" under "Joined today"). Text only: the
+                            row is the link and already carries ?focus=. */}
+                        {status.fixLine && <span className="rost-m-fix">{status.fixText}</span>}
                         {/* The email is gone and the dash with it. A phone row
                             gets the facts that change: who, what needs doing,
                             and their own ratings when they submitted any. */}
@@ -910,7 +917,7 @@ CHECK-IN is their latest adherence and energy, out of 10.`}>Clients</InfoTip></h
                       style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-2)', minWidth: 0 }}
                       title={status.title}
                     >
-                      {status.fix ? (
+                      {status.fix && !status.fixLine ? (
                         // A gap the coach can close in seconds should not be a
                         // dead-end label. Responds with its TYPE like the column
                         // header — it sits in a data cell, and a box here would
@@ -932,6 +939,20 @@ CHECK-IN is their latest adherence and energy, out of 10.`}>Clients</InfoTip></h
                         }}>
                           {status.text}
                         </span>
+                      )}
+                      {/* The fix stays reachable when another grade leads: a
+                          red with no fix ("Never logged") used to hide "No
+                          targets set", the one step the coach could take. */}
+                      {status.fixLine && (
+                        <button
+                          type="button"
+                          className="ds-fixbtn ds-control"
+                          aria-label={firstWeekCopy.coach.fix.targetsAria(c.client?.full_name || 'this client')}
+                          onClick={() => navigate(`/client/${c.client_id}?focus=${status.fix}`)}
+                        >
+                          {status.fixText}
+                          <Icon name="right" size={12} strokeWidth={2.5} />
+                        </button>
                       )}
                       {s?.lockInfo?.locked && (
                         <span style={{ fontSize: 'var(--text-xs)', fontWeight: 'var(--weight-semibold)', color: 'var(--color-error)' }}>Locked</span>

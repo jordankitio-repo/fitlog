@@ -59,7 +59,11 @@ export function rosterStatus(lens, s) {
   return {
     text: t.reasons[0],
     tone: t.tone,
+    // `fix` is the destination (?focus=). `fixLine`: the lead is a different
+    // grade, so the fix needs its own second line under it.
     fix: t.fix,
+    fixText: t.fixText,
+    fixLine: Boolean(t.fix) && t.fixText !== t.reasons[0],
     title: t.reasons.length > 1 ? t.reasons.join(' \u00b7 ') : undefined,
   }
 }

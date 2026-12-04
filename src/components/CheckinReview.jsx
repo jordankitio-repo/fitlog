@@ -45,13 +45,13 @@ function readOnlyTexts(c) {
 // With `clientId`, the period's numbers (CheckinWeek) sit under the week line:
 // the answers and what actually happened, read together. `intervalWeeks` sets
 // the period's length and `weightUnit` the reader's unit.
-export default function CheckinReview({ checkIn, readOnly = false, current = true, reviewing = false, onReview, footer = null, clientId = null, intervalWeeks = 1, weightUnit = null }) {
+export default function CheckinReview({ checkIn, readOnly = false, current = true, reviewing = false, onReview, footer = null, clientId = null, intervalWeeks = 1, weightUnit = null, emptyText = 'No check-in submitted yet.' }) {
   const [comment, setComment] = useState('')
 
   if (!checkIn) {
     return (
       <div style={{ paddingTop: 'var(--space-8)' }}>
-        <p style={{ fontSize: 'var(--text-base)', color: 'var(--color-muted)' }}>No check-in submitted yet.</p>
+        <p style={{ fontSize: 'var(--text-base)', color: 'var(--color-muted)' }}>{emptyText}</p>
       </div>
     )
   }

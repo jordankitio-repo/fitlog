@@ -79,6 +79,8 @@ import SuggestedMealsSection from '../components/SuggestedMealsSection'
 import SuggestedMealModal from '../components/SuggestedMealModal'
 import { SUGGESTION_CAP, itemsFromSlot, nameFromSlot } from '../utils/suggestedMeals'
 import { suggestedMealsCopy } from '../utils/suggestedMealsCopy'
+import { firstWeekCopy } from '../utils/firstWeekCopy'
+import { formatDueDay } from '../utils/firstWeek'
 import { Line, Bar, Chart } from 'react-chartjs-2'
 import {
   Chart as ChartJS,
@@ -543,6 +545,18 @@ function ClientView({ profile }) {
   // is whatever they filed last; this says whether it lands inside the period
   // we are in now, which is what "due" and the nudge actually mean.
   const checkinCurrent = coversPeriod(clientCheckIn, checkinPeriod(checkinInterval, new Date(), checkinWeekday))
+  // First-week states: the first check-in period after joining has not closed
+  // and nothing is in, so nothing is owed yet (utils/firstWeek, the roster's
+  // rule). ClientView's own latest check-in can be fresher than the stats.
+  const preFirstCheckin = Boolean(statusStats?.preFirstCheckin && statusStats?.firstCheckinDue && !clientCheckIn)
+  // Until the stats arrive we cannot tell "first one not owed yet" from
+  // "due, not in": hold the check-in claim back rather than flash amber (or
+  // "None yet") at a client still inside their first period. A check-in on
+  // file settles it without the stats (preFirstCheckin needs none on file).
+  const checkinUnknown = !statusStats && !clientCheckIn
+  const firstDueText = preFirstCheckin
+    ? firstWeekCopy.coach.checkin.firstDue(formatDueDay(statusStats.firstCheckinDue, new Date(), { tomorrow: false }))
+    : null
 
   const [savingCadence, setSavingCadence] = useState(false)
   // Private notes, one row each (coach_note_entries), newest first. null =
@@ -2331,7 +2345,10 @@ async function sendMessage(text) {
       case 'photos':
         if (latestPhotoDate === undefined) return null
         return { text: latestPhotoDate ? shortDay(latestPhotoDate) : 'None' }
-      case 'checkIn': return checkinCurrent ? null : { text: clientCheckIn ? 'None this period' : 'None yet' }
+      case 'checkIn':
+        if (checkinCurrent || checkinUnknown) return null
+        if (preFirstCheckin) return { text: firstWeekCopy.coach.checkin.firstDueShort(formatDueDay(statusStats.firstCheckinDue)) }
+        return { text: clientCheckIn ? 'None this period' : 'None yet' }
       default: return null
     }
   }
@@ -2511,7 +2528,8 @@ async function sendMessage(text) {
     // come off the rail: the rail is where to go, the panel what is true.
     checkIn: hasPanel ? null : clientCheckIn && !clientCheckIn.reviewed_at
       ? { meta: 'New', metaTone: 'success' }
-      : (!checkinCurrent ? { meta: 'Due', metaTone: 'warning' } : null),
+      // Not "Due" before the first check-in period has closed: nothing is owed.
+      : (!checkinCurrent && !preFirstCheckin && !checkinUnknown ? { meta: 'Due', metaTone: 'warning' } : null),
     nutritionLog: !hasPanel && daysSinceLog != null && daysSinceLog >= 3
       ? { meta: `${daysSinceLog}d`, metaTone: daysSinceLog >= 4 ? 'error' : 'warning' }
       : null,
@@ -2859,9 +2877,21 @@ async function sendMessage(text) {
   const status = statusStats ? attentionLevel({ ...statusStats, lockInfo }) : null
   const reasons = status ? status.reasons.filter(r => r !== 'Locked') : []
   const showStatus = status && !(status.level !== 'green' && reasons.length === 0)
-  const tone = status && (status.level === 'red' ? 'var(--color-error)' : status.level === 'yellow' ? 'var(--color-warning)' : 'var(--color-success)')
-  // A paused client is not nudged: the pause is the coach saying so.
-  const nudge = paused ? null : nudgeReason({ daysSinceLog, hasCheckIn: checkinCurrent, checkinDue: checkinPeriod(checkinInterval, new Date(), checkinWeekday).dueWindow })
+  // Coloured by TONE, not level: level folds grey ('setup', nothing to grade)
+  // into yellow, which painted "No targets set" and "Joined Tue" amber here
+  // while the roster showed them grey.
+  const tone = status && (status.tone === 'red' ? 'var(--color-error)'
+    : status.tone === 'yellow' ? 'var(--color-warning)'
+    : status.tone === 'setup' ? 'var(--color-muted)'
+    : 'var(--color-success)')
+  // A paused client is not nudged: the pause is the coach saying so. Nor is
+  // one whose stats have not loaded: a client in their first 48h (grace)
+  // must never flash a "gone quiet" Nudge while the facts arrive.
+  const nudge = paused || !statusStats ? null : nudgeReason({
+    daysSinceLog, hasCheckIn: checkinCurrent,
+    checkinDue: statusStats.checkinDue ?? checkinPeriod(checkinInterval, new Date(), checkinWeekday).dueWindow,
+    inGrace: statusStats.inGrace, preFirstCheckin,
+  })
   const nudgeLabel = nudge && (nudge.key === 'checkin' ? 'Nudge to check in' : 'Nudge to log')
 
   /* C1: status is plain coloured text — no container, no border, no dot.
@@ -2876,7 +2906,7 @@ async function sendMessage(text) {
     </span>
   ) : showStatus && (
     <span className="cv-head-status" style={{
-      fontWeight: status.level === 'green' ? 'var(--weight-normal)' : 'var(--weight-semibold)',
+      fontWeight: status.level === 'green' || status.tone === 'setup' ? 'var(--weight-normal)' : 'var(--weight-semibold)',
       color: tone,
     }}>
       {status.level === 'green' ? 'On track' : reasons.join(' · ')}
@@ -2954,7 +2984,7 @@ async function sendMessage(text) {
   const moreFlagged = (n) => (
     <Button onClick={() => setNoteArchiveOpen(true)} variant="muted" size="sm">{n} more flagged</Button>
   )
-  const TONE_COLOR = { red: 'var(--color-error)', yellow: 'var(--color-warning)', green: 'var(--color-success)' }
+  const TONE_COLOR = { red: 'var(--color-error)', yellow: 'var(--color-warning)', green: 'var(--color-success)', setup: 'var(--color-muted)' }
   const compliance = statusStats ? gradeCompliance(statusStats) : null
   const logging = statusStats ? gradeLogging({ ...statusStats, lockInfo }) : null
   const checkinDay = clientCheckIn?.created_at && shortDay(toLocalDateString(new Date(clientCheckIn.created_at)))
@@ -2966,6 +2996,11 @@ async function sendMessage(text) {
   const checkinCard = clientCheckIn && !clientCheckIn.reviewed_at
     ? { text: `Sent ${checkinDay}, waiting for your review`, tone: 'var(--color-success)', action: <Button variant="primary" size="sm" style={{ width: '100%' }} onClick={() => goToSection('checkIn')}>Review check-in</Button> }
     : checkinRequestOpen ? { text: `You asked for one on ${shortDay(toLocalDateString(new Date(checkinRequestedAt)))}.` }
+    // Grey, regular weight: a date, not a grade. Requesting early stays the coach's call.
+    // Stats still loading: a blank line and an invisible stand-in for the
+    // button, so the card keeps its size when the real state lands.
+    : checkinUnknown && !paused ? { text: '\u00a0', action: <span aria-hidden="true" style={{ visibility: 'hidden' }}>{requestButton}</span> }
+    : preFirstCheckin && !paused ? { text: firstDueText, tone: 'var(--color-muted)', plain: true, action: requestButton }
     : !checkinCurrent ? { text: 'Due this period, not in yet.', tone: 'var(--color-warning)', action: nudge?.key === 'checkin' ? cloneElement(nudgeButton, { fullWidth: true }) : requestButton }
     : { text: checkinDay ? `Reviewed, sent ${checkinDay}.` : 'Up to date.', action: paused ? null : requestButton }
   const triagePanel = hasPanel && (
@@ -2993,7 +3028,7 @@ async function sendMessage(text) {
           </div>
         )}
         {logging && !paused && !lockInfo.locked && (
-          <p className="cvp-line" style={{ color: logging.tone === 'green' ? 'var(--color-text-dim)' : TONE_COLOR[logging.tone], fontWeight: logging.tone === 'green' ? undefined : 'var(--weight-medium)' }}>
+          <p className="cvp-line" style={{ color: logging.tone === 'green' ? 'var(--color-text-dim)' : TONE_COLOR[logging.tone], fontWeight: logging.tone === 'green' ? undefined : logging.tone === 'setup' ? 'var(--weight-normal)' : 'var(--weight-medium)' }}>
             {logging.text}
           </p>
         )}
@@ -3031,7 +3066,7 @@ async function sendMessage(text) {
 
       <section className="cvp-card">
         <p className="cvp-label">Check-in</p>
-        <p className="cvp-text" style={{ color: checkinCard.tone, fontWeight: checkinCard.tone ? 'var(--weight-medium)' : undefined }}>{checkinCard.text}</p>
+        <p className="cvp-text" style={{ color: checkinCard.tone, fontWeight: checkinCard.plain ? 'var(--weight-normal)' : checkinCard.tone ? 'var(--weight-medium)' : undefined }}>{checkinCard.text}</p>
         {checkinCard.action && <div className="cvp-act">{checkinCard.action}</div>}
       </section>
 
@@ -3957,6 +3992,7 @@ async function sendMessage(text) {
             intervalWeeks={checkinInterval}
             weightUnit={weightDisplayUnit}
             current={checkinCurrent}
+            emptyText={firstDueText || undefined}
             reviewing={reviewing}
             onReview={reviewCheckIn}
           />

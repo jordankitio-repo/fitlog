@@ -8,6 +8,7 @@ import { toLocalDateString, checkinPeriod, DEFAULT_CHECKIN_WEEKDAY } from './dat
 import { latestCheckIn, coversPeriod } from './checkinLookup'
 import { calorieDayOnTarget } from './complianceBreakdown'
 import { fetchTargetLookups, constantLookup, setsAnyDay } from './targetHistory'
+import { inGrace, checkinSchedule } from './firstWeek'
 
 // relationships: [{ client_id, created_at, lock_cleared_at, checkin_interval_weeks, checkin_weekday }]
 // — needed for lock state + per-client check-in cadence. Pass [] to skip lock
@@ -77,6 +78,14 @@ export async function computeClientStats(clientIds, relationships = []) {
     // overdue the day after they checked in.
     const checkIn = latestCheckIn(checkIns.filter(c => c.client_id === id))
     const checkInCurrent = coversPeriod(checkIn, period)
+    // First-week states (utils/firstWeek): the full join timestamp, not the
+    // date split the lock state uses. Grace and the first check-in's due day
+    // come from the same rule the client's bell and Today row use.
+    const joinedAt = relationship?.created_at ?? null
+    const sched = checkinSchedule({
+      joinedAt, intervalWeeks: interval,
+      weekday: relationship?.checkin_weekday ?? DEFAULT_CHECKIN_WEEKDAY, latest: checkIn,
+    })
     const clientTargets = targetsData.find(t => t.user_id === id)
     // A metric with no target on any of the seven days (all 0 or unset, e.g.
     // a plan that just changed) has no chances to grade and is left out.
@@ -140,7 +149,17 @@ export async function computeClientStats(clientIds, relationships = []) {
     // Paused by the coach (coach_clients.paused_until, today or later): not
     // graded, not nudged, and listed apart. Ends on its own.
     const pausedUntil = relationship?.paused_until && relationship.paused_until >= todayStr ? relationship.paused_until : null
-    stats[id] = { lastLogDate, daysSinceLog, checkIn, checkInCurrent, complianceItems, lockInfo, checkinInterval: interval, checkinDue: period.dueWindow, pausedUntil }
+    stats[id] = {
+      lastLogDate, daysSinceLog, checkIn, checkInCurrent, complianceItems, lockInfo, checkinInterval: interval,
+      // Gated by the first due day: a client who joined inside a due window
+      // owes nothing until the next one.
+      checkinDue: sched.dueWindow,
+      pausedUntil,
+      joinedAt,
+      inGrace: inGrace({ joinedAt, lastOwnLogDate: lastLogDate }),
+      firstCheckinDue: sched.firstDue,
+      preFirstCheckin: sched.preFirst,
+    }
   })
 
   return stats
@@ -162,7 +181,6 @@ export async function computeClientAlerts(userId) {
   if (!connection) return { hasCoach: false, lock: null, checkInDue: false, nudged: false }
 
   const today = toLocalDateString(new Date())
-  const period = checkinPeriod(connection.checkin_interval_weeks || 1, new Date(), connection.checkin_weekday ?? DEFAULT_CHECKIN_WEEKDAY)
   const [lastLogRes, checkInRes] = await Promise.all([
     supabase.from('nutrition_log').select('logged_date').eq('user_id', userId).order('logged_date', { ascending: false }).limit(1).maybeSingle(),
     // Same rule as the coach's side: the latest one, then a range test. Keyed
@@ -186,9 +204,18 @@ export async function computeClientAlerts(userId) {
   // restraint as the coach's Nudge button, so we don't nag at the start.
   // A paused client owes no check-in: the pause is the coach saying so.
   const paused = Boolean(connection.paused_until && connection.paused_until >= today)
-  const checkInDue = !paused && !coversPeriod(latestCheckIn(checkInRes.data || []), period) && period.dueWindow
+  // One shared rule (utils/firstWeek) for this bell and the client's Today
+  // row: it also holds off until the first check-in period after joining.
+  const sched = checkinSchedule({
+    joinedAt: connection.created_at,
+    intervalWeeks: connection.checkin_interval_weeks || 1,
+    weekday: connection.checkin_weekday ?? DEFAULT_CHECKIN_WEEKDAY,
+    latest: latestCheckIn(checkInRes.data || []),
+    paused,
+  })
+  const checkInDue = sched.due
   const nudgedRecently = connection.last_nudged_at &&
     (Date.now() - new Date(connection.last_nudged_at).getTime() < NUDGE_WINDOW_MS)
 
-  return { hasCoach: true, lock, checkInDue, checkinIntervalWeeks: connection.checkin_interval_weeks || 1, checkinWeekday: connection.checkin_weekday ?? DEFAULT_CHECKIN_WEEKDAY, nudged: Boolean(nudgedRecently && !loggedToday), pausedUntil: paused ? connection.paused_until : null }
+  return { hasCoach: true, lock, checkInDue, checkinDueDate: sched.dueDate, checkinIntervalWeeks: connection.checkin_interval_weeks || 1, checkinWeekday: connection.checkin_weekday ?? DEFAULT_CHECKIN_WEEKDAY, nudged: Boolean(nudgedRecently && !loggedToday), pausedUntil: paused ? connection.paused_until : null }
 }

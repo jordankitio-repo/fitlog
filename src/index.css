@@ -1190,6 +1190,9 @@ html.native-app .coach-page {
     font-size: var(--text-xs); color: var(--color-muted); text-decoration: none;
   }
   .rost-m-locked { font-size: var(--text-xs); font-weight: var(--weight-semibold); color: var(--color-error); }
+  /* First-week states: a fix carried by a grade other than the lead. Muted text
+     inside the row link (the link carries ?focus=), so no chevron. */
+  .rost-m-fix { font-size: var(--text-sm); color: var(--color-muted); font-weight: var(--weight-normal); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .rost-m-tail { display: flex; align-items: center; gap: var(--space-10); flex-shrink: 0; }
 
   /* The header above the list. On a desktop it is one bar; on a phone it was
@@ -3812,3 +3815,39 @@ html[data-text-grown] .log-macro-line { white-space: normal; overflow: visible; 
   font-size: var(--text-sm); color: var(--color-muted);
 }
 .sg-more { min-height: 32px; font-weight: var(--weight-normal); }
+
+/* ── First-week states (docs/features/first-week-states/ux.md §4-5) ───────── */
+/* Client Today: the check-in owed now, as a pointer to Progress. Text on the
+   page ground with a chevron: no border, no fill, no icon on the left. The
+   type-only progression starts at muted (text the client must read). */
+.today-due {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-4);
+  width: fit-content;
+  min-height: 30px;
+  font-size: var(--text-sm);
+  font-weight: var(--weight-normal);
+  color: var(--color-muted);
+  text-decoration: none;
+  transition: color 140ms ease;
+}
+.today-due:hover { color: var(--color-text-dim); }
+.today-due:active { color: var(--color-text); }
+.today-due:focus-visible { outline: 2px solid var(--color-primary); outline-offset: 2px; border-radius: 3px; }
+@media (max-width: 600px) {
+  /* The whole line is the target on a phone. */
+  .today-due { display: flex; width: 100%; min-height: 44px; }
+  .today-due svg { margin-left: auto; }
+}
+/* Under "Mark day complete": a caption, 6px below the button. The meals card
+   is a flex column with a --space-md gap, so the margin takes that back. */
+.day-complete-hint {
+  margin: calc(var(--space-6) - var(--space-md)) 0 0;
+  max-width: 48ch;
+  font-size: var(--text-xs);
+  font-weight: var(--weight-normal);
+  line-height: 1.5;
+  color: var(--color-muted);
+  text-align: left;
+}

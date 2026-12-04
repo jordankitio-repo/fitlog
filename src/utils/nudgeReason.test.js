@@ -35,3 +35,18 @@ describe('nudgeReason', () => {
     expect(nudgeReason({ daysSinceLog: 1, hasCheckIn: false, checkinDue: false, today: thursday })).toBeNull()
   })
 })
+
+describe('nudgeReason: first week', () => {
+  it('offers no log nudge to a client in grace (AC 6)', () => {
+    expect(nudgeReason({ daysSinceLog: null, hasCheckIn: false, checkinDue: false, inGrace: true })).toBeNull()
+  })
+  it('a grace client inside a due window still gets no check-in nudge while pre-first (AC 19)', () => {
+    expect(nudgeReason({ daysSinceLog: null, hasCheckIn: false, checkinDue: true, inGrace: true, preFirstCheckin: true })).toBeNull()
+  })
+  it('offers no check-in nudge while pre-first, even in the due window (AC 19)', () => {
+    expect(nudgeReason({ daysSinceLog: 0, hasCheckIn: false, checkinDue: true, preFirstCheckin: true })).toBeNull()
+  })
+  it('post-grace never logged nudges to log as before', () => {
+    expect(nudgeReason({ daysSinceLog: null, hasCheckIn: false, inGrace: false })).toEqual({ key: 'log', days: null })
+  })
+})
