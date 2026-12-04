@@ -243,10 +243,21 @@ function NavBar({ profile }) {
                 <Link
                   to="/profile"
                   onClick={() => setMenuOpen(false)}
-                  className={`gnav-menu-item${location.pathname.startsWith('/profile') ? ' active' : ''}`}
+                  className={`gnav-menu-item${location.pathname.startsWith('/profile') && location.pathname !== '/profile/referral' ? ' active' : ''}`}
                 >
                   Profile
                 </Link>
+                {/* Two clicks to the referral link at every width from 601px
+                    up (601 to 1023 has no Profile rail). Coach-only. */}
+                {profile?.role === 'coach' && (
+                  <Link
+                    to="/profile/referral"
+                    onClick={() => setMenuOpen(false)}
+                    className={`gnav-menu-item${location.pathname === '/profile/referral' ? ' active' : ''}`}
+                  >
+                    Refer a coach
+                  </Link>
+                )}
                 <div className="gnav-menu-sep" role="separator" />
                 <button type="button" onClick={() => { setMenuOpen(false); handleSignOut() }} className="gnav-menu-item danger">
                   Sign out

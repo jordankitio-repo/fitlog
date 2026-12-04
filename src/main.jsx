@@ -1,3 +1,6 @@
+// First: referral capture strips `?ref=` before Sentry and React load (ES
+// modules evaluate in import order). docs/features/referral-tracking/design.md D11.
+import './referralCapture'
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import './index.css'

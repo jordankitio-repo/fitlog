@@ -14,7 +14,7 @@ export default function Privacy() {
       <h1 style={{ fontSize: 'var(--text-xl)', fontWeight: 700, letterSpacing: '-0.02em', marginBottom: 8 }}>
         Privacy Policy
       </h1>
-      <p style={{ color: 'var(--color-muted)', marginBottom: 48 }}>Last updated December 1, 2026</p>
+      <p style={{ color: 'var(--color-muted)', marginBottom: 48 }}>Last updated December 4, 2026</p>
 
       <section style={{ marginBottom: 40 }}>
         <p style={p}>
@@ -45,6 +45,7 @@ export default function Privacy() {
           <li style={li}>Progress photos (front, side and back) that you choose to take, stored privately in our Supabase storage</li>
           <li style={li}>Coaching content: targets set by coaches, messages, reports, check-ins, and private notes</li>
           <li style={li}>Payment information (processed by Stripe — we do not store your card details)</li>
+          <li style={li}>Referral links: if you open a coach's referral link, we keep its code in your browser's local storage for up to 30 days. If you then sign up as a coach, we record which coach referred you and remove the code from your browser.</li>
         </ul>
         <p style={p}><strong style={{ color: 'var(--color-text)' }}>Information collected automatically:</strong></p>
         <p style={p}>
@@ -106,6 +107,7 @@ export default function Privacy() {
           other websites. To keep you signed in, Supabase Auth stores your session token in your browser's local
           storage, and we use local storage to remember preferences such as your theme and which notifications you
           have seen. These are necessary for the Services to function and are not shared with third parties.
+          If you open a coach's referral link, we also keep its code in local storage for up to 30 days, as described in Section 1.
         </p>
       </section>
 

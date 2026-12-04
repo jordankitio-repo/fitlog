@@ -45,6 +45,10 @@ export const SECTION_ICONS = {
   health: <><rect x="5" y="2" width="14" height="20" rx="2" ry="2" /><line x1="12" y1="18" x2="12.01" y2="18" /></>,
   data: <><ellipse cx="12" cy="5" rx="9" ry="3" /><path d="M21 12c0 1.66-4 3-9 3s-9-1.34-9-3" /><path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5" /></>,
   charts: <><path d="M3 3v18h18" /><path d="m19 9-5 5-4-4-3 3" /></>,
+  // Refer a coach: one figure and a plus (Feather user-plus). Not `link` or
+  // `mail`, which the client-invite sheet already spends, and nothing that
+  // hints at a reward (docs/features/referral-tracking/ux.md S1).
+  referral: <><path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" /><circle cx="8.5" cy="7" r="4" /><line x1="20" y1="8" x2="20" y2="14" /><line x1="23" y1="11" x2="17" y2="11" /></>,
   // The coach-client relationship itself, not the client's data — the section
   // that ends the engagement. Two figures, because that is what it is about.
   coaching: <><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" /><circle cx="9" cy="7" r="4" /><path d="M23 21v-2a4 4 0 0 0-3-3.87" /><path d="M16 3.13a4 4 0 0 1 0 7.75" /></>,

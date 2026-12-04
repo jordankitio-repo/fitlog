@@ -6,6 +6,7 @@ import Logo from '../components/Logo'
 import LoadingScreen from '../components/LoadingScreen'
 import { inviteErrorMessage, DEAD_INVITE } from '../utils/inviteErrors'
 import { controlStyle } from '../components/ui'
+import { clearReferral } from '../utils/referral'
 
 // Accepting a coach's invite, without a password.
 //
@@ -187,6 +188,9 @@ function Join() {
     }
 
     await supabase.auth.refreshSession()
+    // A new account was made in this browser: any stored referral code is
+    // spent (the server never attributes a client anyway).
+    clearReferral()
     setBusy(false)
     navigate('/')
   }

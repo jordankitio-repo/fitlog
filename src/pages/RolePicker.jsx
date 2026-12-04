@@ -4,6 +4,7 @@ import Button from '../components/Button'
 import Logo from '../components/Logo'
 import { controlStyle, Icon } from '../components/ui'
 import { isNativeApp } from '../utils/platform'
+import { clearReferral } from '../utils/referral'
 
 // Signing up as a coach inside the iOS app is a trap: the role gate in App.jsx
 // sends every coach to CoachOnWeb, so picking it here creates an account and
@@ -36,6 +37,9 @@ function RolePicker({ session, onComplete, onCancel }) {
       role: roleToUse,
       full_name: name,
     })
+    // OAuth signups are not attributed in v1 (spec 15); the stored referral
+    // code is still spent, as after any signup.
+    clearReferral()
     await supabase.auth.refreshSession()
     onComplete()
     setLoading(false)

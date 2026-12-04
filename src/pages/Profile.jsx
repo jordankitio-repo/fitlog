@@ -21,6 +21,7 @@ import ConfirmDialog from '../components/ConfirmDialog'
 import HistoryImport from '../components/HistoryImport'
 import SharedPhotos from '../components/SharedPhotos'
 import TwoFactorSettings from '../components/TwoFactorSettings'
+import ReferralSettings from '../components/ReferralSettings'
 import TargetCalculator from '../components/TargetCalculator'
 import { checkTargets, checkDayPlans, dayPlansHaveErrors, dayPlansToRow, dayPlansFromRow, sameDayPlans } from '../utils/targetChecks'
 import DayPlansEditor from '../components/DayPlansEditor'
@@ -361,11 +362,16 @@ function Profile({ session, profile, subscription, soloSubscription, onProfileUp
     // carry `source` so the export shows where each number came from. Nothing
     // credential-bearing is exported — the connection row holds no tokens by
     // design, and `device_dismissals` is internal bookkeeping, not user data.
+    // Referral (`referral_codes`, `referrals`) is erased by cascade from the
+    // auth user, not by a delete-account list entry; the export carries only
+    // the user's own side of it (own code; whether and when they were
+    // referred), never another person.
     const [
       profile, targets, targetVersions, nutrition, weight, cardio, steps, measurements,
       savedMeals, savedMealItems, dayComplete, checkIns, messages, notifications,
       deviceConnections, deviceMetricSources, healthConsents,
       emailPreferences, progressPhotos, photoShares, coachNotes, historyImports,
+      referral,
     ] = await Promise.all([
       supabase.from('profiles').select('*').eq('id', userId).maybeSingle(),
       supabase.from('targets').select('*').eq('user_id', userId),
@@ -391,6 +397,8 @@ function Profile({ session, profile, subscription, soloSubscription, onProfileUp
       // the coach's export (and never in the client's).
       supabase.from('coach_note_entries').select('*').eq('coach_id', userId).order('created_at', { ascending: true }),
       supabase.from('history_imports').select('*').eq('user_id', userId).order('created_at', { ascending: true }),
+      // Own record only, through the RPC: the tables are closed to the API.
+      supabase.rpc('my_referral'),
     ])
     // Photos are files, not rows: each record carries a download link good
     // for seven days, which is how the JSON can hand over the images.
@@ -433,6 +441,9 @@ function Profile({ session, profile, subscription, soloSubscription, onProfileUp
       photo_share_requests: photoShares.data || [],
       two_step_sign_in: twoStep,
       coach_note_entries: coachNotes.data || [],
+      referral: referral.data
+        ? { code: referral.data.code, referred: referral.data.referred, referred_at: referral.data.referred_at }
+        : null,
     }
 
     const filename = `gardnr-export-${todayStr()}.json`
@@ -645,6 +656,7 @@ function Profile({ session, profile, subscription, soloSubscription, onProfileUp
         { key: 'questionnaire', label: 'Check-in questions', show: profile?.role === 'coach' },
         { key: 'nudges', label: 'Nudges', show: profile?.role === 'coach' },
         { key: 'charts', label: 'Charts', show: profile?.role === 'coach' },
+        { key: 'referral', label: 'Refer a coach', show: profile?.role === 'coach' },
       ],
     },
     {
@@ -1157,6 +1169,12 @@ function Profile({ session, profile, subscription, soloSubscription, onProfileUp
               onChange={() => toggleChart(c.key)}
             />
           ))}
+        </SectionPanel>
+      )}
+
+      {profile?.role === 'coach' && (
+        <SectionPanel hideTitle={isMobile} active={isVisible('referral')} id="section-referral" title="Refer a coach">
+          <ReferralSettings isMobile={isMobile} />
         </SectionPanel>
       )}
 

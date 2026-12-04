@@ -7,6 +7,7 @@ import Button from '../components/Button'
 import Logo from '../components/Logo'
 import PasswordInput from '../components/PasswordInput'
 import { getPasswordValidationError } from '../utils/passwordValidation'
+import { buildSignupMetadata, clearReferral, readReferral } from '../utils/referral'
 import { Checkbox, controlStyle } from '../components/ui'
 
 function Login() {
@@ -95,18 +96,25 @@ function Login() {
           return
         }
 
+        // A referral code from a coach's link (under 30 days old) rides along
+        // on a coach signup only. readReferral is null for anything else.
+        const ref = role === 'coach' ? readReferral() : null
         const { data, error: signUpError } = await supabase.auth.signUp({
           email,
           password,
           // Pass role + name in signup metadata so the handle_new_user trigger
           // assigns them atomically with the auth user. The profile upsert below
           // stays as a safety net, but the role no longer depends on it running.
-          options: { data: { role, full_name: fullName } },
+          // handle_new_user also records the referral from `ref`, server-side.
+          options: { data: buildSignupMetadata({ role, fullName, ref }) },
         })
         if (signUpError) {
+          // Kept on a failed signup, so a retry still counts.
           setError(friendlyError(signUpError.message))
           return
         }
+        // After any signup the stored code is gone (attributed or not).
+        clearReferral()
         if (data.user) {
           const { error: profileError } = await supabase.from('profiles').upsert({
             id: data.user.id,
