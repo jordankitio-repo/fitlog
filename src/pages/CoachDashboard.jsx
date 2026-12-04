@@ -15,6 +15,8 @@ import PushPanel from '../components/PushPanel'
 import CheckinQueue from './CheckinQueue'
 import { PauseSheet, GroupsSheet } from '../components/ClientSheets'
 import TwoStepNudge from '../components/TwoStepNudge'
+import SetupCard from '../components/SetupCard'
+import { t as copy, deriveSetupSteps, readSetupHidden, writeSetupHidden, unhideSetup, canShowSetupAgain } from '../utils/firstRun'
 import { useCoachGroups } from '../hooks/useCoachGroups'
 import { shortDay } from '../utils/pause'
 import Skeleton from '../components/Skeleton'
@@ -143,6 +145,9 @@ function CoachDashboard({ profile }) {
   const [soloAccountDetected, setSoloAccountDetected] = useState(false)
   const [pendingInviteEmail, setPendingInviteEmail] = useState('')
   const [inviteEmailedTo, setInviteEmailedTo] = useState('') // address the invite email reached, or ''
+  // Address of the last single invite created from the field, whether or not
+  // its email went out: feeds the next-step line under the confirmation.
+  const [inviteSentTo, setInviteSentTo] = useState('')
   const inviteInputRef = useRef(null)
   const [inviting, setInviting] = useState(false)
   const invitingRef = useRef(false) // synchronous double-submit guard (state is async)
@@ -160,6 +165,13 @@ function CoachDashboard({ profile }) {
   const [query, setQuery] = useState('')
   // Invites sent and not yet accepted: who to chase, and the link to resend.
   const [pendingInvites, setPendingInvites] = useState([])
+  // First-run setup card. The card waits for both invite reads when there are
+  // no clients, so the invite step never flashes "not done" for a coach who
+  // has invited (docs/features/first-run-guidance/design.md, render gate).
+  const [invitesLoaded, setInvitesLoaded] = useState(false)
+  const [invitedCount, setInvitedCount] = useState(null) // pending + accepted, head-only
+  const [setupHidden, setSetupHidden] = useState(() => readSetupHidden(profile.id))
+  const listColRef = useRef(null)
   const [inviteListOpen, setInviteListOpen] = useState(false)
   const [inviteMenuFor, setInviteMenuFor] = useState(null)
   const [allInvitesShown, setAllInvitesShown] = useState(false)
@@ -240,16 +252,34 @@ function CoachDashboard({ profile }) {
   }
 
   async function fetchPendingInvites() {
-    const { data, error } = await supabase
-      .from('invitations').select('id, client_email, client_name, plan, token, created_at, expires_at')
-      .eq('coach_id', profile.id).eq('status', 'pending')
-      .order('created_at', { ascending: false })
-    if (error) { console.error(error); return }
-    // An expired link is the one the coach has to act on, so those lead;
-    // newest first after that.
-    const now = new Date()
-    const dead = (i) => (i.expires_at && new Date(i.expires_at) <= now ? 0 : 1)
-    setPendingInvites((data || []).slice().sort((a, b) => dead(a) - dead(b)))
+    // Every caller that refreshes the pending list (mount, tab return, a send,
+    // "Invite a list") refreshes the setup card's invite count with it.
+    fetchInvitedCount()
+    try {
+      const { data, error } = await supabase
+        .from('invitations').select('id, client_email, client_name, plan, token, created_at, expires_at')
+        .eq('coach_id', profile.id).eq('status', 'pending')
+        .order('created_at', { ascending: false })
+      if (error) { console.error(error); return }
+      // An expired link is the one the coach has to act on, so those lead;
+      // newest first after that.
+      const now = new Date()
+      const dead = (i) => (i.expires_at && new Date(i.expires_at) <= now ? 0 : 1)
+      setPendingInvites((data || []).slice().sort((a, b) => dead(a) - dead(b)))
+    } finally {
+      setInvitesLoaded(true)
+    }
+  }
+
+  // Pending or accepted, so an accepted invite whose client was later ended
+  // still counts as "invited". Head-only: no rows come back. An error reads as
+  // 0 (worst case the step reads open; no error UI).
+  async function fetchInvitedCount() {
+    const { count, error } = await supabase.from('invitations')
+      .select('id', { count: 'exact', head: true })
+      .eq('coach_id', profile.id).in('status', ['pending', 'accepted'])
+    if (error) console.error(error)
+    setInvitedCount(error ? 0 : (count ?? 0))
   }
 
   async function resendInvite(inv) {
@@ -269,6 +299,7 @@ function CoachDashboard({ profile }) {
     const { error } = await supabase.from('invitations').delete().eq('id', inv.id)
     if (error) { showToast("Couldn't cancel the invite. Try again.", 'error'); return }
     setPendingInvites(prev => prev.filter(i => i.id !== inv.id))
+    fetchInvitedCount()
   }
 
   async function copyInviteLink(inv) {
@@ -353,6 +384,35 @@ function CoachDashboard({ profile }) {
     setTimeout(() => inviteInputRef.current?.focus(), 350)
   }
 
+  // First-run setup card: derived from real account state on every render,
+  // nothing ticked by hand and nothing stored when it completes.
+  const setup = deriveSetupSteps({ avatarUrl: profile.avatar_url, pendingInvites, invitedCount, clients, clientStats })
+  const setupReady = !loading && (clients.length > 0 || (invitesLoaded && invitedCount !== null))
+  const showSetup = setupReady && !setupHidden && !setup.allDone
+  function hideSetup() {
+    setSetupHidden(true)
+    writeSetupHidden(profile.id)
+    // The card unmounts; keep focus on the list column, not <body>.
+    requestAnimationFrame(() => listColRef.current?.focus())
+  }
+  // The way back from Hide, zero clients only (spec D15, ux.md §2b).
+  const showSetupAgain = canShowSetupAgain({ loading, clientCount: clients.length, hidden: setupHidden, invitesLoaded, invitedCount })
+  function unhide() {
+    unhideSetup(profile.id)
+    setSetupHidden(false)
+    // The control unmounts with the EmptyState; land on the card's heading.
+    requestAnimationFrame(() => document.getElementById('setup-title')?.focus())
+  }
+  const renderSetupCard = (style) => (
+    <SetupCard
+      derived={setup}
+      onAddPhoto={() => navigate('/profile/account')}
+      onInvite={focusInvite}
+      onHide={hideSetup}
+      style={style}
+    />
+  )
+
   async function checkAndInvite() {
     const normalizedEmail = inviteEmail.trim().toLowerCase()
     if (!normalizedEmail) return
@@ -436,6 +496,7 @@ function CoachDashboard({ profile }) {
       }
       else {
         setInviteLink(`${window.location.origin}/join?token=${data.token}`)
+        setInviteSentTo('')
         fetchPendingInvites()
         setInviteError('')
         setInviteEmail('')
@@ -450,10 +511,12 @@ function CoachDashboard({ profile }) {
           })
           if (fnError || !res?.success) throw fnError || new Error('send failed')
           setInviteEmailedTo(email)
+          setInviteSentTo(email)
           setToast({ message: `Invite emailed to ${email}`, type: 'success' })
         } catch (err) {
           console.error('notify-invite failed:', err)
           setInviteEmailedTo('')
+          setInviteSentTo(email)
           setToast({ message: "Couldn't email the invite. Copy the link below to share it.", type: 'error' })
         }
       }
@@ -581,8 +644,9 @@ CHECK-IN is their latest adherence and energy, out of 10.`}>Clients</InfoTip></h
         <ReviewButton count={summarizeRoster(clientStats).checkInsToReview} onClick={reviewClientIds.length ? openQueue : undefined} />
       )}
 
-      {/* Client list */}
-      <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-12)' }}>
+      {/* Client list. Focusable only by script (after the setup card's Hide),
+          so it is never a tab stop and draws no ring. */}
+      <div ref={listColRef} tabIndex={-1} style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-12)', outline: 'none' }}>
         {loading ? (
           <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-12)' }}>
             {[...Array(4)].map((_, i) => (
@@ -598,6 +662,7 @@ CHECK-IN is their latest adherence and energy, out of 10.`}>Clients</InfoTip></h
             ))}
           </div>
         ) : clients.length === 0 ? (
+          showSetup ? renderSetupCard() : (
           <EmptyState
             icon={(
               <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="var(--color-primary)" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -607,16 +672,21 @@ CHECK-IN is their latest adherence and energy, out of 10.`}>Clients</InfoTip></h
                 <path d="M16 3.13a4 4 0 0 1 0 7.75" />
               </svg>
             )}
-            /* No button: the invite form is directly below, and a button that
-               only scrolled to it was a second control for one job. Once an
-               invite is out, the empty list is a wait, not a to-do. */
+            /* No invite button: the invite form is directly below, and a
+               button that only scrolled to it was a second control for one
+               job. The only action is the way back from Hide (ghost, rank 3). */
             title={pendingInvites.length ? 'Waiting for your clients to join' : 'Add your first client'}
             description={pendingInvites.length
               ? 'They appear here once they accept their invite.'
               : 'Invite by email below. Their logging appears here once they join.'}
+            action={showSetupAgain
+              ? <Button variant="ghost" size="sm" onClick={unhide}>{copy('setup.show')}</Button>
+              : undefined}
           />
+          )
         ) : (
           <>
+            {showSetup && renderSetupCard({ marginBottom: 'var(--space-12)' })}
             <div className="rost-lensbar" style={{ display: 'flex', gap: 'var(--space-8)', marginBottom: 'var(--space-12)', flexWrap: 'wrap', alignItems: 'center' }}>
               {clients.length > 1 && (
                 <>
@@ -1097,6 +1167,11 @@ CHECK-IN is their latest adherence and energy, out of 10.`}>Clients</InfoTip></h
             {inviteEmailedTo && (
               <p style={{ fontSize: 'var(--text-sm)', color: 'var(--color-success)', fontWeight: 'var(--weight-medium)', margin: 0 }}>
                 <Icon name="check" /> Invite emailed to {inviteEmailedTo}
+              </p>
+            )}
+            {inviteSentTo && (
+              <p style={{ fontSize: 'var(--text-sm)', color: 'var(--color-muted)', fontWeight: 'var(--weight-normal)', margin: 0, overflowWrap: 'anywhere' }}>
+                {copy(inviteEmailedTo ? 'invite.next' : 'invite.next.emailFailed', { email: inviteSentTo })}
               </p>
             )}
             <p style={{ fontSize: 'var(--text-xs)', color: 'var(--color-muted)', margin: 0 }}>

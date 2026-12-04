@@ -36,6 +36,7 @@ import { METRIC_SOURCES } from '../utils/metricSources'
 import { PhotoSlots } from '../components/ProgressPhotos'
 import { todayCells } from '../utils/todayCells'
 import { fetchTargetLookup, targetsOnDay, dayTypeLabel } from '../utils/targetHistory'
+import { t as copy, firstName, hasOwnLog, isFirstMeal } from '../utils/firstRun'
 
 const unitConversions = {
   g: 1, oz: 28.35, ml: 1, cup: 240, tbsp: 15, tsp: 5
@@ -273,6 +274,12 @@ function Log({ session, profile, hasSoloPremium = true }) {
   const [copyLoading, setCopyLoading] = useState(false)
   const [editingCardio, setEditingCardio] = useState(null)
   const [hideCalories, setHideCalories] = useState(false)
+  // First-run: has this user ever logged a food of their own (imports don't
+  // count)? null = not known yet, or the read failed: the first-meal action
+  // never shows in that case.
+  const [everLogged, setEverLogged] = useState(null)
+  const [coachId, setCoachId] = useState(null) // null for solo users or on error
+  const [coachFirst, setCoachFirst] = useState(null) // null = name read not settled
   // Which records show under the Today panel: 'food', 'cardio', 'steps',
   // 'weight', or null. The meals by default, the thing most opened.
   const [openSection, setOpenSection] = useState('food')
@@ -442,22 +449,39 @@ function Log({ session, profile, hasSoloPremium = true }) {
     async function loadHideCalories() {
       if (profile?.role !== 'client' || !session?.user?.id) {
         setHideCalories(false)
+        setCoachId(null)
         return
       }
 
       const { data, error } = await supabase
         .from('coach_clients')
-        .select('hide_calories')
+        .select('hide_calories, coach_id')
         .eq('client_id', session.user.id)
         .eq('status', 'active')
         .maybeSingle()
 
-      if (error) console.error('Error fetching calorie visibility:', error)
-      else setHideCalories(Boolean(data?.hide_calories))
+      if (error) { console.error('Error fetching calorie visibility:', error); setCoachId(null) }
+      else { setHideCalories(Boolean(data?.hide_calories)); setCoachId(data?.coach_id || null) }
     }
 
     loadHideCalories()
   }, [session?.user?.id, profile?.role])
+
+  // The coach's first name for the first-meal line ("{coachFirst} sees what
+  // you log."). Read only while that line can show; the same profiles read
+  // onboarding makes. A failed read settles to '' (the fallback line).
+  const firstMeal = isFirstMeal({ everLogged })
+  useEffect(() => {
+    if (!firstMeal || !coachId) return
+    let live = true
+    supabase.from('profiles').select('full_name').eq('id', coachId).maybeSingle()
+      .then(({ data, error }) => {
+        if (!live) return
+        if (error) console.error('Error fetching coach name:', error)
+        setCoachFirst(error ? '' : firstName(data?.full_name))
+      })
+    return () => { live = false }
+  }, [firstMeal, coachId])
 
   // Scale the macros to a new amount. Called from the amount and unit
   // fields, the only things that change the serving after a food is picked
@@ -472,6 +496,13 @@ function Log({ session, profile, hasSoloPremium = true }) {
     setProtein(Math.round(baseNutrients.protein * multiplier).toString())
     setCarbs(Math.round(baseNutrients.carbs * multiplier).toString())
     setFat(Math.round(baseNutrients.fat * multiplier).toString())
+  }
+
+  // Opens the add-food form. Shared by the toolbar's + Add food and the
+  // first-meal button, so both do exactly the same thing.
+  function openAddFood() {
+    setNutritionExpanded(true)
+    setShowCopyPanel(false)
   }
 
   // Nutrition functions
@@ -490,11 +521,16 @@ function Log({ session, profile, hasSoloPremium = true }) {
     if (!session?.user?.id) return
     const { data, error } = await supabase
       .from('nutrition_log')
-      .select('food, calories, protein, carbs, fat, serving_size, serving_unit')
+      .select('food, calories, protein, carbs, fat, serving_size, serving_unit, import_id')
       .eq('user_id', session.user.id)
+      // Own rows before imported history, so a later history import can never
+      // push the user's own logs out of the 300-row window. That keeps
+      // everLogged exact and keeps quick-add on foods they actually logged.
+      .order('import_id', { ascending: true, nullsFirst: true })
       .order('created_at', { ascending: false })
       .limit(300)
     if (error) { console.error('Error fetching frequent foods:', error); return }
+    setEverLogged(hasOwnLog(data))
 
     const byFood = new Map()
     for (const e of data || []) {
@@ -2052,7 +2088,10 @@ function Log({ session, profile, hasSoloPremium = true }) {
         )}
 
         {/* Empty diary — an inviting prompt instead of a blank gap. The action
-            lives in the toolbar just below (+ Add food). */}
+            lives in the toolbar just below (+ Add food), except for a user who
+            has never logged a food of their own: then the block carries its
+            own "Log your first meal" button and the toolbar's + Add food steps
+            down to muted (one primary per panel). */}
         {entries.length === 0 && !nutritionExpanded && !showCopyPanel && (
           <div style={{
             display: 'flex', flexDirection: 'column', alignItems: 'center', textAlign: 'center',
@@ -2064,9 +2103,20 @@ function Log({ session, profile, hasSoloPremium = true }) {
               <circle cx="12" cy="12" r="3.5" />
             </svg>
             <p style={{ margin: 0, fontWeight: 600, color: 'var(--color-text)', fontSize: 'var(--text-base)' }}>Nothing logged yet today</p>
-            <p style={{ margin: 0, color: 'var(--color-muted)', fontSize: 'var(--text-sm)', maxWidth: '36ch', lineHeight: 1.5 }}>
-              Search a food or scan a barcode.
-            </p>
+            {firstMeal ? (
+              <>
+                <Button variant="primary" size="md" onClick={openAddFood} style={{ marginTop: 'var(--space-4)' }}>{copy('firstMeal.button')}</Button>
+                {coachId && coachFirst !== null && (
+                  <p style={{ margin: 0, fontSize: 'var(--text-sm)', color: 'var(--color-muted)', fontWeight: 'var(--weight-normal)' }}>
+                    {coachFirst ? copy('firstMeal.coachLine', { coachFirst }) : copy('firstMeal.coachLine.fallback')}
+                  </p>
+                )}
+              </>
+            ) : (
+              <p style={{ margin: 0, color: 'var(--color-muted)', fontSize: 'var(--text-sm)', maxWidth: '36ch', lineHeight: 1.5 }}>
+                Search a food or scan a barcode.
+              </p>
+            )}
           </div>
         )}
 
@@ -2388,8 +2438,8 @@ function Log({ session, profile, hasSoloPremium = true }) {
         {!nutritionExpanded && (
           <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
             <Button
-              onClick={() => { setNutritionExpanded(true); setShowCopyPanel(false) }}
-              variant="primary"
+              onClick={openAddFood}
+              variant={firstMeal ? 'muted' : 'primary'}
               size="sm"
             >+ Add food</Button>
             <Button onClick={() => { setShowScanner(true); setNutritionExpanded(true) }} variant="muted" size="sm">Scan barcode</Button>
