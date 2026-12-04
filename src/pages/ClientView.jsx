@@ -889,6 +889,9 @@ function ClientView({ profile }) {
         .from('nutrition_log')
         .select('logged_date')
         .eq('user_id', clientId)
+        // Own logs only, as the roster's client_last_log_dates and the
+        // client's own lock check read it, so all three agree.
+        .is('import_id', null)
         .order('logged_date', { ascending: false })
         .limit(1)
         .maybeSingle()
@@ -937,7 +940,7 @@ function ClientView({ profile }) {
     setHideCaloriesToggle(Boolean(relationship.hide_calories))
     setLockInfo(resolveLockState({
       lastNutritionDate: latestLog?.logged_date || null,
-      connectionCreatedAt: relationship.created_at?.split('T')[0],
+      connectionCreatedAt: relationship.created_at,
       lockClearedAt: relationship.lock_cleared_at,
       pausedUntil: relationship.paused_until || null,
     }))

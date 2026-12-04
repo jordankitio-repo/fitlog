@@ -196,3 +196,27 @@ describe('a paused client', () => {
     expect(r.locked).toBe(true)
   })
 })
+
+describe('the lapse counts from the later of the last own log and the join', () => {
+  it('a migrated client whose import ended 5 days before joining today is not locked', () => {
+    const r = resolveLockState({ lastNutritionDate: daysAgo(5), connectionCreatedAt: daysAgo(0), lockClearedAt: null })
+    expect(r).toMatchObject({ locked: false, reason: 'active', days: 0 })
+  })
+  it('a client switching coaches, own last log 5 days ago, joined today, is not locked', () => {
+    const r = resolveLockState({ lastNutritionDate: daysAgo(5), connectionCreatedAt: new Date().toISOString(), lockClearedAt: null })
+    expect(r).toMatchObject({ locked: false, reason: 'active', days: 0 })
+  })
+  it('joined 4 days ago and never logged is locked, as today', () => {
+    const r = resolveLockState({ lastNutritionDate: null, connectionCreatedAt: daysAgo(4), lockClearedAt: null })
+    expect(r).toMatchObject({ locked: true, reason: 'locked', days: 4 })
+  })
+  it('a pre-join log does not shorten the clock: joined 4 days ago, last log 8 days ago, locks at 4', () => {
+    const r = resolveLockState({ lastNutritionDate: daysAgo(8), connectionCreatedAt: daysAgo(4), lockClearedAt: null })
+    expect(r).toMatchObject({ locked: true, days: 4 })
+  })
+  it('reads a full join timestamp as a local calendar date', () => {
+    const joined = new Date(); joined.setDate(joined.getDate() - 4); joined.setHours(23, 30, 0, 0)
+    const r = resolveLockState({ lastNutritionDate: null, connectionCreatedAt: joined.toISOString(), lockClearedAt: null })
+    expect(r.days).toBe(4)
+  })
+})

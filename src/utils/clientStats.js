@@ -61,7 +61,7 @@ export async function computeClientStats(clientIds, relationships = []) {
     const relationship = relationships.find(r => r.client_id === id)
     const lockInfo = relationship ? resolveLockState({
       lastNutritionDate: lastLogDate,
-      connectionCreatedAt: relationship.created_at?.split('T')[0],
+      connectionCreatedAt: relationship.created_at,
       lockClearedAt: relationship.lock_cleared_at,
       pausedUntil: relationship.paused_until || null,
     }) : { locked: false, days: 0, reason: 'active' }
@@ -182,7 +182,7 @@ export async function computeClientAlerts(userId) {
 
   const today = toLocalDateString(new Date())
   const [lastLogRes, checkInRes] = await Promise.all([
-    supabase.from('nutrition_log').select('logged_date').eq('user_id', userId).order('logged_date', { ascending: false }).limit(1).maybeSingle(),
+    supabase.from('nutrition_log').select('logged_date').eq('user_id', userId).is('import_id', null).order('logged_date', { ascending: false }).limit(1).maybeSingle(),
     // Same rule as the coach's side: the latest one, then a range test. Keyed
     // on week_of this told a client their check-in was still due the day after
     // they filed it, if their coach had just lengthened the cadence.
@@ -195,7 +195,7 @@ export async function computeClientAlerts(userId) {
 
   const lock = resolveLockState({
     lastNutritionDate: lastLogDate,
-    connectionCreatedAt: connection.created_at.split('T')[0],
+    connectionCreatedAt: connection.created_at,
     lockClearedAt: connection.lock_cleared_at || null,
     pausedUntil: connection.paused_until || null,
   })

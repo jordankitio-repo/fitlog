@@ -719,12 +719,13 @@ function Dashboard({ profile, hasSoloPremium = true }) {
       .from('nutrition_log')
       .select('logged_date')
       .eq('user_id', currentSession.user.id)
+      .is('import_id', null) // imported history predates the coach; never a lapse
       .order('logged_date', { ascending: false })
       .limit(1)
       .maybeSingle()
     const result = resolveLockState({
       lastNutritionDate: lastLog?.logged_date || null,
-      connectionCreatedAt: connection.created_at.split('T')[0],
+      connectionCreatedAt: connection.created_at,
       lockClearedAt: connection.lock_cleared_at || null,
       pausedUntil: connection.paused_until || null,
     })
