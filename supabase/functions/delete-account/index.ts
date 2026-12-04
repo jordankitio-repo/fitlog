@@ -402,6 +402,9 @@ Deno.serve(async (req) => {
     // added after this function's first version were missing — body_measurements,
     // saved_meals(+items), day_complete, notifications, checkin_questions — so they
     // are included here. A no-op for roles that own no such rows.
+    // suggested_meals is erased by both columns: a deleted client's suggestions,
+    // and a deleted coach's writing from every former client. Its link from
+    // nutrition_log is on delete set null, so order cannot block it.
     const deletions = [
       `nutrition_log?user_id=eq.${uid}`,
       `weight_log?user_id=eq.${uid}`,
@@ -417,6 +420,8 @@ Deno.serve(async (req) => {
       `target_versions?user_id=eq.${uid}`,
       `saved_meal_items?user_id=eq.${uid}`,
       `saved_meals?user_id=eq.${uid}`,
+      `suggested_meals?user_id=eq.${uid}`,
+      `suggested_meals?coach_id=eq.${uid}`,
       `day_complete?user_id=eq.${uid}`,
       `notifications?user_id=eq.${uid}`,
       `mfa_recovery_codes?user_id=eq.${uid}`,

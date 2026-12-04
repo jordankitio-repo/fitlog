@@ -17,6 +17,10 @@ import { cardStyle } from '../utils/styles'
 import { refreshNotifications } from '../utils/notifyRefresh'
 import { MEALS, mealForHour, groupEntriesByMeal, groupLoggedMeals, formatServing } from '../utils/meals'
 import { itemsFromEntries, entriesFromItems, mealTotals, mealSignature } from '../utils/savedMeals'
+import { inlineForSlots, sortSuggestions, MEAL_LABEL } from '../utils/suggestedMeals'
+import { suggestedMealsCopy } from '../utils/suggestedMealsCopy'
+import SuggestionSlot from '../components/SuggestionSlot'
+import { searchFoods as fetchFoodResults } from '../utils/foodSearch'
 import { controlStyle, Icon } from '../components/ui'
 import ActionSheet from '../components/ActionSheet'
 import { useLongPress } from '../hooks/useLongPress'
@@ -150,6 +154,13 @@ function Log({ session, profile, hasSoloPremium = true }) {
   const [dayComplete, setDayComplete] = useState(false)
   const [dayCompleteSaving, setDayCompleteSaving] = useState(false)
   const [savedMeals, setSavedMeals] = useState([])
+  // Suggested meals the client holds (from any coach, read-only), and the
+  // coach they are with now (null = none): inline rows show only that coach's.
+  const [suggestions, setSuggestions] = useState([])
+  const [activeCoachId, setActiveCoachId] = useState(null)
+  const [suggestAnnounce, setSuggestAnnounce] = useState('')
+  const pendingMealFocus = useRef(null)
+  const savedMealsBodyRef = useRef(null)
   const [showSaveMeal, setShowSaveMeal] = useState(false)
   const [saveMealName, setSaveMealName] = useState('')
   const [savingMeal, setSavingMeal] = useState(false)
@@ -341,6 +352,8 @@ function Log({ session, profile, hasSoloPremium = true }) {
       await Promise.allSettled([
         fetchEntries(), fetchDayComplete(), fetchWeight(),
         fetchCardioEntries(), fetchSteps(), fetchMeasurements(),
+        // With the entries, so suggestion slots paint in the same frame.
+        fetchSuggestions(),
       ])
       if (seq === loadSeq.current) { setPageLoading(false); setLoadedDate(selectedDate) }
     }
@@ -356,6 +369,7 @@ function Log({ session, profile, hasSoloPremium = true }) {
   useTabReturn(() => {
     fetchEntries(); fetchDayComplete(); fetchWeight(); fetchCardioEntries()
     fetchSteps(); fetchMeasurements(); fetchFrequentFoods(); fetchSavedMeals(); fetchLastMeasured()
+    fetchSuggestions()
   })
 
   // Pull to refresh: Apple Health first, so what was just logged in Health or
@@ -372,6 +386,7 @@ function Log({ session, profile, hasSoloPremium = true }) {
     await Promise.allSettled([
       fetchEntries(), fetchDayComplete(), fetchWeight(), fetchCardioEntries(),
       fetchSteps(), fetchMeasurements(), fetchFrequentFoods(), fetchSavedMeals(), fetchLastMeasured(),
+      fetchSuggestions(),
     ])
   }
 
@@ -450,6 +465,7 @@ function Log({ session, profile, hasSoloPremium = true }) {
       if (profile?.role !== 'client' || !session?.user?.id) {
         setHideCalories(false)
         setCoachId(null)
+        setActiveCoachId(null)
         return
       }
 
@@ -461,7 +477,11 @@ function Log({ session, profile, hasSoloPremium = true }) {
         .maybeSingle()
 
       if (error) { console.error('Error fetching calorie visibility:', error); setCoachId(null) }
-      else { setHideCalories(Boolean(data?.hide_calories)); setCoachId(data?.coach_id || null) }
+      else {
+        setHideCalories(Boolean(data?.hide_calories))
+        setCoachId(data?.coach_id || null)
+        setActiveCoachId(data?.coach_id ?? null)
+      }
     }
 
     loadHideCalories()
@@ -564,6 +584,20 @@ function Log({ session, profile, hasSoloPremium = true }) {
     if (error) { console.error('Error quick-adding food:', error); showToast('Couldn\'t add that. Try again.', 'error') }
     else { fetchEntries(); fetchFrequentFoods(); refreshNotifications() }
     setQuickAddKey(null)
+  }
+
+  // The coach's suggested meals this client holds. RLS returns only their own
+  // rows; with none (every solo user, most clients) this is an empty list and
+  // nothing renders anywhere.
+  async function fetchSuggestions() {
+    if (!session?.user?.id) return
+    const { data, error } = await supabase
+      .from('suggested_meals')
+      .select('id, coach_id, meal, name, day_types, other_days, items, created_at')
+      .eq('user_id', session.user.id)
+      .order('created_at', { ascending: true })
+    if (error) { console.error('Error fetching suggested meals:', error); return }
+    setSuggestions(data || [])
   }
 
   async function fetchSavedMeals() {
@@ -779,6 +813,45 @@ function Log({ session, profile, hasSoloPremium = true }) {
     setLoggingMealId(null); setLogPickId(null)
   }
 
+  // One-tap log of a coach's suggested meal: the saved-meal path, linked to
+  // the suggestion (nutrition_log.suggested_meal_id) so the coach's "Logged N
+  // of last 14 days" counts it. An ordinary logged-meal container after that:
+  // the client edits or deletes it like any other.
+  async function logSuggestion(s, mealKey) {
+    if (loggingMealId) return
+    setLoggingMealId(s.id)
+    const slot = mealKey === 'other' ? null : (mealKey || s.meal)
+    const loggedMealId = crypto.randomUUID()
+    const { data: { session: cs } } = await supabase.auth.getSession()
+    const { error } = await supabase.from('nutrition_log').insert(
+      entriesFromItems(s.items, {
+        userId: cs.user.id, date: selectedDate, meal: slot,
+        loggedMealId, loggedMealName: s.name, suggestedMealId: s.id,
+      }),
+    )
+    if (error) { console.error('Error logging suggested meal:', error); showToast('Something went wrong. Try again.', 'error') }
+    else {
+      pendingMealFocus.current = loggedMealId
+      // Clear, then set on a later tick: logging the same meal into the same
+      // slot again would otherwise leave the live region's text unchanged, and
+      // a screen reader would not announce it a second time. (Both updates in
+      // one tick would batch into no change at all.)
+      const announce = suggestedMealsCopy.client.today.loggedAnnounce(s.name, slot ? MEAL_LABEL[slot] : 'Other')
+      setSuggestAnnounce('')
+      setTimeout(() => setSuggestAnnounce(announce), 100)
+      fetchEntries(); fetchFrequentFoods(); refreshNotifications(); setShowSavedMeals(false)
+    }
+    setLoggingMealId(null); setLogPickId(null)
+  }
+
+  // After a suggestion lands, focus the new container's expand button.
+  useEffect(() => {
+    const id = pendingMealFocus.current
+    if (!id) return
+    const el = document.querySelector(`[data-meal-toggle="${id}"]`)
+    if (el) { pendingMealFocus.current = null; el.focus() }
+  }, [entries])
+
   // --- Logged meal containers (a meal logged into the diary as one item) ---
   function toggleMealExpand(id) {
     setExpandedMeals(prev => { const n = new Set(prev); n.has(id) ? n.delete(id) : n.add(id); return n })
@@ -793,6 +866,9 @@ function Log({ session, profile, hasSoloPremium = true }) {
       serving_size: e.serving_size, serving_unit: e.serving_unit, meal: e.meal,
       logged_date: selectedDate, user_id: cs.user.id,
       logged_meal_id: newId, logged_meal_name: item.name,
+      // Repeating a logged suggestion re-logs the coach's meal in one tap, so
+      // it carries the link (design.md A8). Sent only when present.
+      ...(e.suggested_meal_id ? { suggested_meal_id: e.suggested_meal_id } : {}),
     }))
     const { error } = await supabase.from('nutrition_log').insert(rows)
     if (error) { console.error('Error repeating meal:', error); showToast('Something went wrong. Try again.', 'error') }
@@ -894,15 +970,9 @@ function Log({ session, profile, hasSoloPremium = true }) {
   async function searchFoods(q) {
     const seq = ++searchSeq.current
     try {
-      const { data: { session: currentSession } } = await supabase.auth.getSession()
-      const res = await fetch(`${import.meta.env.VITE_SUPABASE_URL}/functions/v1/food-search`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${currentSession.access_token}` },
-        body: JSON.stringify({ q }),
-      })
-      const data = await res.json()
+      const foods = await fetchFoodResults(supabase, q)
       if (seq !== searchSeq.current) return // a newer keystroke superseded this
-      setFoodResults(Array.isArray(data.foods) ? data.foods : [])
+      setFoodResults(foods)
     } catch {
       if (seq === searchSeq.current) setFoodResults([])
     } finally {
@@ -1453,6 +1523,49 @@ function Log({ session, profile, hasSoloPremium = true }) {
   // Meal slots that already exist on this day (the only valid move targets — you
   // can't slide an item into a category that was never created).
   const presentMealSlots = groupEntriesByMeal(entries).map(g => g.key)
+
+  // Suggested meals inline: each EMPTY slot of the day being viewed shows the
+  // coach's suggestions for it that match the day's type (ux.md §5), only in
+  // the diary's resting mode (the guard Quick add and Saved meals use) and
+  // only once the day has loaded, so nothing pops in.
+  const liveDayTypeNames = (targets?.day_plans || []).map(p => p?.name).filter(Boolean)
+  const suggestionSlots = (!selectMode && !nutritionExpanded && !showCopyPanel && !pageLoading)
+    ? inlineForSlots(entries, suggestions, { dayType: dayTargets?.day_type ?? null, liveNames: liveDayTypeNames, activeCoachId })
+    : []
+  const SLOT_ORDER = [...MEALS.map(m => m.key), 'other']
+  const diarySlots = [
+    ...groupEntriesByMeal(entries),
+    ...suggestionSlots.map(sl => ({ key: sl.key, label: sl.label, suggest: sl })),
+  ].sort((a, b) => SLOT_ORDER.indexOf(a.key) - SLOT_ORDER.indexOf(b.key))
+  // Saved meals modal groups: the coach's suggestions above the client's own.
+  const sortedSuggestions = sortSuggestions(suggestions)
+  const currentCoachSuggestions = activeCoachId ? sortedSuggestions.filter(x => x.coach_id === activeCoachId) : []
+  const pastCoachSuggestions = sortedSuggestions.filter(x => !activeCoachId || x.coach_id !== activeCoachId)
+  function openSavedAtCoach() {
+    setShowSavedMeals(true)
+    requestAnimationFrame(() => requestAnimationFrame(() => {
+      const body = savedMealsBodyRef.current
+      const head = body?.querySelector('[data-saved-group]')
+      head?.scrollIntoView({ block: 'start' })
+      head?.parentElement?.querySelector('[data-saved-coach-log]')?.focus()
+    }))
+  }
+  // Each slot heading's "+": opens the add-food form with this meal chosen.
+  const slotAddButton = (group) => (
+    <button
+      type="button"
+      className="ds-control ds-fixbtn"
+      aria-label={`Add food to ${group.label}`}
+      onClick={() => { setMeal(group.key); setShowCopyPanel(false); setNutritionExpanded(true); revealWhenReady(() => foodInputRef.current) }}
+      // A bare "+", labelled for screen readers by
+      // aria-label. The padding is the 44pt touch area
+      // Apple asks for, cancelled out by the margin so
+      // the heading does not grow.
+      style={{ display: 'inline-flex', alignItems: 'center', padding: '14px', margin: '-14px' }}
+    >
+      <Icon name="plus" size={16} strokeWidth={2} />
+    </button>
+  )
   const slotLabel = (k) => MEALS.find(m => m.key === k)?.label ?? 'Other'
 
   // One row of the Body and activity card: a name left, the number right,
@@ -1703,6 +1816,7 @@ function Log({ session, profile, hasSoloPremium = true }) {
           <button
             type="button"
             onClick={() => toggleMealExpand(item.id)}
+            data-meal-toggle={item.id}
             aria-expanded={open}
             aria-label={`${open ? 'Collapse' : 'Expand'} ${item.name}`}
             style={{ flex: 1, minWidth: 0, display: 'flex', alignItems: 'center', gap: '10px', background: 'none', border: 'none', padding: 0, cursor: 'pointer', textAlign: 'left', font: 'inherit', color: 'inherit' }}
@@ -1943,8 +2057,9 @@ function Log({ session, profile, hasSoloPremium = true }) {
           )}
         </div>
 
-        {/* Food entries, grouped by meal (with multi-select) */}
-        {entries.length > 0 && (
+        {/* Food entries, grouped by meal (with multi-select). Empty slots
+            with a coach's suggested meal render too (ux.md U4). */}
+        {(entries.length > 0 || suggestionSlots.length > 0) && (
           <div style={{ display: 'flex', flexDirection: 'column' }}>
             {!nutritionExpanded && !showCopyPanel && selectMode && (
               <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '6px 0 2px' }}>
@@ -1977,7 +2092,19 @@ function Log({ session, profile, hasSoloPremium = true }) {
                 onDragCancel={() => { setDragItem(null); setDragLifted(false) }}
                 onDragEnd={handleDiaryDragEnd}
               >
-                {groupEntriesByMeal(entries).map(group => (
+                {diarySlots.map(group => group.suggest ? (
+                  <DroppableMeal key={group.key} slot={group.key} target={dragLifted && !!dragItem && itemSlot(dragItem) !== group.key}>
+                    <SuggestionSlot
+                      slot={group.suggest}
+                      past={!activeCoachId}
+                      hideCalories={hideCalories}
+                      loggingId={loggingMealId}
+                      onLog={(sg) => logSuggestion(sg, group.key)}
+                      onMore={openSavedAtCoach}
+                      addButton={slotAddButton(group)}
+                    />
+                  </DroppableMeal>
+                ) : (
                   <DroppableMeal key={group.key} slot={group.key} target={dragLifted && !!dragItem && itemSlot(dragItem) !== group.key}>
                     {/* Each meal carries its own "+" to add to it, the way
                         MyFitnessPal's diary does: the only "+ Add food" was
@@ -1991,21 +2118,7 @@ function Log({ session, profile, hasSoloPremium = true }) {
                         {/* A meal's total only when it adds something: over a single item it
                             repeats that item's own number. */}
                         {!hideCalories && groupLoggedMeals(group.entries).length > 1 && <span style={{ fontSize: 'var(--text-xs)', color: 'var(--color-muted)' }}>{Number(group.calories || 0).toLocaleString()} kcal</span>}
-                        {MEALS.some(m => m.key === group.key) && (
-                          <button
-                            type="button"
-                            className="ds-control ds-fixbtn"
-                            aria-label={`Add food to ${group.label}`}
-                            onClick={() => { setMeal(group.key); setShowCopyPanel(false); setNutritionExpanded(true); revealWhenReady(() => foodInputRef.current) }}
-                            // A bare "+", labelled for screen readers by
-                            // aria-label. The padding is the 44pt touch area
-                            // Apple asks for, cancelled out by the margin so
-                            // the heading does not grow.
-                            style={{ display: 'inline-flex', alignItems: 'center', padding: '14px', margin: '-14px' }}
-                          >
-                            <Icon name="plus" size={16} strokeWidth={2} />
-                          </button>
-                        )}
+                        {MEALS.some(m => m.key === group.key) && slotAddButton(group)}
                       </span>
                     </div>
                     {groupLoggedMeals(group.entries).map(item => item.type === 'meal'
@@ -2091,8 +2204,10 @@ function Log({ session, profile, hasSoloPremium = true }) {
             lives in the toolbar just below (+ Add food), except for a user who
             has never logged a food of their own: then the block carries its
             own "Log your first meal" button and the toolbar's + Add food steps
-            down to muted (one primary per panel). */}
-        {entries.length === 0 && !nutritionExpanded && !showCopyPanel && (
+            down to muted (one primary per panel). When the coach's suggested
+            meals fill the empty slots, they are the first meal: this block
+            hides and + Add food stays primary. */}
+        {entries.length === 0 && !nutritionExpanded && !showCopyPanel && suggestionSlots.length === 0 && (
           <div style={{
             display: 'flex', flexDirection: 'column', alignItems: 'center', textAlign: 'center',
             gap: '8px', padding: '28px 16px 24px',
@@ -2380,13 +2495,52 @@ function Log({ session, profile, hasSoloPremium = true }) {
         )}
 
         {/* Saved meals — opens a modal so a long list never stretches the page */}
-        {!nutritionExpanded && !showCopyPanel && savedMeals.length > 0 && (
+        {!nutritionExpanded && !showCopyPanel && (savedMeals.length > 0 || suggestions.length > 0) && (
           <button onClick={() => setShowSavedMeals(true)} style={{ alignSelf: 'flex-start', display: 'inline-flex', alignItems: 'center', gap: '6px', background: 'var(--color-surface)', border: '1px solid var(--color-border)', color: 'var(--color-text)', borderRadius: 'var(--radius)', padding: '7px 12px', fontSize: 'var(--text-xs)', fontWeight: 600, cursor: 'pointer', fontFamily: 'inherit' }}>
-            <Icon name="utensils" /> Saved meals <span style={{ color: 'var(--color-muted)' }}>({savedMeals.length})</span>
+            <Icon name="utensils" /> Saved meals <span style={{ color: 'var(--color-muted)' }}>({savedMeals.length + suggestions.length})</span>
           </button>
         )}
         <Modal open={showSavedMeals} title="Saved meals" onClose={() => { setShowSavedMeals(false); setLogPickId(null); setEditingSavedMealId(null) }}>
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+          <div ref={savedMealsBodyRef} style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+            {/* The coach's suggested meals, read-only: no rename, no delete. */}
+            {[
+              { key: 'coach', label: suggestedMealsCopy.client.saved.groupCoach, list: currentCoachSuggestions },
+              { key: 'past', label: suggestedMealsCopy.client.saved.groupPastCoach, list: pastCoachSuggestions },
+            ].filter(g => g.list.length > 0).map((g, gi) => (
+              <div key={g.key} style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+                <span className="ds-colhead" data-saved-group={g.key} style={{ color: 'var(--color-muted)', margin: gi === 0 ? '0 0 var(--space-8)' : 'var(--space-16) 0 var(--space-8)' }}>{g.label}</span>
+                {g.list.map(sg => {
+                  const t = mealTotals(sg.items)
+                  const pickKey = `sg-${sg.id}`
+                  const picking = logPickId === pickKey
+                  const pending = loggingMealId === sg.id
+                  return (
+                    <div key={sg.id} style={{ display: 'flex', flexDirection: 'column', gap: '6px', backgroundColor: 'var(--color-bg)', border: '1px solid var(--color-border)', borderRadius: 'var(--radius)', padding: '7px 10px' }}>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                        <div style={{ flex: 1, minWidth: 0 }}>
+                          <p style={{ fontWeight: 600, fontSize: 'var(--text-sm)', color: 'var(--color-text)', margin: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{sg.name}</p>
+                          <p style={{ fontSize: 'var(--text-xs)', color: 'var(--color-muted)', margin: '1px 0 0' }}>
+                            {MEAL_LABEL[sg.meal]} · {sg.items.length} item{sg.items.length === 1 ? '' : 's'}{!hideCalories ? ` · ${Math.round(t.calories)} cal` : ''} · {Math.round(t.protein)}g P · {Math.round(t.carbs)}g C · {Math.round(t.fat)}g F
+                          </p>
+                        </div>
+                        <button data-saved-coach-log onClick={() => setLogPickId(picking ? null : pickKey)} disabled={pending} style={{ flexShrink: 0, background: picking ? 'var(--color-surface)' : 'var(--color-primary)', color: picking ? 'var(--color-text)' : 'var(--color-on-accent)', border: picking ? '1px solid var(--color-border)' : 'none', borderRadius: 'var(--radius)', padding: '5px 10px', fontSize: 'var(--text-sm)', fontWeight: 600, cursor: pending ? 'default' : 'pointer', opacity: pending ? 0.5 : 1, fontFamily: 'inherit' }}>{picking ? 'Cancel' : '+ Log'}</button>
+                      </div>
+                      {picking && (
+                        <div style={{ display: 'flex', gap: '4px', flexWrap: 'wrap', alignItems: 'center', paddingTop: '2px' }}>
+                          <span style={{ fontSize: 'var(--text-xs)', color: 'var(--color-muted)' }}>Log to:</span>
+                          {[...MEALS, { key: 'other', label: 'Other' }].map(sl => (
+                            <button key={sl.key} onClick={() => logSuggestion(sg, sl.key)} style={{ ...pillBtnStyle, padding: '3px 9px', fontSize: 'var(--text-xs)' }}>{sl.label}</button>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+                  )
+                })}
+              </div>
+            ))}
+            {suggestions.length > 0 && (
+              <span className="ds-colhead" style={{ color: 'var(--color-muted)', margin: 'var(--space-16) 0 var(--space-8)' }}>{suggestedMealsCopy.client.saved.groupOwn}</span>
+            )}
             {savedMeals.length === 0 ? (
               <p style={{ fontSize: 'var(--text-base)', color: 'var(--color-muted)', margin: 0 }}>No saved meals yet. Save one from any logged meal.</p>
             ) : savedMeals.map(m => {
@@ -2439,7 +2593,7 @@ function Log({ session, profile, hasSoloPremium = true }) {
           <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
             <Button
               onClick={openAddFood}
-              variant={firstMeal ? 'muted' : 'primary'}
+              variant={firstMeal && suggestionSlots.length === 0 ? 'muted' : 'primary'}
               size="sm"
             >+ Add food</Button>
             <Button onClick={() => { setShowScanner(true); setNutritionExpanded(true) }} variant="muted" size="sm">Scan barcode</Button>
@@ -2660,6 +2814,8 @@ function Log({ session, profile, hasSoloPremium = true }) {
       />
 
       <Toast message={toast?.message} type={toast?.type} action={toast?.action} onClose={() => setToast(null)} />
+      {/* Suggested meals: announces a one-tap log, once per log. */}
+      <div aria-live="polite" className="sr-only">{suggestAnnounce}</div>
     </div>
     </PullToRefresh>
   )

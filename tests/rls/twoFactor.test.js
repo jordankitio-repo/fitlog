@@ -7,6 +7,7 @@
 //
 // Every refusal is checked against data that is really there, so a test that
 // "passes" because the table was empty cannot.
+import { Buffer } from 'node:buffer'
 import { createHmac } from 'node:crypto'
 import { createClient } from '@supabase/supabase-js'
 import { describe, it, expect, beforeAll, afterAll } from 'vitest'

@@ -368,7 +368,7 @@ function updateCallout(){ el('role').textContent='Coach'; var hint=el('hint'),ct
 
 /* ============ ACTIONS ============ */
 function tourMatchesClick(t){ if(!TOUR.active||TOUR.done) return false; var s=curStep(); if(!s||s.type!=='click') return false; var tg=curTarget(); if(!tg) return false; return tg===t||tg.contains(t)||t.contains(tg); }
-function handleAction(act,t,e){
+function handleAction(act,t){
   if(act==='chapter'){ goChapter(parseInt(t.getAttribute('data-i'),10)); return; }
   if(act==='prev'){ if(S.ch>0) goChapter(S.ch-1); return; }
   if(act==='next'){ if(S.ch<CH.length-1) goChapter(S.ch+1); return; }
@@ -395,7 +395,7 @@ document.addEventListener('click',function(e){
   if(act==='tour-next-ch'){ if(S.ch<CH.length-1) goChapter(S.ch+1); return; }
   if(act==='tour-nudge'){ nudge(); return; }
   var matched=tourMatchesClick(t);
-  handleAction(act,t,e);
+  handleAction(act,t);
   if(matched) advanceTour();
 });
 
@@ -409,9 +409,9 @@ startTour();
    height; the app "window" is a fixed 560px scroll area, so height is stable. */
 (function(){
   var root = document.querySelector('.demo');
-  function post(){ try { parent.postMessage({ type:'gardnr-demo-height', height: Math.ceil(root.getBoundingClientRect().height) }, '*'); } catch (e) {} }
+  function post(){ try { parent.postMessage({ type:'gardnr-demo-height', height: Math.ceil(root.getBoundingClientRect().height) }, '*'); } catch { /* no parent frame to notify; nothing to do */ } }
   window.addEventListener('load', post);
   window.addEventListener('resize', post);
-  if (window.ResizeObserver) { try { new ResizeObserver(post).observe(root); } catch (e) {} }
+  if (window.ResizeObserver) { try { new ResizeObserver(post).observe(root); } catch { /* ResizeObserver unavailable; resize and timeouts still post */ } }
   setTimeout(post, 150); setTimeout(post, 600);
 })();

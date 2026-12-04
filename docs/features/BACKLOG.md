@@ -10,10 +10,10 @@ Source: CalCoach review (2026-12-03). Gardnr already wins on free/no card/no cli
 |---|---------|--------|------|
 | 1 | First-run guidance | live (2026-12-04) | [spec](first-run-guidance/spec.md) · [sign-off](first-run-guidance/signoff.md) |
 | 2 | Referral tracking | live (2026-12-04) | [spec](referral-tracking/spec.md) · [sign-off](referral-tracking/signoff.md) |
-| 3 | Suggested meals (light meal plans) | in build | research: `feat/meal-plans` worktree, `research/verdict.md` |
+| 3 | Suggested meals (light meal plans) | live (2026-12-04) | [spec](meal-plans/spec.md) · [sign-off](meal-plans/signoff.md) · [research](meal-plans/research/verdict.md) |
 | 4 | Help pages | queued | not yet written |
 | 5 | Ready-made branded posts | queued | not yet written |
-| 6 | First-week states | queued (next after #3) | research: `research/guided-tours` worktree, `research/verdict.md` |
+| 6 | First-week states | queued (next) | research: `research/guided-tours` worktree, `research/verdict.md` |
 
 ## 1. First-run guidance — live
 
@@ -27,7 +27,7 @@ Coaches know other coaches; a referral link turns each activated coach into a di
 
 Live 2026-12-04 (1e4f8ef). Founder decisions: no reward promised, coaches see only their link (no count, no names), 30 days, most recent link wins.
 
-## 3. Suggested meals (light meal plans) — in build
+## 3. Suggested meals (light meal plans) — live
 
 The most visible feature gap against CalCoach (week grid, day editor, meal slots, draft to publish, assign by week). It is also the biggest build on this list by a wide margin, and it splits the market: macro coaches will not miss it, meal-plan coaches treat its absence as a dealbreaker. It stays at #3 in the founder's order, but it does not enter build until the outreach DMs tell us what share of target coaches hand out meal plans. If that answer is not in when #2 ships, #4 goes next and this waits. Building it on a guess is the most expensive mistake available to us right now.
 

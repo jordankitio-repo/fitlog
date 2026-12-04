@@ -17,8 +17,11 @@ export function itemsFromEntries(entries = [], { savedMealId, userId }) {
 
 // Expand a saved meal's items into nutrition_log insert rows for a day + meal
 // slot. When loggedMealId/Name are given, the rows form one logged container
-// (a meal logged as a single, expandable item).
-export function entriesFromItems(items = [], { userId, date, meal, loggedMealId = null, loggedMealName = null }) {
+// (a meal logged as a single, expandable item). suggestedMealId links the rows
+// to the coach's suggestion they were logged from (the 14-day figure). The key
+// is written only when given, so every other caller sends exactly the columns
+// it always did (and keeps working against a database without the column).
+export function entriesFromItems(items = [], { userId, date, meal, loggedMealId = null, loggedMealName = null, suggestedMealId = null }) {
   return items.map((i) => ({
     food: i.food,
     calories: i.calories,
@@ -32,6 +35,7 @@ export function entriesFromItems(items = [], { userId, date, meal, loggedMealId 
     user_id: userId,
     logged_meal_id: loggedMealId,
     logged_meal_name: loggedMealName,
+    ...(suggestedMealId ? { suggested_meal_id: suggestedMealId } : {}),
   }))
 }
 

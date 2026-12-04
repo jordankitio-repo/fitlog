@@ -42,6 +42,11 @@ export function useFocusTrap(active, onClose, { focusContainer = false } = {}) {
     }
 
     const onKey = (e) => {
+      // A dialog stacked over this one (a ConfirmDialog over a Modal) owns the
+      // keyboard while focus is inside it: this trap must neither pull focus
+      // back nor close on its Esc.
+      const at = document.activeElement
+      if (at && !node.contains(at) && at.closest?.('[aria-modal="true"]')) return
       if (e.key === 'Escape') {
         e.stopPropagation()
         onCloseRef.current?.()

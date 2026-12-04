@@ -75,6 +75,10 @@ import {
 } from '../utils/dateHelpers'
 import { cardStyle } from '../utils/styles'
 import { groupEntriesByMeal, groupLoggedMeals, formatServing } from '../utils/meals'
+import SuggestedMealsSection from '../components/SuggestedMealsSection'
+import SuggestedMealModal from '../components/SuggestedMealModal'
+import { SUGGESTION_CAP, itemsFromSlot, nameFromSlot } from '../utils/suggestedMeals'
+import { suggestedMealsCopy } from '../utils/suggestedMealsCopy'
 import { Line, Bar, Chart } from 'react-chartjs-2'
 import {
   Chart as ChartJS,
@@ -174,6 +178,7 @@ function computeRollingAverage(data, window = 7) {
 // the live order via mergeOrder(savedOrder, presentKeys), same as Reorderable.
 const SECTION_LABELS = {
   stats: 'Stats', consistency: 'Adherence', sentReports: 'Reports', targets: 'Targets',
+  suggestedMeals: suggestedMealsCopy.coach.section.title,
   nutritionLog: 'Nutrition', checkIn: 'Check-in', privateNotes: 'Notes', correlatedChart: 'Progress',
   dailyMetrics: 'Daily metrics',
   measurements: 'Measurements',
@@ -191,6 +196,9 @@ const COLLAPSED_DEFAULTS = {
   consistency: false,
   sentReports: false,
   targets: false,
+  // Open, not collapsed, when empty: a collapsed SectionHeader hides its Add
+  // meal action, so an empty collapsed section could offer nothing (ux.md U2).
+  suggestedMeals: false,
   nutritionLog: false,
   checkIn: false,
   privateNotes: false,
@@ -326,7 +334,7 @@ function noteDate(n) {
 // 638px targets FORM and a notes box. Adherence stays near the top because it
 // earns it (the heatmap and the breakdown are analysis, not bookkeeping), but
 // configuration belongs under the outcome it configures, not over it.
-const REORDERABLE_KEYS = ['consistency', 'sentReports', 'nutritionLog', 'checkIn', 'correlatedChart', 'dailyMetrics', 'measurements', 'photos', 'targets', 'privateNotes']
+const REORDERABLE_KEYS = ['consistency', 'sentReports', 'nutritionLog', 'checkIn', 'correlatedChart', 'dailyMetrics', 'measurements', 'photos', 'targets', 'suggestedMeals', 'privateNotes']
 
 // Tape-measurement sites (must match Log.jsx MEASUREMENT_SITES / the columns).
 const MEASUREMENT_SITES = [
@@ -361,6 +369,13 @@ function ClientView({ profile }) {
   const navigate = useNavigate()
   const [searchParams, setSearchParams] = useSearchParams()
   const [selectedDate, setSelectedDate] = useState(toLocalDateString(new Date()))
+  // Suggested meals: the count the section reports (null until read, for the
+  // phone destination and the cap), a re-read counter, and the open editor.
+  const [suggestedCount, setSuggestedCount] = useState(null)
+  const [suggestedVersion, setSuggestedVersion] = useState(0)
+  // The row last deleted, so the section can move focus past it (ux.md §1c).
+  const [suggestDeletedId, setSuggestDeletedId] = useState(null)
+  const [suggestEditor, setSuggestEditor] = useState({ open: false, initial: null })
   const openedOn = useRef(null) // the client the day stepper was last opened for
   const [clientProfile, setClientProfile] = useState(null)
   const [entries, setEntries] = useState([])
@@ -816,6 +831,9 @@ function ClientView({ profile }) {
     day_plans: dayPlansToRow(savedClientDayPlans),
   } : null
   const weekCalorieTarget = weeklyAverage(savedPlan, 'calories')
+  // The client's current day-type names (saved, not the half-typed form):
+  // the chips a suggested meal can be tagged with.
+  const liveDayTypeNames = (savedPlan?.day_plans || []).map((p) => p.name).filter(Boolean)
   // The targets of the day the stepper shows: that day's version and weekday.
   const viewDayTargets = targetsOnDay(savedPlan, targetOn, selectedDate)
   useEffect(() => {
@@ -2306,6 +2324,10 @@ async function sendMessage(text) {
         if (!notes.length && !flaggedNotes.length) return { text: 'None' }
         return { text: new Date([...notes, ...flaggedNotes].map(n => n.created_at).sort().at(-1)).toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) }
       case 'sentReports': return { text: sentTotal ? `${sentTotal}` : 'None' }
+      // A fact, never a tone and never the 14-day figure.
+      case 'suggestedMeals':
+        if (suggestedCount == null) return null
+        return { text: suggestedCount ? `${suggestedCount}` : suggestedMealsCopy.coach.dest.none }
       case 'photos':
         if (latestPhotoDate === undefined) return null
         return { text: latestPhotoDate ? shortDay(latestPhotoDate) : 'None' }
@@ -3805,7 +3827,24 @@ async function sendMessage(text) {
                 <div key={group.key} style={{ display: 'flex', flexDirection: 'column' }}>
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', marginBottom: 'var(--space-4)' }}>
                     <span style={{ fontSize: 'var(--text-xs)', fontWeight: 'var(--weight-medium)', textTransform: 'uppercase', letterSpacing: '0.08em', color: 'var(--color-muted)' }}>{group.label}</span>
-                    <span className="tnum" style={{ fontSize: 'var(--text-sm)', color: 'var(--color-muted)' }}>{num(group.calories)} kcal</span>
+                    <span style={{ display: 'inline-flex', alignItems: 'baseline', gap: 'var(--space-16)' }}>
+                      {/* Suggested meals: copy this slot's foods into the
+                          editor. Nothing is saved until the coach presses Save.
+                          Not on the "Other" bucket, which has no slot. */}
+                      {group.key !== 'other' && (
+                        <button
+                          type="button"
+                          className="ds-fixbtn ds-control sm-suggest"
+                          onClick={() => setSuggestEditor({ open: true, initial: { meal: group.key, name: nameFromSlot(group.entries), items: itemsFromSlot(group.entries) } })}
+                          disabled={suggestedCount == null || suggestedCount >= SUGGESTION_CAP}
+                          aria-label={suggestedMealsCopy.coach.suggestThis.aria(group.label)}
+                          aria-describedby={suggestedCount >= SUGGESTION_CAP ? 'sm-cap-line' : undefined}
+                        >
+                          {suggestedMealsCopy.coach.suggestThis.label}
+                        </button>
+                      )}
+                      <span className="tnum" style={{ fontSize: 'var(--text-sm)', color: 'var(--color-muted)' }}>{num(group.calories)} kcal</span>
+                    </span>
                   </div>
                   {/* A1: these were bordered cards inside the section card. A
                       logged item is a record in a list, so it is a Row — hairline
@@ -3968,6 +4007,23 @@ async function sendMessage(text) {
           )}
           </div>
         </SectionHeader>
+      </div>
+
+      <div key="suggestedMeals" id="section-suggestedMeals" style={sectionStyle('suggestedMeals')}>
+        <SuggestedMealsSection
+          clientId={clientId}
+          coachId={profile?.id}
+          clientName={clientProfile?.full_name?.split(' ')[0] || 'your client'}
+          liveNames={liveDayTypeNames}
+          collapsed={isCollapsed('suggestedMeals')}
+          onToggle={sectionToggle('suggestedMeals')}
+          version={suggestedVersion}
+          deletedId={suggestDeletedId}
+          holdFocus={suggestEditor.open}
+          onCount={setSuggestedCount}
+          onAdd={() => setSuggestEditor({ open: true, initial: null })}
+          onEdit={(s) => setSuggestEditor({ open: true, initial: s })}
+        />
       </div>
 
       <div key="privateNotes" id="section-privateNotes" style={sectionStyle('privateNotes')}>
@@ -4629,6 +4685,25 @@ async function sendMessage(text) {
         the record rather than a jump to Profile: a coach editing a question
         mid-review stays on the client they were reading. The same editor
         Profile uses. */}
+    {/* Suggested meals editor: Add meal, a row, or "Suggest this meal". */}
+    <SuggestedMealModal
+      open={suggestEditor.open}
+      initial={suggestEditor.initial}
+      clientId={clientId}
+      coachId={profile?.id}
+      clientName={clientProfile?.full_name?.split(' ')[0] || 'Your client'}
+      liveNames={liveDayTypeNames}
+      onClose={() => setSuggestEditor((e) => ({ ...e, open: false }))}
+      onSaved={(kind) => {
+        if (kind === 'deleted') setSuggestDeletedId(suggestEditor.initial?.id ?? null)
+        setSuggestEditor((e) => ({ ...e, open: false })); setSuggestedVersion((v) => v + 1)
+      }}
+      onGone={(id) => {
+        // The row is gone for this coach: re-read now so it leaves the list,
+        // and plan focus as for a delete (it moves once the editor closes).
+        setSuggestDeletedId(id ?? null); setSuggestedVersion((v) => v + 1)
+      }}
+    />
     <Modal open={questionsOpen} title="Check-in questions" onClose={() => setQuestionsOpen(false)} maxWidth={640} sheet tall>
       {questionsOpen && <CheckinBuilder coachId={profile.id} />}
     </Modal>

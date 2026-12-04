@@ -35,6 +35,19 @@ describe('entriesFromItems', () => {
     )
     expect(rows.every(r => r.logged_meal_id === 'lm1' && r.logged_meal_name === 'My breakfast')).toBe(true)
   })
+
+  it('writes no suggestion link by default', () => {
+    const rows = entriesFromItems([{ food: 'Oats', calories: 300 }], { userId: 'u1', date: '2026-06-15', meal: 'breakfast' })
+    expect(rows[0]).not.toHaveProperty('suggested_meal_id')
+  })
+
+  it('links every row to the suggestion it was logged from', () => {
+    const rows = entriesFromItems(
+      [{ food: 'Oats', calories: 300 }, { food: 'Egg', calories: 70 }],
+      { userId: 'u1', date: '2026-06-15', meal: 'breakfast', loggedMealId: 'lm1', loggedMealName: 'Oats bowl', suggestedMealId: 's1' },
+    )
+    expect(rows.every(r => r.suggested_meal_id === 's1' && r.logged_meal_id === 'lm1')).toBe(true)
+  })
 })
 
 describe('mealTotals', () => {

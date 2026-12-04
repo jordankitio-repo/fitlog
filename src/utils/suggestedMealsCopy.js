@@ -1,0 +1,85 @@
+// Suggested meals: every user-facing string, verbatim from
+// docs/features/meal-plans/copy.md §8 (marketing owns the words).
+// Never "meal plan", "personalized", "custom" or "prescribe" here.
+export const suggestedMealsCopy = {
+  coach: {
+    section: {
+      title: 'Suggested meals',
+      add: 'Add meal',
+      empty: "Meals you add show on the client's Today tab, in the slot you pick.",
+      capReached: (cap) => `${cap} of ${cap} suggested meals. Delete one to add another.`,
+      loadError: "Couldn't load suggested meals.",
+      retry: 'Try again',
+    },
+    dest: { none: 'None' },
+    row: {
+      everyDay: 'Every day',
+      figure: (n) => `Logged ${n} of last 14 days`,
+      aria: ({ name, slot, days, kcal, n }) =>
+        `Edit ${name}. ${slot}, ${days}, ${kcal} kcal, logged ${n} of last 14 days.`,
+      figureHelp: (client) =>
+        `Counts days ${client} logged this meal from your suggestion. Foods added by hand don't count.`,
+    },
+    suggestThis: {
+      label: 'Suggest this meal',
+      aria: (slot) => `Suggest this ${slot.toLowerCase()} as a meal`,
+    },
+    modal: {
+      titleAdd: 'Add suggested meal',
+      titleEdit: 'Edit suggested meal',
+      name: 'Name',
+      namePlaceholder: 'e.g. Chicken rice bowl',
+      slot: 'Shows under',
+      days: 'Days',
+      otherDays: 'Other days',
+      daysHelp: 'None picked: shows every day.',
+      foods: 'Foods',
+      searchPlaceholder: 'Search foods',
+      searching: 'Searching…',
+      noResults: 'No foods found. Try a shorter word.',
+      searchError: "Search isn't working. Try again.",
+      addResultAria: (food) => `Add ${food}`,
+      amountAria: (food, unit) => `${food} amount in ${unit}`,
+      removeFoodAria: (food) => `Remove ${food}`,
+      foodCap: (cap) => `${cap} foods is the most one meal can hold.`,
+      total: 'Total',
+      errName: 'Give this meal a name.',
+      errSlot: 'Pick Breakfast, Lunch, Dinner or Snack.',
+      errFoods: 'Add at least one food.',
+      errAmount: 'Enter an amount above 0.',
+      save: 'Save',
+      cancel: 'Cancel',
+      delete: 'Delete',
+      saveError: "Couldn't save. Try again.",
+      goneError: "This meal isn't available anymore.",
+      discardTitle: 'Discard changes?',
+      discardBody: "Your edits to this meal won't be saved.",
+      discardConfirm: 'Discard',
+      discardCancel: 'Keep editing',
+    },
+    delete: {
+      title: 'Delete this suggested meal?',
+      body: (client) => `${client} won't see it anymore. Anything they already logged from it stays in their diary.`,
+      confirm: 'Delete',
+    },
+  },
+  client: {
+    today: {
+      fromCoach: 'From your coach',
+      fromPastCoach: 'From a past coach',
+      slotAria: (slot) => `${slot}, from your coach`,
+      slotPastAria: (slot) => `${slot}, from a past coach`,
+      foodsAria: (name) => `${name}, foods`,
+      log: 'Log',
+      logAria: (name, slot) => `Log ${name} to ${slot}`,
+      more: (n) => `${n} more`,
+      moreAria: (n, slot) => `${n} more suggested meals for ${slot}`,
+      loggedAnnounce: (name, slot) => `Logged ${name} to ${slot}.`,
+    },
+    saved: {
+      groupCoach: 'From your coach',
+      groupPastCoach: 'From a past coach',
+      groupOwn: 'Your meals',
+    },
+  },
+}

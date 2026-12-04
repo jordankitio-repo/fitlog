@@ -14,7 +14,13 @@ import { Icon } from './ui'
 // way an iOS sheet does; on a desktop it is still the centred tile.
 // `tall` fixes a phone sheet at iOS's large height, for content that arrives
 // after the sheet starts to rise (a report); a form sizes to itself.
-export default function Modal({ open, title, onClose, children, maxWidth = 520, sheet = false, tall = false }) {
+// `height` fixes the frame instead of sizing to content (a CSS length, e.g.
+// 'min(680px, 85vh)'): the tile takes it as its height and a phone sheet goes
+// tall, so the dialog never moves as its content changes. Only the body
+// scrolls. `footer` renders below the scrolling body, outside it, behind a
+// hairline. `onBackdrop` overrides what a backdrop click does (default
+// onClose); pass a no-op to keep a dirty form open.
+export default function Modal({ open, title, onClose, children, maxWidth = 520, sheet = false, tall = false, height = null, footer = null, onBackdrop }) {
   // Focus trap + Esc + focus restore (a11y); the hook owns Esc now.
   const dialogRef = useFocusTrap(open, onClose)
 
@@ -29,6 +35,10 @@ export default function Modal({ open, title, onClose, children, maxWidth = 520, 
   const presence = usePresence(open && sheet)
 
   if (!open && !(sheet && presence.shown)) return null
+  const backdrop = onBackdrop || onClose
+  const foot = footer && (
+    <div className="modal-footer">{footer}</div>
+  )
   const header = (
     <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, padding: '16px 20px', borderBottom: '1px solid var(--color-border)' }}>
       <h3 style={{ margin: 0, fontSize: 'var(--text-subhead)' }}>{title}</h3>
@@ -37,18 +47,19 @@ export default function Modal({ open, title, onClose, children, maxWidth = 520, 
   )
   if (sheet) {
     return createPortal(
-      <div className={`sheet-backdrop${presence.closing ? ' sheet-closing' : ''}`} role="presentation" onClick={presence.closing ? undefined : onClose}>
+      <div className={`sheet-backdrop${presence.closing ? ' sheet-closing' : ''}`} role="presentation" onClick={presence.closing ? undefined : backdrop}>
         <div
           ref={dialogRef}
           role="dialog"
           aria-modal="true"
           aria-label={title}
           onClick={(e) => e.stopPropagation()}
-          className={`sheet-panel modal-sheet${tall ? ' is-tall' : ''}`}
-          style={{ '--sheet-max': `${maxWidth}px` }}
+          className={`sheet-panel modal-sheet${tall || height ? ' is-tall' : ''}${height ? ' has-height' : ''}${footer ? ' has-footer' : ''}`}
+          style={{ '--sheet-max': `${maxWidth}px`, ...(height ? { '--sheet-height': height } : null) }}
         >
           {header}
           <div className="modal-sheet-body">{children}</div>
+          {foot}
         </div>
       </div>,
       document.body,
@@ -56,7 +67,7 @@ export default function Modal({ open, title, onClose, children, maxWidth = 520, 
   }
   return createPortal(
     <div
-      onClick={onClose}
+      onClick={backdrop}
       style={{
         position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.55)',
         backdropFilter: 'blur(3px)', WebkitBackdropFilter: 'blur(3px)',
@@ -70,10 +81,11 @@ export default function Modal({ open, title, onClose, children, maxWidth = 520, 
         aria-modal="true"
         aria-label={title}
         onClick={(e) => e.stopPropagation()}
-        style={{ ...cardStyle, maxWidth, width: '100%', maxHeight: '85vh', display: 'flex', flexDirection: 'column', padding: 0, boxShadow: '0 16px 48px rgba(0, 0, 0, 0.5)' }}
+        style={{ ...cardStyle, maxWidth, width: '100%', ...(height ? { height } : { maxHeight: '85vh' }), display: 'flex', flexDirection: 'column', padding: 0, boxShadow: '0 16px 48px rgba(0, 0, 0, 0.5)' }}
       >
         {header}
-        <div style={{ padding: '16px 20px', overflowY: 'auto' }}>{children}</div>
+        <div style={{ padding: '16px 20px', overflowY: 'auto', ...(height ? { flex: 1, minHeight: 0 } : null) }}>{children}</div>
+        {foot}
       </div>
     </div>,
     document.body,

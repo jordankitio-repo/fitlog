@@ -372,6 +372,7 @@ function Profile({ session, profile, subscription, soloSubscription, onProfileUp
       deviceConnections, deviceMetricSources, healthConsents,
       emailPreferences, progressPhotos, photoShares, coachNotes, historyImports,
       referral,
+      suggestedMeals,
     ] = await Promise.all([
       supabase.from('profiles').select('*').eq('id', userId).maybeSingle(),
       supabase.from('targets').select('*').eq('user_id', userId),
@@ -399,6 +400,10 @@ function Profile({ session, profile, subscription, soloSubscription, onProfileUp
       supabase.from('history_imports').select('*').eq('user_id', userId).order('created_at', { ascending: true }),
       // Own record only, through the RPC: the tables are closed to the API.
       supabase.rpc('my_referral'),
+      // Suggested meals: a client gets every suggestion they hold, from any
+      // coach; a coach gets what they wrote for clients they still coach (RLS
+      // hides a former client's rows, which are that client's record now).
+      supabase.from('suggested_meals').select('*').or(`user_id.eq.${userId},coach_id.eq.${userId}`).order('created_at', { ascending: true }),
     ])
     // Photos are files, not rows: each record carries a download link good
     // for seven days, which is how the JSON can hand over the images.
@@ -444,6 +449,7 @@ function Profile({ session, profile, subscription, soloSubscription, onProfileUp
       referral: referral.data
         ? { code: referral.data.code, referred: referral.data.referred, referred_at: referral.data.referred_at }
         : null,
+      suggested_meals: suggestedMeals.data || [],
     }
 
     const filename = `gardnr-export-${todayStr()}.json`
