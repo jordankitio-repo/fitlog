@@ -8,27 +8,30 @@ Source: CalCoach review (2026-12-03). Gardnr already wins on free/no card/no cli
 
 | # | Feature | Status | Spec |
 |---|---------|--------|------|
-| 1 | First-run guidance | awaiting go-live | [spec](first-run-guidance/spec.md) · [sign-off](first-run-guidance/signoff.md) |
-| 2 | Referral tracking | in build | [spec](referral-tracking/spec.md) |
-| 3 | Meal plans | queued (gated: validate in DMs first) | not yet written |
+| 1 | First-run guidance | live (2026-12-04) | [spec](first-run-guidance/spec.md) · [sign-off](first-run-guidance/signoff.md) |
+| 2 | Referral tracking | live (2026-12-04) | [spec](referral-tracking/spec.md) · [sign-off](referral-tracking/signoff.md) |
+| 3 | Suggested meals (light meal plans) | in build | research: `feat/meal-plans` worktree, `research/verdict.md` |
 | 4 | Help pages | queued | not yet written |
 | 5 | Ready-made branded posts | queued | not yet written |
+| 6 | First-week states | queued (next after #3) | research: `research/guided-tours` worktree, `research/verdict.md` |
 
-## 1. First-run guidance — awaiting go-live
+## 1. First-run guidance — live
 
 Distribution is the constraint, and every coach we pull in from outreach or the landing page is wasted if they sign up, look at an empty roster and leave. Today a coach who signs up alone lands on a dashboard whose empty state says "Invite by email below" and nothing else: no sense of what happens after the invite, no way to see what the client sees, no progress toward the moment the product proves itself (a client's first logged day showing up graded on the roster). The client side is better (one-question onboarding that names the coach) but ends on a diary whose empty state points at a toolbar instead of offering the action. Activation is the cheapest lever we have on the ~10 weekly-active coaches that gate billing, and it compounds with every DM we send. Smallest version: a setup checklist on the empty dashboard, a direct path to the first invite, and a one-tap first meal on the client side. No video, no product tour.
 
-Signed off 2026-12-03, 18/18 criteria PASS. Reopened for D15 (a "Show setup steps" way back from Hide on the empty Clients page) and signed off again 2026-12-04, 22/22 PASS ([sign-off](first-run-guidance/signoff.md)). Waiting on the founder to merge and push.
+Signed off 2026-12-03, 18/18 criteria PASS. Reopened for D15 (a "Show setup steps" way back from Hide on the empty Clients page) and signed off again 2026-12-04, 22/22 PASS ([sign-off](first-run-guidance/signoff.md)). Live 2026-12-04 (6db81a7).
 
-## 2. Referral tracking — in build
+## 2. Referral tracking — live
 
-Coaches know other coaches; a referral link turns each activated coach into a distribution channel, which is the one thing we are short of. Billing is off, so there is no reward to pay and no "first month free" to promise. What we can do now is record who invited whom (a per-coach link, attribution stored on signup, a count the referrer can see), so that when billing turns on the rewards can be granted retroactively and we already know which coaches bring others. Kept at #2 because it only pays off once first-run guidance makes referred coaches stick; a referred coach who churns at the empty roster is worth nothing.
+Coaches know other coaches; a referral link turns each activated coach into a distribution channel, which is the one thing we are short of. Billing is off, so there is no reward to pay and no "first month free" to promise. What we can do now is record who invited whom (a per-coach link, attribution stored on signup), so that when billing turns on the rewards can be granted retroactively and we already know which coaches bring others. Kept at #2 because it only pays off once first-run guidance makes referred coaches stick; a referred coach who churns at the empty roster is worth nothing.
 
-In build on `feat/referral-tracking` (separate worktree), started while #1 awaits go-live.
+Live 2026-12-04 (1e4f8ef). Founder decisions: no reward promised, coaches see only their link (no count, no names), 30 days, most recent link wins.
 
-## 3. Meal plans — queued, gated on validation
+## 3. Suggested meals (light meal plans) — in build
 
 The most visible feature gap against CalCoach (week grid, day editor, meal slots, draft to publish, assign by week). It is also the biggest build on this list by a wide margin, and it splits the market: macro coaches will not miss it, meal-plan coaches treat its absence as a dealbreaker. It stays at #3 in the founder's order, but it does not enter build until the outreach DMs tell us what share of target coaches hand out meal plans. If that answer is not in when #2 ships, #4 goes next and this waits. Building it on a guess is the most expensive mistake available to us right now.
+
+Update 2026-12-04: the founder chose to build now. Team research (`research/verdict.md` on `feat/meal-plans`) recommended a light "Suggested meals" version instead of a CalCoach-style planner: coach-authored, no AI, no week grid, never called a "meal plan", client logs a suggestion in one tap, coach sees "Logged N of last 14 days". No DM question added.
 
 ## 4. Help pages — queued
 
@@ -37,3 +40,7 @@ CalCoach has 68 articles; we need about ten, written against the questions coach
 ## 5. Ready-made branded posts — queued
 
 A coach adds their name and logo to a ready post telling their clients they are moving apps. It eases the client side of a switch (which our migration tools already handle on the data side), and every post puts Gardnr in front of the coach's followers, which is distribution we do not pay for. Last because it only helps coaches who are already switching, and the content (and its anti-AI copy pass) is a marketing job that can be done by hand for the first ten coaches before it is a feature.
+
+## 6. First-week states — queued, next after #3
+
+From the guided-tours research (2026-12-04, founder approved): no overlay tour and no welcome video; the evidence does not show tours lift activation. The real first-session problem is that a client who joined minutes ago shows red "Never logged", counts as At risk and gets a "gone quiet" Nudge, while "No targets set ›" is hidden behind that red. Scope: a 48-hour grace state ("Joined {day}", grey, not At risk, no log Nudge); show a grade's fix even when a fix-less red outranks it; the client's "targets set" sentence only when targets exist; no check-in grade before the first period closes, plus a "check-in due" row on Today; one line telling clients their coach sees "Mark day complete". Size about one cycle.

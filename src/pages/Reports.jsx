@@ -115,7 +115,7 @@ export function ReportArchive({ profile, activeId = null, onOpen }) {
       ) : reports.length === 0 ? (
         <EmptyState
           title="No reports yet"
-          message={profile?.role === 'client'
+          description={profile?.role === 'client'
             ? 'When your coach sends a weekly report, it will appear here.'
             : 'Reports from a coach appear here.'}
         />
@@ -220,7 +220,7 @@ export default function ReportReader({ inPane = false, inModal = false, pushed =
   if (missing) {
     return (
       <div className="page-fade-in">
-        <EmptyState title="Report not found" message="It may have been removed." />
+        <EmptyState title="Report not found" description="It may have been removed." />
       </div>
     )
   }

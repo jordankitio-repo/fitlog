@@ -323,7 +323,7 @@ export default function Coach({ profile, archiveOpen = false }) {
         <h1>Coach</h1>
         <EmptyState
           title="No coach connected"
-          message="Messages and reports from your coach will appear here."
+          description="Messages and reports from your coach will appear here."
         />
       </div>
     )
