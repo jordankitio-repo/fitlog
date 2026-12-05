@@ -708,9 +708,10 @@ html.lp-scroll-lock { overflow: hidden; }
 
 /* ============================================================
    FLOW DEMOS  ·  ux.md §2
-   Steps beside a drawn phone; on >= 1024 a line draws across to a result
-   card. Fixed stage sizes from first paint (no layout shift). Only opacity
-   and transform move.
+   Steps beside the coach's drawn phone; in the result beat thin lines light
+   from the phone to two small destination cards (.lp-dest*, data-flow).
+   Fixed stage sizes from first paint (no layout shift). Only opacity and
+   transform move.
    ============================================================ */
 .lp-flow { display: grid; grid-template-columns: 320px minmax(0, 1fr); column-gap: 40px; align-items: center; }
 .lp-flow-stage {
@@ -749,6 +750,9 @@ html.lp-scroll-lock { overflow: hidden; }
 }
 .lp-flow-step.is-active .lp-flow-step-detail { color: var(--lp-body); }
 .lp-flow-step.is-result { display: none; }
+/* The landing keeps the result row for the engine but never shows it: the
+   destination cards' labels and cues carry the result (data-flow R3). */
+.lp-flow .lp-flow-step.is-result { display: none; }
 
 /* The phone is the play/pause control (founder, 2026-12-04): no visible
    label, a focus ring, a pointer where there is hover, and a small press. */
@@ -762,37 +766,35 @@ html.lp-scroll-lock { overflow: hidden; }
 .lp-fr { position: absolute; inset: 0; opacity: 0; transition: opacity 250ms var(--lp-ease); }
 .lp-fr.is-cur { opacity: 1; }
 
-/* Connector and the result phone (>= 1024 only). */
-.lp-flow-link { position: relative; height: 2px; background: var(--lp-line-strong); }
-.lp-flow-link span {
-  position: absolute; inset: 0; background: var(--lp-accent);
-  transform: scaleX(0); transform-origin: left center; transition: transform 600ms var(--lp-ease);
-}
-.lp-flow-stage.is-at-result .lp-flow-link span { transform: scaleX(1); }
+/* The coach's phone holds its last frame through the result beat, at every
+   width: it never becomes the client's phone (data-flow R2). */
+.lp-fr.is-hold { opacity: 1; }
 
-@media (min-width: 1024px) {
-  .lp-fr.is-hold { opacity: 1; }
-  .lp-fr.is-result { display: none; }
-}
 @media (max-width: 1023px) {
-  .lp-flow { grid-template-columns: 240px 300px; column-gap: 32px; justify-content: center; }
-  .lp-flow-stage { grid-template-columns: 300px; }
-  .lp-flow-link { display: none; }
   .lp-flow-step.is-result { display: block; }
   .lp-flow-step.is-result .lp-flow-step-btn { height: 56px; }
-  .lp-flow-spot .lp-flow-step.is-result .lp-flow-step-btn { height: 76px; }
+}
+/* Below 1200 the destination stacks under the phone (data-flow ux §1.1).
+   The step list keeps main's 320 where it fits, so the descriptions are not
+   cut (1024-1199); it narrows toward 240 only below that. */
+@media (max-width: 1199px) {
+  .lp-flow { grid-template-columns: minmax(240px, 320px) 300px; column-gap: 32px; justify-content: center; align-items: start; }
+  /* Centred on the phone (632), not on the taller stage: 3 x 76 + 2 x 4. */
+  .lp-flow-side { margin-top: 198px; }
+  .lp-flow-stage { grid-template-columns: 300px; grid-template-rows: 632px auto; align-items: start; height: calc(632px + 40px + var(--dest-h)); }
+  .lp-flow-stage > .lp-dev { align-self: center; }
 }
 @media (max-width: 768px) {
   .lp-flow { display: flex; flex-direction: column; align-items: stretch; gap: 24px; }
-  .lp-flow-stage { order: -1; height: 570px; grid-template-columns: 272px; justify-content: center; }
+  .lp-flow-side { margin-top: 0; }
+  .lp-flow-stage { order: -1; height: calc(570px + 32px + var(--dest-h)); grid-template-columns: minmax(0, 300px); grid-template-rows: 570px auto; justify-content: center; }
   /* 272 wide: the screen is 393 x 0.64631 = 254. */
   .lp-dev.lp-iphone { --ps: 0.64631; }
+  /* 272 wide as on main (the column is 300 for the cards). */
+  .lp-flow-stage > .lp-dev { justify-self: center; width: 272px; }
   .lp-flow-step-btn, .lp-flow-step.is-result .lp-flow-step-btn { height: 48px; padding: 0 12px; align-items: center; }
   .lp-flow-step-text { padding-top: 0; }
   .lp-flow-step-detail { display: none; }
-  /* Flow A's result row keeps its line: it is where the email's "if" is said. */
-  .lp-flow-spot .lp-flow-step.is-result .lp-flow-step-btn { height: 76px; padding: 12px; align-items: start; }
-  .lp-flow-spot .lp-flow-step.is-result .lp-flow-step-detail { display: -webkit-box; }
   .lp-feature[id], .lp-more-row[id] { scroll-margin-top: 123px; }
   .lp-more-h3 { margin-top: 56px; }
   .lp-more-row { grid-template-columns: 20px minmax(0, 1fr); column-gap: 12px; }
@@ -813,33 +815,6 @@ html.lp-scroll-lock { overflow: hidden; }
 .lp-k-recscroll { --sy: -1900px; }
 .lp-fr.is-live .lp-k-recscroll { transform: translateY(var(--sy)); transition: transform 1200ms var(--lp-ease) 900ms; }
 
-/* Flow A, the result: Hugo's phone (founder, 2026-12-04). His Today, the
-   notifications sheet open on the coach's reminder, the email arriving as a
-   Mail banner. --d delays the beats on the second phone until the connector
-   has drawn; inside the one phone (< 1024) there is none. */
-.lp-m-hugo { position: absolute; inset: 0; --d: 0ms; }
-.lp-flow-peer .lp-m-hugo { --d: 500ms; }
-.lp-m-hugo .lp-k-nsheet { opacity: 0; transform: translateY(24px); }
-.lp-m-hugo .lp-m-banner { opacity: 0; transform: translateY(-16px); }
-.lp-fr.is-live .lp-m-hugo .lp-k-nsheet { opacity: 1; transform: none; transition: opacity 250ms var(--lp-ease) calc(var(--d) + 150ms), transform 250ms var(--lp-ease) calc(var(--d) + 150ms); }
-.lp-fr.is-live .lp-m-hugo .lp-m-banner { opacity: 1; transform: none; transition: opacity 300ms var(--lp-ease) calc(var(--d) + 900ms), transform 300ms var(--lp-ease) calc(var(--d) + 900ms); }
-
-/* The second phone (>= 1024): smaller than the coach's, dimmed until the
-   result, its caption under it. 248 wide: 393 x 0.59033 = 232 (+ 2 x 8). */
-.lp-flow-peer { display: none; }
-@media (min-width: 1024px) {
-  .lp-flow-stage { grid-template-columns: 300px minmax(48px, 1fr) 248px; }
-  .lp-flow-peer { align-self: start; margin-top: 14px; display: grid; gap: 14px; }
-  /* The connector leaves the coach's phone at Hugo's row, where Nudge is. */
-  .lp-flow-spot .lp-flow-link { align-self: start; margin-top: 361px; }
-}
-.lp-peer.lp-iphone { --ps: 0.59033; --pb: 8px; opacity: 0.35; transition: opacity 250ms var(--lp-ease); }
-.lp-flow-peer.is-live .lp-peer.lp-iphone { opacity: 1; }
-.lp-flow-peer-cap { display: grid; gap: 4px; height: 72px; margin: 0; padding: 0 4px; }
-.lp-flow-peer-label { font-size: 0.875rem; font-weight: 500; color: var(--lp-text); }
-.lp-flow-peer-detail { font-size: 0.8125rem; line-height: 1.45; color: var(--lp-muted); opacity: 0; transition: opacity 250ms var(--lp-ease) 600ms; }
-.lp-flow-peer.is-live .lp-flow-peer-detail { opacity: 1; }
-
 /* Flow B: the list is pasted line by line, then checked, then sent. */
 .lp-m-tline { opacity: 0; transition: opacity 200ms var(--lp-ease); transition-delay: calc(300ms + var(--i) * 450ms); }
 .lp-fr.is-live .lp-m-tline { opacity: 1; }
@@ -858,6 +833,128 @@ html.lp-scroll-lock { overflow: hidden; }
 .lp-m-sending span { opacity: 0; }
 .lp-fr.is-live .lp-m-sending span { animation: lpBlip 500ms linear both; animation-delay: calc(var(--i) * 500ms); }
 .lp-m-done { display: grid; gap: 12px; font-size: 15px; }
+
+/* ---------- The destination (data-flow, founder 2026-12-05) ----------
+   Two small bare cards beside (>= 1200) or under (< 1200) the coach's phone,
+   each an excerpt of one real screen, with a label above and a cue under.
+   Fixed heights everywhere, so the line ends are constants (flowDest.jsx
+   DEST / FLOW_DEST mirror these numbers). The app's dark values are restated
+   as --k-*, as mockKit.css does for the phone (mockKit.css is not touched:
+   the feature pages share it). The beats wait for .is-at-result and use
+   opacity and transform only. */
+.lp-dest {
+  --k-surface: #141414; --k-border: #242424; --k-text: #f0f0f0; --k-dim: #cfcfcf; --k-muted: #888;
+  --k-green: #22c55e; --k-gdim: rgba(34, 197, 94, 0.12); --k-amber: #fbbf24;
+  --k-sys: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Helvetica Neue', sans-serif;
+  grid-row: 2; justify-self: center; width: 300px; max-width: 100%;
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; line-height: 1.3;
+}
+.lp-dest p { color: inherit; }
+.lp-dest b { font-weight: 600; }
+.lp-dest .lp-dest-label { height: 20px; margin-bottom: 8px; font-size: 0.875rem; line-height: 20px; font-weight: 500; color: var(--lp-text); white-space: nowrap; }
+.lp-dest .lp-dest-cue { height: 18px; margin-top: 6px; font-size: 0.8125rem; line-height: 18px; color: var(--lp-muted); white-space: nowrap; }
+.lp-dest-card {
+  position: relative; overflow: hidden;
+  background: var(--k-surface); border: 1px solid var(--k-border); border-radius: 14px; color: var(--k-text);
+}
+.lp-dest-card.is-bell { height: 92px; }
+.lp-dest-card.is-mail { height: 60px; background: none; border: 0; }
+.lp-dest-card.is-targets { height: 96px; padding: 6px; }
+.lp-dest-card.is-roster { height: 76px; }
+.lp-dest-nrow .lp-k-av { width: 26px; height: 26px; font-size: 11px; }
+
+/* The lines. Segments on the centre line below 1200; the SVG over the gutter
+   at >= 1200. Each is a rest stroke with a lit stroke on top. */
+.lp-dest-seg { position: relative; display: block; height: 24px; }
+.lp-dest-seg.is-s1 { height: 40px; }
+.lp-dest-seg::before, .lp-dest-seg::after { content: ''; position: absolute; top: 0; bottom: 0; left: calc(50% - 0.75px); width: 1.5px; }
+.lp-dest-seg::before { background: var(--lp-line-strong); }
+.lp-dest-seg::after { background: var(--lp-accent); opacity: 0; }
+.lp-dest-wires { grid-column: 2; grid-row: 1; align-self: start; display: none; }
+.lp-dest-wire path { fill: none; stroke-linecap: round; }
+.lp-dest-wire .is-rest { stroke: var(--lp-line-strong); stroke-width: 1.25; }
+.lp-dest-wire .is-lit { stroke: var(--lp-accent); stroke-width: 1.5; opacity: 0; }
+@media (min-width: 1200px) {
+  .lp-flow-stage { grid-template-columns: 300px 80px 300px; }
+  .lp-flow-stage > .lp-dev { grid-column: 1; grid-row: 1; }
+  .lp-dest { grid-column: 3; grid-row: 1; align-self: start; margin-top: var(--dest-top); }
+  .lp-dest-wires { display: block; }
+  .lp-dest-seg.is-s1 { display: none; }
+  .lp-dest-seg.is-s2::before, .lp-dest-seg.is-s2::after { display: none; }
+}
+@media (max-width: 768px) {
+  .lp-dest-seg.is-s1 { height: 32px; }
+}
+
+/* Flow A, Hugo's notices (NotificationCenter.jsx phone sheet). */
+.lp-dest-nhead {
+  display: flex; align-items: center; justify-content: space-between; height: 36px; padding: 0 14px;
+  border-bottom: 1px solid var(--k-border); font-size: 13px; font-weight: 500;
+}
+.lp-dest-nhead b { font-size: 14px; font-weight: 500; }
+.lp-dest-nbody { position: relative; height: 54px; }
+.lp-dest .lp-dest-caught { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: 13px; color: var(--k-muted); }
+.lp-dest-nrow {
+  position: absolute; inset: 0; display: grid; grid-template-columns: 26px minmax(0, 1fr); column-gap: 10px; align-items: center;
+  padding: 0 14px; background: var(--k-gdim);
+}
+.lp-dest-ntext { display: grid; gap: 1px; min-width: 0; }
+.lp-dest-ntitle { font-size: 13px; font-weight: 500; }
+.lp-dest-nsub { font-size: 12px; font-weight: 600; color: var(--k-amber); }
+
+/* Flow A, Hugo's email: mockKit's Mail banner, flat, at real size. */
+.lp-dest .lp-ios-banner {
+  position: static; height: 60px; padding: 0 12px; border-radius: 14px;
+  grid-template-columns: 30px minmax(0, 1fr); column-gap: 10px; align-items: center; box-shadow: none; font-size: 13px;
+}
+.lp-dest .lp-ios-mailicon { width: 30px; height: 30px; margin: 0; border-radius: 7px; }
+.lp-dest .lp-ios-mailicon svg { width: 20px; height: 20px; }
+.lp-dest .lp-ios-btop span { display: none; }
+.lp-dest .lp-ios-bsub { color: rgba(255, 255, 255, 0.85); }
+
+/* Flow B, Maya's targets (TodayPanel.jsx cells, TargetBar.jsx notch at 80%). */
+.lp-dest-macin {
+  display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; height: 100%;
+  padding: 10px 8px; border-radius: 8px; background: #1c1c1c;
+}
+.lp-dest-mac { display: grid; align-content: start; min-width: 0; }
+.lp-dest-mcap { font-size: 11px; line-height: 14px; font-weight: 500; letter-spacing: 0.04em; text-transform: uppercase; color: var(--k-muted); white-space: nowrap; }
+.lp-dest-mval { font-size: 18px; line-height: 22px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.lp-dest-mof { position: relative; display: block; padding-bottom: 10px; font-size: 11px; line-height: 14px; color: var(--k-muted); white-space: nowrap; }
+.lp-dest-mof::after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 4px; border-radius: 999px; background: var(--k-border); }
+.lp-dest-mof::before { content: ''; position: absolute; z-index: 1; bottom: -1px; left: 80%; width: 2px; height: 6px; background: #1c1c1c; }
+
+/* Flow B, Alex's Clients: Maya's compact row (CoachDashboard.jsx phone). */
+.lp-dest-rrow { display: grid; grid-template-columns: 32px minmax(0, 1fr) 18px; column-gap: 10px; align-items: center; height: 100%; padding: 0 14px; }
+.lp-dest-rwho { display: grid; gap: 1px; min-width: 0; }
+.lp-dest-rwho > b { font-size: 14px; font-weight: 500; }
+.lp-dest .lp-m-status { font-size: 13px; }
+.lp-dest-rmore { color: var(--k-dim); }
+
+/* Rest: both cards are dim, empty shells; their contents arrive in the
+   result beat (Maya's row too: showing it earlier would say she had joined).
+   Labels, cues and rest lines show from the first frame.
+   --d is each piece's delay into the result beat (ux.md §2.3, §3.3); the
+   transition exists only inside .is-at-result, so the loop resets at once. */
+.lp-dest-card.is-bell, .lp-dest-card.is-targets { opacity: 0.35; --d: 250ms; }
+.lp-dest-card.is-mail { opacity: 0.35; --d: 1000ms; }
+.lp-dest-card.is-roster { opacity: 0.35; --d: 1400ms; }
+.lp-dest-nrow, .lp-dest-rrow { opacity: 0; transform: translateY(6px); --d: 450ms; }
+.lp-dest-rrow { --d: 1650ms; }
+.lp-dest-card .lp-ios-mailicon, .lp-dest-card .lp-ios-btext { opacity: 0; transform: translateY(-8px); --d: 1250ms; }
+.lp-dest-mof { opacity: 0; --d: calc(450ms + var(--i) * 100ms); }
+.lp-dest .lp-dest-caught { --d: 300ms; }
+.lp-dest-wire.is-w2, .lp-dest-seg.is-s2 { --d: 1000ms; }
+.lp-flow-switch .lp-dest-wire.is-w2, .lp-flow-switch .lp-dest-seg.is-s2 { --d: 1400ms; }
+/* (A pseudo-element cannot sit inside :is(), so the segments get their own
+   selector in the same rule.) */
+.is-at-result :is(.lp-dest-card, .lp-dest-nrow, .lp-dest-rrow, .lp-ios-mailicon, .lp-ios-btext, .lp-dest-mof, .lp-dest-caught, .lp-dest-wire .is-lit), .is-at-result .lp-dest-seg::after {
+  opacity: 1; transform: none; transition: opacity 250ms var(--lp-ease) var(--d, 0ms), transform 250ms var(--lp-ease) var(--d, 0ms);
+}
+/* The notices card's rest line goes as the reminder lands; Flow A's second
+   line lights only halfway (the email is conditional). */
+.is-at-result .lp-dest .lp-dest-caught { opacity: 0; }
+.lp-flow-spot .is-at-result .is-w2 .is-lit, .lp-flow-spot .is-at-result .lp-dest-seg.is-s2::after { opacity: 0.5; }
 
 /* Reduced motion: nothing moves, every state is the final one. */
 .lp-flow.is-static *, .lp-flow.is-static *::before, .lp-flow.is-static *::after { transition: none !important; animation: none !important; }

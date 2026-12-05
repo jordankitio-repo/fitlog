@@ -289,7 +289,7 @@ function Join() {
       </h1>
       <p style={{ color: 'var(--color-muted)', fontSize: 'var(--text-base)', lineHeight: 1.6, margin: 0 }}>
         Log your meals and progress here, and {coachName || 'your coach'} sees it and guides you week to week.
-        It's free for you — your coach covers it.
+        It's free for you. Your coach covers it.
       </p>
       <p style={{ color: 'var(--color-muted)', fontSize: 'var(--text-base)', margin: 0 }}>
         Your email: <strong style={{ color: 'var(--color-text)' }}>{invitation?.client_email}</strong>

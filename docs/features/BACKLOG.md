@@ -17,6 +17,7 @@ Source: CalCoach review (2026-12-03). Gardnr already wins on free/no card/no cli
 | 7 | Client setup guide | live (2026-12-04) | [spec](client-setup-guide/spec.md) · [sign-off](client-setup-guide/signoff.md) · [brief](../strategy/kahunas-review.md) |
 | 8 | Landing features menu + flow graphics | live (2026-12-04) | [spec](landing-features-menu/spec.md) · [sign-off](landing-features-menu/signoff.md) |
 | 9 | Feature pages (4 pages, two-sided animations) | live (2026-12-04) | [spec](feature-pages/spec.md) · [sign-off](feature-pages/signoff.md) |
+| 10 | Data-flow: light destinations for the two landing flows | awaiting go-live | [spec](data-flow/spec.md) · [signoff](data-flow/signoff.md) |
 
 Order of work: #7 and #8 rank ahead of #4 and #5 (founder, 2026-12-04, kahunas-review Q1).
 

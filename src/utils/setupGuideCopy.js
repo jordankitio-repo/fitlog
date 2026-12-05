@@ -114,14 +114,13 @@ export const TODAY_SETUP = {
   dismissedSr: 'Hidden. The steps stay in Profile › Data.',
 }
 
+// Founder rule 2026-12-05: nothing when no history was imported; no label.
+// The record header carries the figures, the roster one muted word.
 export const COACH_HISTORY = {
-  none: 'History: none',
-  full: (n, m) => `History: ${n} · ${m} imported`,
-  days: (n) => `History: ${n} imported`,
-  weighIns: (m) => `History: ${m} imported`,
-  short: (n, m) => `History: ${n} · ${m}`,
-  shortDays: (n) => `History: ${n}`,
-  shortWeighIns: (m) => `History: ${m}`,
+  full: (n, m) => `${n} · ${m} imported`,
+  days: (n) => `${n} imported`,
+  weighIns: (m) => `${m} imported`,
+  short: 'Imported',
 }
 
 // ── Rules ────────────────────────────────────────────────────────────────────

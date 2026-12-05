@@ -2971,7 +2971,8 @@ async function sendMessage(text) {
   ].filter(Boolean)
   const factsText = facts.length > 0 && <span className="cv-head-facts">{facts.join(' \u00b7 ')}</span>
   // Figures only, grey, its own line: a fact about the client's past, not a
-  // status (client-setup-guide ux §6a). Never in the fixed side panel.
+  // status (client-setup-guide ux §6a). Nothing when none was imported.
+  // Never in the fixed side panel.
   const history = historyLine(importSum)
   const historyText = history && <span className="cv-head-facts tnum">{history}</span>
   // A flagged note's first line, in the header, so an injury or an

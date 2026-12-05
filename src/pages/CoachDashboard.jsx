@@ -802,8 +802,8 @@ CHECK-IN is their latest adherence and energy, out of 10.`}>Clients</InfoTip></h
               {sortedClients.map((c) => {
                 const s = clientStats[c.client_id]
                 const status = rosterStatus(sortBy, s)
-                // Imported history, figures only, in a client's first 14 days
-                // (client-setup-guide Q2). null when unreadable: no line.
+                // "Imported", one muted word, in a client's first 14 days
+                // (client-setup-guide Q2). Nothing when none or unreadable.
                 const history = inFirstDays(c.created_at, 14) ? historyLine(s?.history, { short: true }) : null
                 const nudge = s?.pausedUntil ? null : nudgeReason({ daysSinceLog: s?.daysSinceLog, hasCheckIn: !!s?.checkInCurrent, checkinDue: s?.checkinDue, inGrace: s?.inGrace, preFirstCheckin: s?.preFirstCheckin })
                 return (

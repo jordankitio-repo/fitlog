@@ -22,9 +22,15 @@ describe('flow step sequencing', () => {
     expect(delays).toEqual([...HOLDS.spot, FADE_MS])
   })
 
-  it('loops in about 11.4s (Flow A) and 11.6s (Flow B), within a second', () => {
-    expect(Math.abs(loopLength(HOLDS.spot) - 11400)).toBeLessThanOrEqual(1000)
-    expect(Math.abs(loopLength(HOLDS.switch) - 11600)).toBeLessThanOrEqual(1000)
+  it('loops in 12.95s for both landing flows: only the result hold grew (data-flow)', () => {
+    expect(HOLDS.spot).toEqual([2600, 3400, 2600, 4000])
+    expect(HOLDS.switch).toEqual([3000, 3000, 2600, 4000])
+    expect(loopLength(HOLDS.spot)).toBe(12950)
+    expect(loopLength(HOLDS.switch)).toBe(12950)
+    // The destination's last beat (Flow B's row, 1650 + 300) ends well inside
+    // the hold, leaving the final state on screen for 2s or more.
+    expect(HOLDS.spot[3] - (1250 + 300)).toBeGreaterThanOrEqual(2000)
+    expect(HOLDS.switch[3] - (1650 + 300)).toBeGreaterThanOrEqual(2000)
   })
 
   it('does not run before it is in view, off screen, or with the tab hidden', () => {

@@ -468,7 +468,7 @@ export const featureMocks = {
     emailWhen: 'now',
     emailPreview: 'Hi Sam, Alex Rivera has invited you to train with them on Gardnr, where you log your nutrition and they coach your progress.', // notify-invite/index.ts:128-129 (its em dash as a comma)
     invited: 'Alex Rivera invited you to Gardnr', // source: Join.jsx:288; notify-invite/index.ts:123 (subject)
-    joinBlurb: 'Log your meals and progress here, and Alex Rivera sees it and guides you week to week. It’s free for you. Your coach covers it.', // source: Join.jsx:290-291 (app has an em dash)
+    joinBlurb: 'Log your meals and progress here, and Alex Rivera sees it and guides you week to week. It’s free for you. Your coach covers it.', // source: Join.jsx:291-292
     yourEmail: 'Your email:',                     // source: Join.jsx:293
     safariLine: '1. Open this page in Safari. Gmail and Instagram can’t add Gardnr to your Home Screen.', // source: setupGuideCopy.js:17
     namePlaceholder: 'Your full name',            // source: Join.jsx:311

@@ -15,10 +15,12 @@
 export const FADE_MS = 350
 
 export const HOLDS = {
-  // Flow A: list, record, nudge, result = 11.4s (+ fade)
-  spot: [2600, 3400, 2600, 2800],
-  // Flow B: paste, check, send, result = 11.6s (+ fade)
-  switch: [3000, 3000, 2600, 3000],
+  // Flow A: list, record, nudge, destination = 12.6s (+ fade). The result
+  // hold grew 2800 -> 4000 so the destination cards can play (data-flow ux §1.4).
+  spot: [2600, 3400, 2600, 4000],
+  // Flow B: paste, check, send, destination = 12.6s (+ fade). 3000 -> 4000,
+  // not ux.md's 4200: that loop (13.15s) breaks the 10-13s motion guard.
+  switch: [3000, 3000, 2600, 4000],
   // Feature pages (job #9, ux.md §2.6), phone + desktop. Each loop 10-13s.
   // who-needs-you-today: logs, 2 days, 4 days, result = 11.4s
   attention: [2600, 2800, 3000, 3000],

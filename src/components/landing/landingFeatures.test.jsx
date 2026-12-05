@@ -85,10 +85,11 @@ describe('copy limits', () => {
   it('flows', () => {
     for (const f of [flows.spot, flows.switch]) {
       within(f.eyebrow, 24); within(f.h2, 60); within(f.lede || '', 160); within(f.srSummary, 300)
-      within(f.result.label, 28)
+      expect(f.result).toBeUndefined()
       for (const st of f.steps) { within(st.name, 24); within(st.detail, 72) }
+      for (const slot of Object.values(f.dest)) { within(slot.label, 28); within(slot.cue, 36) }
+      expect(f.srSummary.endsWith('Sample data.')).toBe(true)
     }
-    within(flows.spot.result.detail, 72)
     // spec AC 15 names "Pause animation" (15) over ux.md's 14.
     within(flows.pause, 15); within(flows.play, 15)
   })
@@ -111,10 +112,17 @@ describe('claims', () => {
   })
 
   it('nudge copy never promises the email; history says the client imports; Flow B does not say graded', () => {
-    expect(flows.spot.result.detail).toMatch(/\bif\b|unless/i)
+    expect(flows.spot.dest.mail.cue).toMatch(/\bif\b/i)
     expect(flows.spot.srSummary).toMatch(/\bif\b/i)
+    // The notice goes when he logs OR after 48h (clientStats.js:177,226).
+    expect(flows.spot.dest.bell.cue).toMatch(/48 hours/)
     expect(history.copy).toMatch(/^Clients/)
-    expect(flows.switch.result.label).not.toMatch(/grade/i)
+    expect(JSON.stringify(flows.switch.dest)).not.toMatch(/grade/i)
+    // No realtime feed on the roster: the cue names when Alex sees the row.
+    expect(flows.switch.dest.roster.cue).toBe('When Alex opens Clients')
+    expect(flows.switch.srSummary).not.toMatch(/on her phone/i)
+    const dest = JSON.stringify({ a: flows.spot.dest, b: flows.switch.dest, s: [flows.spot.srSummary, flows.switch.srSummary], h: mock.spot.hugo, t: mock.switch.targets, j: mock.switch.joined })
+    expect(dest).not.toMatch(/\blive\b|instant|real.?time|\bnow\b|automatically|push/i)
     expect(JSON.stringify(flows.switch)).not.toMatch(/graded/i)
     expect(more.items.find((r) => r.id === 'f-trends').copy).not.toMatch(/average|moving/i)
   })
@@ -122,7 +130,7 @@ describe('claims', () => {
   it('no app colour tokens (var(--color-*)) in any landing file', () => {
     const files = [
       '../../pages/Landing.jsx', '../../pages/landing.css', '../../pages/landingContent.js',
-      'FeaturesMenu.jsx', 'FlowDemo.jsx', 'flowFrames.jsx', 'icons.jsx', 'flowEngine.js',
+      'FeaturesMenu.jsx', 'FlowDemo.jsx', 'flowFrames.jsx', 'flowDest.jsx', 'icons.jsx', 'flowEngine.js',
       // job #9
       '../../pages/FeaturePage.jsx', '../../pages/featurePage.css', '../../pages/featurePagesContent.js',
       'DuoFlow.jsx', 'featureFrames.jsx', 'LandingChrome.jsx', 'useFlowPlayer.js',
@@ -222,14 +230,15 @@ describe('mock figures agree with themselves', () => {
     expect(r.adTiles.map(([k]) => k)).toEqual(['Streak', '7 days', '30 days', 'Weekdays logged', 'Weekends logged', 'Best week'])
   })
 
-  it('Maya’s totals are the meals she has logged', () => {
-    const t = mock.switch.maya
-    const kcal = t.meals.reduce((s, g) => s + num(g.kcal), 0)
-    expect(num(t.macros[0].value)).toBe(kcal)
-    const grams = (letter) => t.meals.reduce((s, g) => s + num(g.line.match(new RegExp(`(\\d+)g ${letter}`))[1]), 0)
-    expect(num(t.macros[1].value)).toBe(grams('P'))
-    expect(num(t.macros[2].value)).toBe(grams('C'))
-    expect(num(t.macros[3].value)).toBe(grams('F'))
+  it('Maya’s targets are her pasted row, nothing logged yet', () => {
+    const row = mock.switch.pasted.find((l) => l.startsWith('Maya Ortiz')).split(',').slice(2).map(Number)
+    expect(row).toEqual([2000, 150, 200, 60])
+    const subs = mock.switch.targets.map(([, , t]) => Number(t.replace(/[^\d]/g, '')))
+    expect(subs).toEqual(row)
+    // todayCells.js format: toLocaleString and the unit (g for macros).
+    expect(mock.switch.targets.map(([, , t]) => t)).toEqual(['2,000', '150g', '200g', '60g'])
+    expect(mock.switch.targets.map(([, v]) => v)).toEqual(['0', '0g', '0g', '0g'])
+    expect(mock.switch.joined.status).toBe('Joined today')
   })
 
   it('the Clients tab keeps its view chips, search and sort', () => {

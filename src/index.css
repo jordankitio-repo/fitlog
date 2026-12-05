@@ -3886,7 +3886,7 @@ html[data-text-grown] .log-macro-line { white-space: normal; overflow: visible; 
   font-size: var(--text-sm); line-height: 1.5; color: var(--color-text-dim);
 }
 .setup-source-steps li + li { margin-top: var(--space-4); }
-/* The coach's History line: grey figures, one line, ellipsis in the roster. */
+/* The coach's imported-history line: grey, one line, ellipsis in the roster. */
 .rost-history {
   display: block; margin-top: var(--space-2);
   font-size: var(--text-xs); font-weight: var(--weight-normal); color: var(--color-muted);

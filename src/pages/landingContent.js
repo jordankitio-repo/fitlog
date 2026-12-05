@@ -499,8 +499,8 @@ export const history = {
 
 // ── Flow demos ──────────────────────────────────────────────────────────────
 // A numbered step list beside a drawn phone that acts out the current step,
-// then the result. Limits (ux.md §7): eyebrow 24, h2 60, lede 160, step name
-// 24, detail 72, result label 28, result lines 40, srSummary 300.
+// then the destination cards (data-flow ux.md §6). Limits: eyebrow 24, h2 60,
+// lede 160, step name 24, detail 72, dest label 28, dest cue 36, srSummary 300.
 export const flows = {
   pause: 'Pause animation',
   play: 'Play animation',
@@ -525,16 +525,23 @@ export const flows = {
         // fact: CoachDashboard.jsx:372,867
       },
     ],
-    // The result is HUGO'S phone, not the coach's (founder, 2026-12-04: the
-    // floating "Nudge sent" card read as part of the coach's screen). The
-    // banner is not labelled conditional; the caption carries the "if".
-    result: {
-      label: 'On Hugo’s phone',
-      // fact: nudge-client/index.ts:93-96 (the in-app reminder, last_nudged_at
-      // written either way) and :97 (the email only when wantsEmail).
-      detail: 'Hugo sees it in the app, and by email if he gets nudge emails.',
+    // The destination (data-flow, founder 2026-12-05: "the destination is too
+    // heavy"): two small cards beside the coach's phone, each an excerpt of
+    // one real screen, keyed by card. The bell card is always true; the mail
+    // card is conditional and its cue says so. Limits: label 28, cue 36.
+    dest: {
+      bell: {
+        label: 'Hugo’s notices',
+        // fact: clientStats.js:177,222-226 (nudged = nudgedRecently && !loggedToday, 48h window)
+        cue: 'Until Hugo logs, up to 48 hours',
+      },
+      mail: {
+        label: 'Hugo’s email',
+        // fact: nudge-client/index.ts:97 (email only when wantsEmail(..., 'nudge'))
+        cue: 'If Hugo gets nudge emails',
+      },
     },
-    srSummary: 'A three-step demo on sample data. The client list ranks Hugo Bennett, 6 days no log, at the top. His record shows his days graded against his target, with the last six empty. The coach taps Nudge. On Hugo’s phone: Alex sent a reminder. If he gets nudge emails, one from Gardnr arrives too.',
+    srSummary: 'Alex sees Hugo has not logged in 6 days and taps Nudge. In Hugo’s notices: Alex sent a reminder, Log your meals today. If Hugo gets nudge emails, a message from Gardnr arrives too: Time to log your day. Sample data.',
   },
   switch: {
     id: 'switch',
@@ -558,10 +565,19 @@ export const flows = {
         // fact: InviteListSheet.jsx:211,237; client_migration.sql:4-5
       },
     ],
-    result: {
-      label: 'Today shows your targets', // fact: client_migration.sql:4-5 (plan becomes targets on accept). Not "graded": 48h grace.
+    dest: {
+      targets: {
+        label: 'Maya’s targets',
+        cue: 'Set when Maya accepts', // fact: client_migration.sql:4-5 (accept_invitation writes the plan as targets)
+      },
+      roster: {
+        label: 'Alex’s Clients',
+        // fact: CoachDashboard.jsx has no .channel( (no realtime feed): the row
+        // is there the next time Alex opens Clients. Never "live".
+        cue: 'When Alex opens Clients',
+      },
     },
-    srSummary: 'A three-step demo on sample data. The coach pastes four clients with their targets. The check shows 3 ready and 1 that won’t be sent because that person is already invited. The coach sends 3 invites. Then Maya’s Today screen shows her day against the targets the coach pasted.',
+    srSummary: 'Alex pastes a list of clients with their starting targets and sends 3 invites. Maya accepts, and her targets are already set. When Alex opens Clients, Maya is on the list as Joined today, in grey. Sample data.',
   },
 }
 
@@ -569,26 +585,6 @@ export const flows = {
 // Either the app's own text (with its source line) or sample data (names,
 // numbers, dates). If an app string changes, change it here too. Every screen
 // is drawn after the real one (docs/features/true-to-ui/reference).
-
-// A client's Today (Log.jsx), shared by Hugo's and Maya's phones.
-const todayStrings = {
-  today: 'Today',                                // source: Log.jsx:1528
-  nutrition: 'Nutrition',                        // source: Log.jsx:2142
-  emptyTitle: 'Nothing logged yet today',        // source: Log.jsx:2284
-  emptySub: 'Search a food or scan a barcode.',  // source: Log.jsx:2296
-  quickAdd: 'Quick add',                         // source: Log.jsx Quick add row
-  addFood: '+ Add food',                         // source: Log.jsx:2697
-  scan: 'Scan barcode',                          // source: Log.jsx:2698
-  copyDay: 'Copy day',                           // source: Log.jsx:2717
-  select: 'Select',                              // source: Log.jsx Nutrition header
-}
-// Macro panel labels: ClientView.jsx:3350-3353 / Log.jsx (uppercase in CSS).
-const macros = (cal, p, c, f, t = ['2,000', '150g', '200g', '67g']) => [
-  { label: 'Calories', value: cal[0], target: t[0], pct: cal[1], metric: 'cal' },
-  { label: 'Protein', value: p[0], target: t[1], pct: p[1], metric: 'protein' },
-  { label: 'Carbs', value: c[0], target: t[2], pct: c[1], metric: 'carbs' },
-  { label: 'Fat', value: f[0], target: t[3], pct: f[1], metric: 'fat' },
-]
 
 // The Clients tab's lens bar on a phone (CoachDashboard.jsx:695-750): the
 // view chips (the "View:" label is hidden on a phone), then search and the
@@ -614,7 +610,7 @@ export const mock = {
     // Status words: attentionLevel.js:66-70 / :91. meta: CoachDashboard.jsx:127.
     roster: [
       { name: 'Hugo Bennett', initials: 'HB', status: '6 days no log', tone: 'red', nudge: true, meta: ['Adh 4/10 · Energy 3/10'] },
-      { name: 'Iris Calder', initials: 'IC', status: 'Never logged', tone: 'red', nudge: true, meta: ['No targets set', 'History: none'] },
+      { name: 'Iris Calder', initials: 'IC', status: 'Never logged', tone: 'red', nudge: true, meta: ['No targets set'] },
       { name: 'Dan Moreau', initials: 'DM', status: '0/28 days on target', tone: 'red', meta: ['Adh 4/10 · Energy 4/10'] },
       { name: 'Gia Ferrante', initials: 'GF', status: '3 days no log', tone: 'amber', nudge: true, meta: ['Adh 5/10 · Energy 4/10'] },
     ],
@@ -622,7 +618,6 @@ export const mock = {
     record: {
       name: 'Hugo Bennett',
       since: 'Client since Sep 2026',           // source: ClientView.jsx:2969
-      history: 'History: none',                 // source: ClientView.jsx header
       status: '6 days no log · 3/28 days on target · Awaiting your review', // source: ClientView.jsx:2928; 3/28 counts the green days in `heat`
       nudgeToLog: 'Nudge to log',               // source: ClientView.jsx:2911
       ciTitle: 'This week’s check-in',          // source: ClientView.jsx:3967
@@ -674,28 +669,16 @@ export const mock = {
       legend: [['90-110%', 'g'], ['>110%', 'o'], ['60-89%', 'a'], ['<60%', 'r'], ['No log', 'n']], // complianceScale.js
     },
     toast: 'Nudge sent to Hugo Bennett.',       // source: CoachDashboard.jsx:376
-    // ── Hugo's phone (the result): his Today behind the notifications sheet,
-    // and the nudge email arriving as an iOS Mail banner.
+    // ── The destination cards (data-flow): excerpts of Hugo's Notifications
+    // sheet and of the nudge email's Mail banner. No phone around them.
     hugo: {
-      today: { ...todayStrings,
-        macros: macros(['0', 0], ['0g', 0], ['0g', 0], ['0g', 0]),
-        tiles: [
-          { label: 'Cardio', value: '0', unit: 'min', sub: 'of 120 min', metric: 'cardio', pct: 0 },
-          { label: 'Steps', value: null, sub: 'of 10,000' },
-          { label: 'Weight', value: null, sub: 'Not logged' }, // source: Log.jsx:1677
-        ],
-        // Quick add: the client's own recent foods (sample).
-        quick: [['Greek yoghurt, berries', '294 cal · 22g P'], ['Chicken, rice and greens', '447 cal · 33g P'], ['Salmon, potatoes', '426 cal · 32g P'], ['Protein shake', '145 cal · 11g P']],
-      },
       panelTitle: 'Notifications',               // source: NotificationCenter.jsx:323
       panelDone: 'Done',                         // source: NotificationCenter.jsx:345 (phone sheet)
+      caughtUp: 'You’re all caught up.',         // source: NotificationCenter.jsx:355 (empty state)
       noticeTitle: 'Alex sent a reminder',       // source: NotificationCenter.jsx:210 (`${coachFirst} sent a reminder`)
-      noticeSub: 'Log your meals today',         // source: NotificationCenter.jsx:210 (level yellow: amber text)
-      emailFrom: 'Gardnr',                       // source: nudge-client/index.ts (from: Gardnr)
+      noticeSub: 'Log your meals today',         // source: NotificationCenter.jsx:210 (level yellow: amber text, :47)
+      emailFrom: 'Gardnr',                       // source: nudge-client/index.ts:115 (from: Gardnr <noreply@gardnr.fit>)
       emailSubject: 'Time to log your day',      // source: _shared/nudgeEmail.ts:57
-      // The email's first lines, as Mail previews them: nudgeEmail.ts:59,67-68.
-      emailPreview: 'Hi Hugo, Alex noticed you haven’t logged in 6 days. A quick log today keeps your momentum going.',
-      emailWhen: 'now',                          // the iOS banner's time stamp
     },
   },
   switch: {
@@ -709,7 +692,7 @@ export const mock = {
     nudge: 'Nudge',
     roster: [
       { name: 'Hugo Bennett', initials: 'HB', status: '6 days no log', tone: 'red', nudge: true, meta: ['Adh 4/10 · Energy 3/10'] },
-      { name: 'Iris Calder', initials: 'IC', status: 'Never logged', tone: 'red', nudge: true, meta: ['No targets set', 'History: none'] },
+      { name: 'Iris Calder', initials: 'IC', status: 'Never logged', tone: 'red', nudge: true, meta: ['No targets set'] },
       { name: 'Dan Moreau', initials: 'DM', status: '0/28 days on target', tone: 'red', meta: ['Adh 4/10 · Energy 4/10'] },
       { name: 'Gia Ferrante', initials: 'GF', status: '3 days no log', tone: 'amber', nudge: true, meta: ['Adh 5/10 · Energy 4/10'] },
     ],
@@ -745,26 +728,19 @@ export const mock = {
     doneLine: '3 invites emailed.',             // source: InviteListSheet.jsx:228
     doneNote: 'The targets you gave are set the moment each client accepts.', // source: InviteListSheet.jsx:237
     done: 'Done',                               // source: InviteListSheet.jsx:240
-    // Maya's Today against the targets pasted above (sample numbers).
-    maya: { ...todayStrings,
-      // Her first morning: breakfast is in, so the totals are breakfast's,
-      // against the targets pasted above (540 of 2,000 cal and so on).
-      macros: macros(['540', 0.27], ['38g', 0.25], ['82g', 0.41], ['9g', 0.15], ['2,000', '150g', '200g', '60g']),
-      tiles: [
-        { label: 'Cardio', value: '0', unit: 'min', sub: 'No target', metric: 'cardio', pct: 0 },
-        { label: 'Steps', value: '7,912', sub: 'No target' },
-        { label: 'Weight', value: null, sub: 'Not logged' },
-      ],
-      meals: [
-        { meal: 'Breakfast', food: 'Oats, banana, whey', line: '1 serving · 38g P · 82g C · 9g F', kcal: '540' },
-      ],
-      // Quick add is her own foods (Log.jsx:600-630), so a new client's is
-      // the one she has just logged. Then the card's buttons (:2690-2718) and
-      // Mark day complete with its first-use hint (:2735-2752).
-      quick: [['Oats, banana, whey', '540 cal · 38g P']],
-      scroll: 64,                                // scrolled past the title row, so the buttons clear the tab bar (canvas px)
-      dayComplete: 'Mark day complete',          // source: Log.jsx:2743
-      dayHint: 'Alex sees when you mark your day complete.', // source: firstWeekCopy.js:21
-    },
+    // ── The destination cards (data-flow). Maya's Today macro card the
+    // moment she accepts: nothing logged, so every value is 0 and the bars are
+    // empty; the targets are her pasted row above (2000,150,200,60).
+    // source: TodayPanel.jsx:22-61,115-118 (cells), todayCells.js:7-16 (`of ${num}${unit}`, toLocaleString)
+    targets: [
+      ['Calories', '0', '2,000'],
+      ['Protein', '0g', '150g'],
+      ['Carbs', '0g', '200g'],
+      ['Fat', '0g', '60g'],
+    ],
+    // Her row on Alex's Clients (phone). Grey, not graded, in the 48h grace.
+    // source: CoachDashboard.jsx:814-866 (row), attentionLevel.js:64 + firstWeekCopy.js:7 ("Joined today", tone setup),
+    // No history line: nothing was imported, so the real row shows nothing (historySummary.js, founder rule 2026-12-05).
+    joined: { name: 'Maya Ortiz', initials: 'MO', status: 'Joined today' },
   },
 }

@@ -1,11 +1,12 @@
 import {
-  AppScreen, Av, Btn, EMPTY, KIcon, MailBanner, NutritionEmpty, NutritionMeals, Sheet, StatusBar, Status, TodayTop,
+  AppScreen, Av, Btn, EMPTY, KIcon, Sheet, StatusBar, Status,
 } from './mockKit'
 
 // The drawn phone screens for the two landing flow demos, each one a whole
 // iPhone screen of the real app (mockKit.jsx): Flow A is the coach's Clients
-// tab, Hugo's record, the nudge toast, then Hugo's own phone; Flow B is the
-// Invite a list sheet over the Clients tab, then Maya's Today. Every string
+// tab, Hugo's record, then the nudge toast; Flow B is the
+// Invite a list sheet over the Clients tab. What arrives is drawn beside the
+// phone as small cards (FlowDest, data-flow 2026-12-05). Every string
 // comes from `mock` in landingContent.js (app strings carry their source
 // line there; names and numbers are sample data).
 //
@@ -84,7 +85,6 @@ export function SpotRecord({ m }) {
         <span className="lp-k-rec-who">
           <b>{r.name}</b>
           <span>{r.since}</span>
-          <span>{r.history}</span>
           <Status tone="red">{r.status}</Status>
         </span>
         <KIcon name="more" size={20} className="lp-k-rec-more" />
@@ -152,36 +152,6 @@ export function SpotRecord({ m }) {
 // success: dark green, green border and text, lifted clear of the tab bar).
 export function SpotNudge({ m }) {
   return <Roster m={m} nudgeRow={0} over={<p className="lp-k-toast">{m.toast}</p>} />
-}
-
-// The result: HUGO'S phone (founder, 2026-12-04). His Today behind the
-// notifications sheet (NotificationCenter.jsx, the phone's bottom sheet),
-// open on the coach's reminder, and the nudge email arriving as an iOS Mail
-// banner. Whether the email goes at all is said in the step caption, not on
-// the banner.
-export function SpotHugo({ m }) {
-  const h = m.hugo
-  return (
-    <div className="lp-m-hugo">
-      <AppScreen initials="HB" badge="2" role="client" tab="Today" status={false} className="lp-k-behind">
-        <TodayTop m={h.today} />
-        <NutritionEmpty m={h.today} />
-      </AppScreen>
-      <span className="lp-k-scrim" />
-      <div className="lp-k-nsheet">
-        <p className="lp-k-nsheet-h"><b>{h.panelTitle}</b><span>{h.panelDone}</span></p>
-        <div className="lp-k-nrow">
-          <Av initials={m.coachInitials} size="md" />
-          <span className="lp-m-who">
-            <span className="lp-m-alert-title">{h.noticeTitle}</span>
-            <span className="lp-m-alert-sub">{h.noticeSub}</span>
-          </span>
-        </div>
-      </div>
-      <MailBanner from={h.emailFrom} subject={h.emailSubject} preview={h.emailPreview} when={h.emailWhen} />
-      <StatusBar />
-    </div>
-  )
 }
 
 // ── Flow B: Switch in 3 steps ──────────────────────────────────────────────
@@ -256,18 +226,5 @@ export function SwitchSend({ m }) {
         </div>
       </Sheet>
     </OverRoster>
-  )
-}
-
-// The result: Maya's Today (Log.jsx) against the targets the coach pasted,
-// scrolled so the whole Nutrition card shows, down to its buttons. Metric
-// colours fill the bars only; the numbers stay neutral.
-export function SwitchResult({ m }) {
-  const t = m.maya
-  return (
-    <AppScreen initials="MO" role="client" tab="Today" y={t.scroll}>
-      <TodayTop m={t} />
-      <NutritionMeals m={t} meals={t.meals} tail />
-    </AppScreen>
   )
 }
