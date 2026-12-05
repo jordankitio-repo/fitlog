@@ -65,6 +65,16 @@ preferences; treat them as broken output.
 
 5. **Bespoke one-off styling** where a primitive exists. See below.
 
+6. **A stand-in for the logo.** The Gardnr brand is only ever the real mark:
+   the `Logo` component (`src/components/Logo.jsx`, as in `NavBar.jsx`) or the
+   logo files in `public/` (`logo.svg`, `logo-icon.svg`). A line-drawn leaf,
+   sprout or any "close enough" glyph next to or instead of "Gardnr" is never
+   the brand: not in product mocks, landing or feature-page animations, window
+   bars, phone headers, stepper dots, loaders or empty states. If the real mark
+   doesn't fit, show no brand there. (The leaf in the growth motif below is a
+   decoration for milestones, never the logo.) Rejected by the founder
+   2026-12-04.
+
 ## What IS wanted
 
 - **A uniform tint on a notification / action card** — `background:
