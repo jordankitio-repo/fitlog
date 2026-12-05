@@ -32,6 +32,45 @@
 //                              never as a charge that happens today.
 //   - "clients can delete"   → account erasure ships (delete-account fn).
 //                              NOTE: data *export* does NOT ship — do not claim it.
+//
+// Features menu, More rows and the two flow demos (job #8, 2026-12-04).
+// Every new line has its code fact beside it in a `// fact:` comment, and
+// every string drawn inside a flow mock is in `mock` below with a
+// `// source:` comment. The claims, and how each was verified:
+//   - "sorted by who needs you"  → CoachDashboard.jsx:705-708 (View: Attention,
+//                                  Compliance, Last logged, Check-in);
+//                                  attentionLevel.js:66-70 (the status words).
+//   - "check-ins in one queue"   → CheckinQueue.jsx:19,158 ("Check-ins to
+//                                  review"), :132 (reviewed + coach comment).
+//   - "each day graded against   → attentionLevel.js:91 ("x/y days on target");
+//      that client's target"       ComplianceHeatmap.jsx:21-33; targetHistory.js
+//                                  (each day keeps the target it had).
+//   - "weekly report drafted,    → ClientView.jsx:124 ("Draft to review, then
+//      you edit and send"          send"), :3279-3295 (coach edits subject/text).
+//   - "charts and measurements   → ClientView.jsx:184,264 (Progress chart:
+//      on each client's record"    weight, calories, steps, cardio) and :343
+//                                  (tape measurements). The average-and-direction
+//                                  rows are the CLIENT's Progress tab: not claimed.
+//   - "nudge, one tap, every 48h"→ CoachDashboard.jsx:372,376,867; nudgeReason.js.
+//   - nudge channels             → nudge-client/index.ts:93-140: the in-app
+//                                  notice ALWAYS (last_nudged_at ->
+//                                  NotificationCenter.jsx:210); the email only if
+//                                  the client hasn't turned nudge emails off
+//                                  (wantsEmail). Never say the email always
+//                                  arrives. Never say "push".
+//   - "call prep, private brief" → ClientView.jsx:117-119; call-prep/index.ts.
+//   - "paste or CSV, up to 50,   → InviteListSheet.jsx:157-177; inviteList.js:11
+//      starting targets"           (MAX_INVITES), :33 (template columns).
+//   - "anyone who can't be       → InviteListSheet.jsx:19-24 (BLOCKED), :207.
+//      invited says why"
+//   - "their Today shows your    → client_migration.sql:4-5 (accept_invitation
+//      targets"                    writes invitations.plan as the targets);
+//                                  InviteListSheet.jsx:237. NOT "graded": new
+//                                  clients get a 48h first-week grace.
+//   - "clients import history,   → HistoryImport.jsx:8-12 (Profile > Data, the
+//      not graded"                 CLIENT imports; shown in trends, never graded).
+//   - Suggested meals is in `featureMenu` with `gated: true` and is NOT rendered:
+//     its launch gate (meal-plans launch.md §0) needs lawyer review first.
 
 export const meta = {
   // Shown as the bold title on link previews and search results. Keep the
@@ -49,8 +88,11 @@ export const meta = {
 export const nav = {
   // No "Pricing" link — there is no pricing section to point it at. See the
   // note where that section used to live, further down this file.
+  // "Features" is not a link any more: it opens the Features menu, built from
+  // `featureMenu` below (components/landing/FeaturesMenu.jsx). The footer's
+  // "Features" link still goes to #features.
+  features: 'Features',
   links: [
-    ['#features', 'Features'],
     ['#founding', 'Founding coaches'],
     ['#faq', 'FAQ'],
   ],
@@ -129,6 +171,7 @@ export const instruments = {
   sampleNote: 'Sample data',
   items: [
     {
+      anchor: 'f-attention', // Features menu: "Who needs you today"
       title: 'See who needs you first.',
       // The coach picks the order (View: Attention, Compliance, Last logged,
       // Check-in). "Ranks itself" undersold that and was not quite true.
@@ -146,6 +189,7 @@ export const instruments = {
       phoneHeight: 550,
     },
     {
+      anchor: 'f-report', // Features menu: "Weekly report"
       title: 'Your weekly report, already drafted.',
       // An unmeasured time saving ("about a minute instead of an evening") was
       // cut on 2026-12-03: a number in marketing copy needs evidence behind it.
@@ -182,6 +226,7 @@ export const instruments = {
     {
       // Was "Every day. Not just check-in day." (a not-X-but-Y line). The
       // Friday row is the one detail only this page has, so it leads.
+      anchor: 'f-grading', // Features menu: "Daily grading"
       title: 'Spot the Fridays that go quiet.',
       copy: 'Every day of the last two months on one grid, graded against the client’s calorie target. A client who stops logging on Fridays shows up as an empty row.',
       // Rendered live (ComplianceFill in Landing.jsx) so it can fill in day by
@@ -314,4 +359,280 @@ export const footer = {
   // Rendered as "© <year> Digigarden LLC", the entity named in the Terms.
   entity: 'Digigarden LLC',
   tagline: 'Create conditions for growth.',
+}
+
+// ── Features menu ───────────────────────────────────────────────────────────
+// The "Features" button in the top bar opens this. Four groups in the order a
+// coach works: spot who is slipping, see why, act, and (moving over) switch.
+// `href` is fixed by ux.md §1.1 / spec.md §3: each item jumps to one block on
+// this page, never to a route. Words: copy.md (marketing). Limits (ux.md §7):
+// name 26, line 46. Lines marked "trimmed" were cut to fit 46 (build-notes).
+export const featureMenu = {
+  id: 'lp-features-menu',
+  groups: [
+    {
+      id: 'spot',
+      label: 'Spot',
+      items: [
+        {
+          id: 'attention', icon: 'users', href: '#f-attention',
+          name: 'Who needs you today',
+          line: 'Your clients, sorted by who needs you first.', // trimmed; fact: CoachDashboard.jsx:705-708
+        },
+        {
+          id: 'checkins', icon: 'checkins', href: '#f-checkins',
+          name: 'Check-ins',
+          line: 'Every check-in waiting on you, in one queue.', // fact: CheckinQueue.jsx:19,158
+        },
+      ],
+    },
+    {
+      id: 'why',
+      label: 'See why',
+      items: [
+        {
+          id: 'grading', icon: 'grid', href: '#f-grading',
+          name: 'Daily grading',
+          line: 'Each day graded against that client’s target.', // trimmed; fact: attentionLevel.js:91, ComplianceHeatmap.jsx:21-33
+        },
+        {
+          id: 'report', icon: 'report', href: '#f-report',
+          name: 'Weekly report',
+          line: 'Drafted from their logs. You edit and send.', // trimmed; fact: ClientView.jsx:124,3279-3295
+        },
+        {
+          id: 'trends', icon: 'trend', href: '#f-trends',
+          name: 'Progress and trends',
+          line: 'Weight, calories, steps and cardio over time.', // fact: ClientView.jsx:184,264
+        },
+      ],
+    },
+    {
+      id: 'act',
+      label: 'Act',
+      items: [
+        {
+          id: 'nudges', icon: 'bell', href: '#how',
+          name: 'Nudges',
+          line: 'One tap to a client who went quiet.', // fact: nudgeReason.js:11-24, CoachDashboard.jsx:867
+        },
+        {
+          id: 'prep', icon: 'prep', href: '#f-prep',
+          name: 'Call prep',
+          line: 'A private brief before you talk to a client.', // fact: ClientView.jsx:117-119
+        },
+        {
+          // GATED: not rendered until meal-plans launch.md §0 is met (prod live
+          // AND lawyer review). Flipping this is a founder decision.
+          id: 'meals', icon: 'utensils', href: '#f-meals', gated: true,
+          name: 'Suggested meals',
+          line: 'Add a meal. It shows on the client’s Today tab.', // fact: suggestedMealsCopy.js:9,16
+        },
+      ],
+    },
+    {
+      id: 'switch',
+      label: 'Switch',
+      items: [
+        {
+          id: 'invite', icon: 'userPlus', href: '#switch',
+          name: 'Invite your whole list',
+          line: 'Paste your clients, up to 50 at a time.', // fact: inviteList.js:11 (MAX_INVITES)
+        },
+        {
+          id: 'history', icon: 'upload', href: '#f-history',
+          name: 'Bring their history',
+          line: 'Clients import past food and weigh-ins.', // fact: HistoryImport.jsx:8-12
+        },
+      ],
+    },
+  ],
+}
+
+// The items that render: everything not gated.
+export function liveMenuGroups(menu = featureMenu) {
+  return menu.groups
+    .map((g) => ({ ...g, items: g.items.filter((it) => !it.gated) }))
+    .filter((g) => g.items.length)
+}
+
+// ── More in Gardnr ──────────────────────────────────────────────────────────
+// Text rows, inside #features after the three instruments, for live features
+// with no instrument or flow of their own. Words: copy.md feature blocks,
+// trends cut per spec ruling 7. Limits: name 28, copy 140.
+export const more = {
+  h3: 'More in Gardnr',
+  items: [
+    {
+      id: 'f-checkins', group: 'Spot', icon: 'checkins',
+      name: 'Check-ins in one queue',
+      copy: 'Every check-in your clients have sent waits in one list until you review it. Open one, read it, leave a note, move to the next.',
+      // fact: CheckinQueue.jsx:19,132,158
+    },
+    {
+      id: 'f-trends', group: 'See why', icon: 'trend',
+      name: 'Progress and trends',
+      copy: 'Weight, calories, steps and cardio over time sit on each client’s record, with tape measurements.',
+      // fact: ClientView.jsx:184,264 (Progress chart), :343 (measurements)
+    },
+    {
+      id: 'f-prep', group: 'Act', icon: 'prep',
+      name: 'Call prep',
+      copy: 'Before a call, one tap drafts a private brief from the client’s real numbers: what to bring up and questions to ask. Only you see it.',
+      // fact: ClientView.jsx:117-119; call-prep/index.ts:118,135-147
+    },
+  ],
+}
+
+// The row under Flow B. The CLIENT imports, from their own account.
+// Limits: name 28, copy 160.
+export const history = {
+  id: 'f-history', group: 'Switch', icon: 'upload',
+  name: 'Bring their history',
+  copy: 'Clients can import past food totals and weigh-ins from another food-tracking app or a spreadsheet. Those days show up in their trends. They aren’t graded.',
+  // fact: HistoryImport.jsx:8-12
+}
+
+// ── Flow demos ──────────────────────────────────────────────────────────────
+// A numbered step list beside a drawn phone that acts out the current step,
+// then the result. Limits (ux.md §7): eyebrow 24, h2 60, lede 160, step name
+// 24, detail 72, result label 28, result lines 40, srSummary 300.
+export const flows = {
+  pause: 'Pause animation',
+  play: 'Play animation',
+  sample: 'Sample data',
+  spot: {
+    id: 'how',
+    eyebrow: 'A morning in Gardnr',
+    h2: 'From the client list to a sent nudge.',
+    steps: [
+      {
+        name: 'See who needs you',
+        detail: 'The list ranks by attention. Hugo Bennett, 6 days no log, is on top.',
+        // fact: attentionLevel.js:66-68, CoachDashboard.jsx:705
+      },
+      {
+        name: 'Open the record',
+        detail: 'Each day is graded against his target. Grey days are where he stopped.',
+        // fact: ComplianceHeatmap.jsx:21-33 (no log = grey), attentionLevel.js:91
+      },
+      {
+        name: 'Send a nudge',
+        detail: 'One tap. You can nudge a client once every 48 hours.',
+        // fact: CoachDashboard.jsx:372,867
+      },
+    ],
+    result: {
+      label: 'Nudge sent to Hugo Bennett.', // source: CoachDashboard.jsx:376
+      inApp: 'In the app',                  // fact: nudge-client/index.ts:93-96 (last_nudged_at written either way)
+      email: 'Email, if he gets nudge emails', // fact: nudge-client/index.ts:97 (wantsEmail)
+    },
+    srSummary: 'A three-step demo on sample data. The client list ranks Hugo Bennett, 6 days no log, at the top. His record shows his days graded against his target, with the last six empty. The coach taps Nudge. Hugo gets a notice in the app, and an email if he has nudge emails on.',
+  },
+  switch: {
+    id: 'switch',
+    eyebrow: 'Moving over',
+    h2: 'Switch in three steps.',
+    lede: 'Moving over from another app or a spreadsheet?',
+    steps: [
+      {
+        name: 'Paste your list',
+        detail: 'Names and emails, or a CSV. Up to 50 at a time, with starting targets.',
+        // fact: InviteListSheet.jsx:157-169; inviteList.js:11,33
+      },
+      {
+        name: 'Check the list',
+        detail: 'Each row is checked first. Anyone who can’t be invited says why.',
+        // fact: InviteListSheet.jsx:19-24,185,207
+      },
+      {
+        name: 'Send the invites',
+        detail: 'One tap. Their starting targets go with the invite.',
+        // fact: InviteListSheet.jsx:211,237; client_migration.sql:4-5
+      },
+    ],
+    result: {
+      label: 'Today shows your targets', // fact: client_migration.sql:4-5 (plan becomes targets on accept). Not "graded": 48h grace.
+    },
+    srSummary: 'A three-step demo on sample data. The coach pastes four clients with their targets. The check shows 3 ready and 1 that won’t be sent because that person is already invited. The coach sends 3 invites. Then Maya’s Today screen shows her day against the targets the coach pasted.',
+  },
+}
+
+// ── Strings drawn inside the flow mocks ─────────────────────────────────────
+// Either the app's own text (with its source line) or sample data (names,
+// numbers, dates). If an app string changes, change it here too.
+export const mock = {
+  spot: {
+    rosterTitle: 'Clients',                     // source: CoachDashboard.jsx:616
+    nudge: 'Nudge',                             // source: CoachDashboard.jsx:867
+    // Sample clients and statuses: the hero screenshot's roster, in its order.
+    // Status words: attentionLevel.js:66-70 / :91. tone = the app's grade.
+    roster: [
+      { name: 'Hugo Bennett', initials: 'HB', status: '6 days no log', tone: 'red', nudge: true },
+      { name: 'Iris Calder', initials: 'IC', status: 'Never logged', tone: 'red', nudge: true },
+      { name: 'Dan Moreau', initials: 'DM', status: '0/28 days on target', tone: 'red' },
+      { name: 'Gia Ferrante', initials: 'GF', status: '3 days no log', tone: 'amber', nudge: true },
+      { name: 'Tom Byrne', initials: 'TB', status: '18/28 days on target', tone: 'amber' },
+      { name: 'Ava Lindqvist', initials: 'AL', status: 'Logged today', tone: 'green' },
+    ],
+    back: 'Clients',
+    // StatCell labels: CoachDashboard.jsx:706-707 (Compliance, Last logged),
+    // ClientView.jsx:2127 (Weight). Values are sample data.
+    stats: [
+      { label: 'Last logged', value: 'Nov 28' },
+      { label: 'Compliance', value: '9/28' },
+      { label: 'Weight', value: '182.4', unit: 'lb', change: '1.2' },
+    ],
+    gridLabel: 'Calories',                      // source: ClientView.jsx:2224
+    gridFrom: 'Nov 21',
+    gridTo: 'Today',
+    // 14 days: g on target, a under, o over, n no log (ComplianceHeatmap scale)
+    gridDays: 'gagoggaannnnnn',
+    toast: 'Nudge sent to Hugo Bennett.',       // source: CoachDashboard.jsx:376
+    coachFirst: 'Alex',                          // sample coach
+    noticeTitle: 'Alex sent a reminder',        // source: NotificationCenter.jsx:210 (`${coachFirst} sent a reminder`)
+    noticeSub: 'Log your meals today',          // source: NotificationCenter.jsx:210
+    emailFrom: 'Gardnr',                         // source: nudge-client/index.ts (from: Gardnr)
+    emailSubject: 'Time to log your day',       // source: _shared/nudgeEmail.ts:57
+  },
+  switch: {
+    rosterTitle: 'Clients',
+    sheetTitle: 'Invite a list',                // source: InviteListSheet.jsx:149
+    // A header row, so the target columns are read as targets (inviteList.js:
+    // 44-58; without a header every non-email cell becomes the name).
+    pasted: [
+      'name,email,calories,protein,carbs,fat',
+      'Maya Ortiz,maya@example.com,2000,150,200,60',
+      'Leo Park,leo@example.com,2400,180,260,75',
+      'Sam Lee,sam@example.com,2200,160,240,70',
+      'Ben Ruiz,ben@example.com',
+    ],
+    checkButton: 'Check list',                  // source: InviteListSheet.jsx:177
+    reviewTitle: 'Check the list',              // source: InviteListSheet.jsx:149
+    summary: ['3 ready', '1 won’t be sent'],    // source: InviteListSheet.jsx:185
+    rows: [
+      // plan: planSummary format (inviteList.js:103-114). status: :95 "Ready".
+      { name: 'Maya Ortiz', email: 'maya@example.com', plan: '2,000 cal · 150 P · 200 C · 60 F', status: 'Ready' },
+      { name: 'Leo Park', email: 'leo@example.com', plan: '2,400 cal · 180 P · 260 C · 75 F', status: 'Ready' },
+      { name: 'Sam Lee', email: 'sam@example.com', plan: '2,200 cal · 160 P · 240 C · 70 F', status: 'Ready' },
+      // BLOCKED['duplicate-pending'] (InviteListSheet.jsx:23), rendered at :207
+      { name: 'Ben Ruiz', email: 'ben@example.com', status: 'Won’t be sent: already invited', blocked: true },
+    ],
+    sendButton: 'Send 3 invites',               // source: InviteListSheet.jsx:211
+    sendingTitle: 'Sending invites',            // source: InviteListSheet.jsx:149
+    sending: ['Sending 1 of 3…', 'Sending 2 of 3…', 'Sending 3 of 3…'], // source: InviteListSheet.jsx:220
+    doneTitle: 'Invites sent',                  // source: InviteListSheet.jsx:150
+    doneLine: '3 invites emailed.',             // source: InviteListSheet.jsx:228
+    doneNote: 'The targets you gave are set the moment each client accepts.', // source: InviteListSheet.jsx:237
+    todayTitle: 'Today',
+    todayName: 'Maya Ortiz',
+    // Maya's day against the targets pasted above (sample numbers). Labels:
+    // ClientView.jsx:3350-3353. Fills use the metric colours, numbers stay neutral.
+    bars: [
+      { label: 'Calories', value: '1,840', target: '2,000', pct: 0.92, metric: 'cal' },
+      { label: 'Protein', value: '142', target: '150 g', pct: 0.95, metric: 'protein' },
+      { label: 'Carbs', value: '188', target: '200 g', pct: 0.94, metric: 'carbs' },
+      { label: 'Fat', value: '57', target: '60 g', pct: 0.95, metric: 'fat' },
+    ],
+  },
 }

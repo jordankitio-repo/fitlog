@@ -31,6 +31,19 @@
   --lp-amber: #fbbf24;
   --lp-green: #34d399;
   --lp-on-accent: #052e16;
+  /* The app's dark theme (index.css D0 ramp and metric colours), for the
+     drawn phones in the flow demos. Literals on purpose: the landing never
+     reads the app colour tokens, which flip with the OS theme (ux.md §2.6). */
+  --lp-app-page: #0a0a0a;
+  --lp-app-panel: #141414;
+  --lp-app-control: #161616;
+  --lp-app-line: rgba(255, 255, 255, 0.08);
+  --lp-app-dim: #a3a3a3;
+  --lp-cal: #22c55e;
+  --lp-protein: #f87171;
+  --lp-carbs: #e2d5b0;
+  --lp-fat: #fb923c;
+  --lp-tint: rgba(232, 245, 236, 0.06);
   --lp-mono: ui-monospace, 'SF Mono', SFMono-Regular, Menlo, Consolas, monospace;
   --lp-ease: cubic-bezier(0.16, 1, 0.3, 1);
 
@@ -39,7 +52,11 @@
   color: var(--lp-body);
   font-family: 'DM Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
   min-height: 100vh;
-  overflow-x: hidden;
+  /* clip, not hidden: hidden turns .lp into a scroll container (overflow-y
+     computes to auto), and the sticky nav then sticks to .lp, which never
+     scrolls, so it scrolled away with the page. Found 2026-12-04 while
+     building the Features menu, which lives in that nav. */
+  overflow-x: clip;
 }
 .lp *, .lp *::before, .lp *::after { box-sizing: border-box; }
 
@@ -116,7 +133,7 @@ html:has(.lp), body:has(.lp) { background-color: #070908; }
    cast, run at low opacity and faded out at the top and bottom of their section
    so they read as atmosphere, never as content. Never behind the product
    screenshots or the animation. The ::before bleeds to the full viewport width
-   even inside a max-width section (.lp has overflow-x: hidden).
+   even inside a max-width section (.lp has overflow-x: clip).
 
    Sources (free licences, commercial use allowed, no attribution required):
      bg-runner    Jorgen Hendriksen, Unsplash  https://unsplash.com/photos/TVTwrKyM0ik
@@ -148,8 +165,10 @@ html:has(.lp), body:has(.lp) { background-color: #070908; }
 /* ---------- NAV ---------- */
 .lp-nav {
   position: sticky; top: 0; z-index: 100;
-  background: rgba(7, 9, 8, 0.88);
-  backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);
+  /* Solid, not translucent: since the nav went sticky it sits over content,
+     and a see-through bar let section headings show behind its links
+     (same call as the app nav, index.css .gnav). */
+  background: var(--lp-bg);
   border-bottom: 1px solid var(--lp-line);
   padding: 0 48px;
   display: flex; align-items: center; justify-content: space-between;
@@ -582,4 +601,392 @@ html:has(.lp), body:has(.lp) { background-color: #070908; }
   .lp-final-row { flex-direction: column; }
   .lp-final-row .lp-cta { width: 100%; }
   .lp-footer-base { flex-direction: column; align-items: flex-start; gap: 8px; }
+}
+
+/* ============================================================
+   FEATURES MENU (top bar)  ·  ux.md §1
+   A disclosure, not a hover menu. The panel is a fixed size at each width
+   (960x300, 560x520, full-width phone list) so it never resizes with its
+   items. It hangs off the sticky nav (absolute, so the nav is its
+   containing block).
+   ============================================================ */
+.lp-sr {
+  position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+  overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0;
+}
+html.lp-scroll-lock { overflow: hidden; }
+.lp [tabindex="-1"]:focus { outline: none; }
+
+.lp-fm { display: flex; }
+.lp-fm-btn {
+  display: inline-flex; align-items: center; gap: 4px;
+  height: 36px; padding: 0 8px; margin: 0 -8px; border: 0; border-radius: 8px;
+  background: transparent; font-family: inherit; cursor: pointer;
+}
+.lp-fm-btn:hover, .lp-fm-btn.is-open { background: var(--lp-tint); color: var(--lp-text); }
+.lp-fm-btn:focus-visible, .lp-fm-item:focus-visible, .lp-flow-step-btn:focus-visible, .lp-dev.is-control:focus-visible {
+  outline: 2px solid var(--lp-accent); outline-offset: 2px;
+}
+.lp-fm-chev { transition: transform 160ms var(--lp-ease); }
+.lp-fm-btn.is-open .lp-fm-chev { transform: rotate(180deg); }
+
+@keyframes lpFmIn {
+  from { opacity: 0; transform: translateY(-4px); }
+  to   { opacity: 1; transform: none; }
+}
+.lp-fm-panel {
+  position: absolute; top: calc(100% + 8px); left: 48px; z-index: 2;
+  width: 960px; height: 300px; overflow: hidden;
+  display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); column-gap: 24px; align-content: start;
+  padding: 16px 24px;
+  background: var(--lp-surface); border: 1px solid var(--lp-line-strong); border-radius: 12px;
+  box-shadow: 0 18px 36px -10px rgba(0, 0, 0, 0.55), 0 2px 4px rgba(0, 0, 0, 0.35);
+  animation: lpFmIn 160ms var(--lp-ease);
+}
+.lp-fm-panel[hidden] { display: none; }
+.lp-fm-group ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
+.lp-fm-group-label {
+  height: 20px; margin: 0 0 0 12px;
+  font-family: var(--lp-mono); font-size: 0.66rem; font-weight: 500;
+  letter-spacing: 0.1em; text-transform: uppercase; color: var(--lp-muted);
+}
+.lp-fm-item {
+  display: grid; grid-template-columns: 20px minmax(0, 1fr); column-gap: 12px; row-gap: 2px; align-content: start;
+  height: 70px; padding: 8px 12px; border-radius: 8px; text-decoration: none;
+}
+.lp-fm-item:hover, .lp-fm-item:focus-visible { background: rgba(232, 245, 236, 0.05); }
+.lp-fm-ico { grid-row: span 2; color: var(--lp-muted); }
+.lp-fm-item:hover .lp-fm-ico, .lp-fm-item:focus-visible .lp-fm-ico { color: var(--lp-accent); }
+.lp-fm-name {
+  font-size: 0.92rem; font-weight: 500; line-height: 1.25; color: var(--lp-text); letter-spacing: -0.01em;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.lp-fm-line {
+  font-size: 0.8rem; line-height: 1.3; color: var(--lp-muted);
+  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+}
+.lp-fm-scrim { display: none; }
+
+@media (min-width: 769px) and (max-width: 1099px) {
+  .lp-fm-panel { width: 560px; height: 520px; grid-template-columns: repeat(2, minmax(0, 1fr)); row-gap: 16px; }
+}
+@media (max-width: 768px) {
+  .lp-fm-btn { height: 44px; }
+  .lp-fm-panel {
+    top: 100%; left: 0 !important; right: 0; width: auto;
+    height: min(600px, calc(100dvh - var(--lp-fm-top, 107px)));
+    display: block; overflow-y: auto; overscroll-behavior: contain;
+    padding: 8px 0; border-radius: 0; border-left: 0; border-right: 0;
+  }
+  .lp-fm-group + .lp-fm-group { border-top: 1px solid var(--lp-line); margin-top: 4px; padding-top: 4px; }
+  .lp-fm-group-label { height: 28px; margin: 0; padding: 8px 16px 0; }
+  .lp-fm-item { height: 48px; padding: 0 16px; border-radius: 0; align-content: center; align-items: center; }
+  .lp-fm-ico { grid-row: auto; }
+  .lp-fm-name { font-size: 0.95rem; }
+  .lp-fm-line { display: none; }
+  .lp-fm-scrim {
+    display: block; position: absolute; top: 100%; left: 0; right: 0; height: 100dvh; z-index: 1;
+    background: rgba(0, 0, 0, 0.5);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .lp-fm-panel { animation: none; }
+  .lp-fm-chev { transition: none; }
+}
+
+/* Jump targets stop below the sticky nav (60px + 16; phones 2-row nav + 16). */
+.lp-feature[id], .lp-more-row[id] { scroll-margin-top: 76px; }
+
+/* ============================================================
+   MORE IN GARDNR rows + the history row  ·  ux.md §3 (text only)
+   Rows, not cards: a hairline between, none after the last.
+   ============================================================ */
+.lp-more-h3 { margin: 80px 0 8px; font-size: 1.35rem; font-weight: 700; letter-spacing: -0.02em; color: var(--lp-text); }
+.lp-more { display: grid; }
+.lp-more-after { margin-top: 48px; }
+.lp-more-row { display: grid; grid-template-columns: 28px minmax(0, 1fr); column-gap: 16px; padding: 24px 0; }
+.lp-more-row + .lp-more-row { border-top: 1px solid var(--lp-line); }
+.lp-more-ico { color: var(--lp-muted); margin-top: 20px; }
+.lp-more-group {
+  margin: 0 0 4px; font-family: var(--lp-mono); font-size: 0.66rem; font-weight: 500;
+  letter-spacing: 0.1em; text-transform: uppercase; color: var(--lp-muted);
+}
+.lp-more-name { margin: 0 0 6px; font-size: 1.15rem; font-weight: 600; letter-spacing: -0.02em; color: var(--lp-text); }
+.lp-more-copy { margin: 0; max-width: 52ch; font-size: 0.95rem; line-height: 1.6; color: var(--lp-body); }
+
+/* ============================================================
+   FLOW DEMOS  ·  ux.md §2
+   Steps beside a drawn phone; on >= 1024 a line draws across to a result
+   card. Fixed stage sizes from first paint (no layout shift). Only opacity
+   and transform move.
+   ============================================================ */
+.lp-flow { display: grid; grid-template-columns: 320px minmax(0, 1fr); column-gap: 40px; align-items: center; }
+.lp-flow-stage {
+  display: grid; grid-template-columns: 300px minmax(48px, 1fr) 260px; align-items: center;
+  height: 620px; transition: opacity 350ms var(--lp-ease);
+}
+.lp-flow-stage.is-fading { opacity: 0.35; }
+
+.lp-flow-steps { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
+.lp-flow-step-btn {
+  display: grid; grid-template-columns: 24px minmax(0, 1fr); column-gap: 14px; align-items: start;
+  width: 100%; height: 76px; padding: 12px; border: 0; border-radius: 10px;
+  background: transparent; color: inherit; font-family: inherit; text-align: left; cursor: pointer;
+  position: relative; isolation: isolate;
+}
+/* The active tint fades in by opacity only (no background-color transition). */
+.lp-flow-step-btn::before {
+  content: ''; position: absolute; inset: 0; z-index: -1; border-radius: inherit;
+  background: rgba(34, 197, 94, 0.06); opacity: 0; pointer-events: none;
+  transition: opacity 250ms var(--lp-ease);
+}
+.lp-flow-step.is-active .lp-flow-step-btn::before { opacity: 1; }
+.lp-flow-num {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 24px; height: 24px; border-radius: 50%; border: 1px solid var(--lp-line-strong);
+  font-family: var(--lp-mono); font-size: 0.75rem; color: var(--lp-muted); font-variant-numeric: tabular-nums;
+}
+.lp-flow-step.is-active .lp-flow-num { border-color: var(--lp-accent); color: var(--lp-text); }
+.lp-flow-step.is-done .lp-flow-num, .lp-flow-step.is-result .lp-flow-num { color: var(--lp-accent); }
+.lp-flow-step-text { display: grid; gap: 4px; min-width: 0; padding-top: 2px; }
+.lp-flow-step-name { font-size: 1rem; font-weight: 500; letter-spacing: -0.01em; color: var(--lp-muted); }
+.lp-flow-step.is-active .lp-flow-step-name, .lp-flow-step.is-done .lp-flow-step-name { color: var(--lp-text); }
+.lp-flow-step-detail {
+  font-size: 0.86rem; line-height: 1.4; color: var(--lp-muted);
+  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+}
+.lp-flow-step.is-active .lp-flow-step-detail { color: var(--lp-body); }
+.lp-flow-step.is-result { display: none; }
+
+/* The phone is the play/pause control (founder, 2026-12-04): no visible
+   label, a focus ring, a pointer where there is hover, and a small press. */
+.lp-dev.is-control { transition: transform 120ms var(--lp-ease); -webkit-tap-highlight-color: transparent; }
+.lp-dev.is-control:active { transform: scale(0.99); }
+@media (hover: hover) { .lp-dev.is-control { cursor: pointer; } }
+
+/* The phone. The landing's .lp-frame bezel, phone radius. */
+.lp-dev.lp-frame { width: 300px; height: 620px; padding: 9px; border-radius: 34px; }
+.lp-dev-screen {
+  position: relative; height: 100%; overflow: hidden; border-radius: 26px;
+  background: var(--lp-app-page); color: var(--lp-text); font-size: 0.875rem;
+}
+.lp-dev-bar {
+  display: flex; justify-content: space-between; align-items: center; height: 30px; padding: 6px 20px 0;
+  font-family: var(--lp-mono); font-size: 0.6875rem; color: var(--lp-muted);
+}
+.lp-dev-tag { font-family: var(--lp-mono); font-size: 0.6875rem; letter-spacing: 0.06em; text-transform: uppercase; color: var(--lp-muted); }
+.lp-fr { position: absolute; inset: 30px 0 0; opacity: 0; transition: opacity 250ms var(--lp-ease); }
+.lp-fr.is-cur { opacity: 1; }
+
+/* Connector and result card (>= 1024 only). */
+.lp-flow-link { position: relative; height: 2px; background: var(--lp-line-strong); }
+.lp-flow-link span {
+  position: absolute; inset: 0; background: var(--lp-accent);
+  transform: scaleX(0); transform-origin: left center; transition: transform 600ms var(--lp-ease);
+}
+.lp-flow-stage.is-at-result .lp-flow-link span { transform: scaleX(1); }
+.lp-flow-card {
+  width: 260px; height: 320px; padding: 20px; border-radius: 14px;
+  background: var(--lp-surface); border: 1px solid var(--lp-line-strong);
+  opacity: 0.35; transition: opacity 250ms var(--lp-ease);
+}
+.lp-flow-card-in { display: flex; flex-direction: column; height: 100%; visibility: hidden; opacity: 0; transition: opacity 250ms var(--lp-ease) 200ms; }
+.lp-flow-card.is-live { opacity: 1; }
+.lp-flow-card.is-live .lp-flow-card-in { visibility: visible; opacity: 1; }
+.lp-flow-card-label { margin: 0 0 14px; font-size: 0.875rem; font-weight: 500; color: var(--lp-text); }
+.lp-flow-card .lp-dev-tag { margin: auto 0 0; padding-top: 16px; }
+
+@media (min-width: 1024px) {
+  .lp-fr.is-hold { opacity: 1; }
+  .lp-fr.is-result { display: none; }
+}
+@media (max-width: 1023px) {
+  .lp-flow { grid-template-columns: 240px 300px; column-gap: 32px; justify-content: center; }
+  .lp-flow-stage { grid-template-columns: 300px; }
+  .lp-flow-link, .lp-flow-card { display: none; }
+  .lp-flow-step.is-result { display: block; }
+  .lp-flow-step.is-result .lp-flow-step-btn { height: 56px; }
+}
+@media (max-width: 768px) {
+  .lp-flow { display: flex; flex-direction: column; align-items: stretch; gap: 24px; }
+  .lp-flow-stage { order: -1; height: 560px; grid-template-columns: 272px; justify-content: center; }
+  .lp-dev.lp-frame { width: 272px; height: 560px; }
+  .lp-flow-step-btn, .lp-flow-step.is-result .lp-flow-step-btn { height: 48px; padding: 0 12px; align-items: center; }
+  .lp-flow-step-text { padding-top: 0; }
+  .lp-flow-step-detail { display: none; }
+  .lp-feature[id], .lp-more-row[id] { scroll-margin-top: 123px; }
+  .lp-more-h3 { margin-top: 56px; }
+  .lp-more-row { grid-template-columns: 20px minmax(0, 1fr); column-gap: 12px; }
+}
+
+/* ---------- The drawn screens (shared) ---------- */
+.lp-dev-screen p { margin: 0; }
+.lp-m-pad { padding: 8px 16px 16px; }
+.lp-m-title { font-size: 1.125rem; font-weight: 600; letter-spacing: -0.01em; color: var(--lp-text); }
+.lp-m-list { margin-top: 10px; }
+.lp-m-row { position: relative; display: grid; grid-template-columns: 30px minmax(0, 1fr) auto; column-gap: 10px; align-items: center; padding: 10px 0; }
+.lp-m-row + .lp-m-row { border-top: 1px solid var(--lp-app-line); }
+.lp-m-row::after { content: ''; position: absolute; inset: 2px -8px; border-radius: 8px; background: var(--lp-tint); opacity: 0; pointer-events: none; }
+.lp-m-av {
+  display: inline-flex; align-items: center; justify-content: center; width: 30px; height: 30px; border-radius: 50%;
+  background: var(--lp-app-control); border: 1px solid var(--lp-app-line);
+  font-size: 0.6875rem; font-weight: 500; color: var(--lp-muted);
+}
+.lp-m-who { display: grid; gap: 1px; min-width: 0; }
+.lp-m-name { font-size: 0.875rem; font-weight: 500; color: var(--lp-text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.lp-m-status { font-size: 0.8125rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-variant-numeric: tabular-nums; }
+.lp-m-status.is-red { color: var(--lp-red); font-weight: 600; }
+.lp-m-status.is-amber { color: var(--lp-amber); font-weight: 600; }
+.lp-m-status.is-green { color: var(--lp-green); font-weight: 400; }
+.lp-m-btn {
+  padding: 5px 10px; border-radius: 8px; background: var(--lp-app-control); border: 1px solid var(--lp-app-line);
+  font-size: 0.75rem; font-weight: 500; color: var(--lp-app-dim);
+}
+@keyframes lpPress { 0%, 100% { transform: none; } 45% { transform: scale(0.94); } }
+@keyframes lpTap { 0% { opacity: 0; } 35% { opacity: 1; } 100% { opacity: 0.7; } }
+@keyframes lpBlip { 0% { opacity: 0; } 2% { opacity: 1; } 98% { opacity: 1; } 100% { opacity: 0; } }
+.lp-fr.is-live .lp-m-row.is-tap::after { animation: lpTap 700ms ease-out 1600ms both; }
+.lp-fr.is-live .lp-m-btn.is-press { animation: lpPress 260ms ease-out 800ms; }
+
+/* Flow A, the record */
+.lp-m-back { display: flex; align-items: center; gap: 2px; margin: 0 0 8px -4px !important; font-size: 0.8125rem; color: var(--lp-muted); }
+.lp-m-stats {
+  display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); margin: 14px 0 16px; padding: 10px 0;
+  border-top: 1px solid var(--lp-app-line); border-bottom: 1px solid var(--lp-app-line);
+}
+.lp-m-stat { display: grid; gap: 2px; align-content: start; min-width: 0; }
+.lp-m-stat + .lp-m-stat { border-left: 1px solid var(--lp-app-line); padding-left: 10px; }
+.lp-m-stat-label { font-family: var(--lp-mono); font-size: 0.6875rem; letter-spacing: 0.04em; text-transform: uppercase; color: var(--lp-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.lp-m-stat-value { font-size: 1rem; font-weight: 600; color: var(--lp-text); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.lp-m-unit, .lp-m-change { font-size: 0.75rem; font-weight: 400; color: var(--lp-muted); }
+.lp-m-cap { font-size: 0.8125rem; color: var(--lp-muted); margin-bottom: 8px !important; }
+.lp-m-days { display: grid; grid-template-columns: repeat(14, minmax(0, 1fr)); gap: 3px; }
+.lp-m-day {
+  aspect-ratio: 1 / 1; border-radius: 3px; background: #242424;
+  opacity: 0; transform: scale(0.8);
+  transition: opacity 250ms var(--lp-ease), transform 250ms var(--lp-ease);
+  transition-delay: calc(400ms + var(--i) * 40ms);
+}
+.lp-m-day.is-g { background: #34d399; }
+.lp-m-day.is-a { background: #fbbf24; }
+.lp-m-day.is-o { background: #fb923c; }
+.lp-fr.is-live .lp-m-day { opacity: 1; transform: none; }
+.lp-m-axis { display: flex; justify-content: space-between; margin-top: 6px; font-size: 0.6875rem; color: var(--lp-muted); }
+
+/* Flow A, the toast (always-dark, as in the app) */
+.lp-m-toast {
+  position: absolute; left: 12px; right: 12px; bottom: 16px;
+  display: flex; align-items: center; gap: 8px; padding: 12px 14px; border-radius: 12px;
+  background: #1a1d1b; border: 1px solid var(--lp-line-strong); box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
+  font-size: 0.8125rem; color: var(--lp-text);
+  opacity: 0; transform: translateY(8px); transition: opacity 250ms var(--lp-ease) 1100ms, transform 250ms var(--lp-ease) 1100ms;
+}
+.lp-m-toast svg { color: var(--lp-green); flex: none; }
+.lp-fr.is-live .lp-m-toast { opacity: 1; transform: none; }
+
+/* Flow A, the result: the in-app notice and the email */
+.lp-m-msgs { display: grid; gap: 10px; margin-top: 12px; }
+.lp-flow-card .lp-m-msgs { margin-top: 0; }
+.lp-m-msg { display: grid; gap: 3px; padding: 12px 14px; border-radius: 12px; background: var(--lp-app-panel); border: 1px solid var(--lp-app-line); }
+/* Sentence case, not mono caps: the email label ("Email, if he gets nudge
+   emails") wrapped to two lines in caps inside the 260px card. */
+.lp-m-msg-head {
+  display: flex; align-items: center; gap: 6px; margin-bottom: 4px !important;
+  font-size: 0.75rem; font-weight: 500; color: var(--lp-muted);
+}
+.lp-m-msg-title { font-size: 0.875rem; font-weight: 500; color: var(--lp-text); }
+.lp-m-msg-sub { font-size: 0.8125rem; color: var(--lp-muted); }
+/* In the phone (below 1024) the result is centred in the screen, the two
+   messages a size up (design-review F4, the designer's "centre the heading and
+   two cards" option). Same strings, nothing added. */
+.lp-m-pad.is-balance { display: flex; flex-direction: column; justify-content: center; height: 100%; padding-bottom: 46px; }
+.lp-m-pad.is-balance .lp-m-msgs { margin-top: 20px; gap: 16px; }
+.lp-m-pad.is-balance .lp-m-msg { gap: 6px; padding: 18px 16px; }
+.lp-m-pad.is-balance .lp-m-msg-head { margin-bottom: 6px !important; }
+.lp-m-pad.is-balance .lp-m-msg-title { font-size: 1rem; }
+.lp-m-pad.is-balance .lp-m-msg-sub { font-size: 0.875rem; }
+
+/* Flow B, the invite sheet over the client list */
+.lp-m-behind .lp-m-title { color: var(--lp-muted); }
+.lp-m-dim { position: absolute; inset: 0; background: rgba(0, 0, 0, 0.55); }
+.lp-m-sheet {
+  position: absolute; left: 0; right: 0; bottom: 0; top: 56px; padding: 8px 16px 16px;
+  background: var(--lp-app-panel); border-top: 1px solid var(--lp-app-line); border-radius: 16px 16px 0 0;
+}
+.lp-m-grab { display: block; width: 36px; height: 4px; margin: 0 auto 12px; border-radius: 2px; background: rgba(255, 255, 255, 0.15); }
+.lp-m-sheet .lp-m-title { margin-bottom: 12px !important; }
+.lp-m-textarea {
+  display: grid; align-content: start; gap: 2px; height: 132px; padding: 10px; border-radius: 8px;
+  background: var(--lp-app-control); border: 1px solid var(--lp-app-line);
+  font-family: var(--lp-mono); font-size: 0.6875rem; line-height: 1.6; color: var(--lp-app-dim);
+}
+.lp-m-tline {
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  opacity: 0; transition: opacity 200ms var(--lp-ease); transition-delay: calc(300ms + var(--i) * 450ms);
+}
+.lp-fr.is-live .lp-m-tline { opacity: 1; }
+.lp-m-cta {
+  display: inline-flex; margin-top: 14px; padding: 9px 16px; border-radius: 8px;
+  background: var(--lp-accent); color: var(--lp-on-accent); font-size: 0.8125rem; font-weight: 600;
+}
+.lp-fr.is-live .lp-m-cta.is-press-late { animation: lpPress 260ms ease-out 2400ms; }
+.lp-m-sum { font-size: 0.875rem; color: var(--lp-text); }
+.lp-m-sum span { color: var(--lp-muted); }
+.lp-m-rv-list { margin-top: 6px; }
+.lp-m-rv {
+  display: grid; gap: 1px; padding: 7px 0;
+  opacity: 0; transition: opacity 200ms var(--lp-ease); transition-delay: calc(150ms + var(--i) * 150ms);
+}
+.lp-m-rv + .lp-m-rv { border-top: 1px solid var(--lp-app-line); }
+.lp-fr.is-live .lp-m-rv { opacity: 1; }
+.lp-m-rv .lp-m-name { font-size: 0.8125rem; }
+.lp-m-rv-plan { font-size: 0.6875rem; color: var(--lp-muted); font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.lp-m-rv-status { font-size: 0.75rem; color: var(--lp-muted); }
+.lp-m-rv-status.is-blocked { color: var(--lp-app-dim); }
+.lp-m-swap { position: relative; height: 1.5em; }
+.lp-m-swap span, .lp-m-sending span { position: absolute; left: 0; top: 0; white-space: nowrap; }
+.lp-m-swap-a { opacity: 0; }
+.lp-fr.is-live .lp-m-swap-a { animation: lpBlip 1500ms linear both; }
+.lp-m-swap-b, .lp-m-done { opacity: 0; transition: opacity 250ms var(--lp-ease) 1500ms; }
+.lp-fr.is-live .lp-m-swap-b, .lp-fr.is-live .lp-m-done { opacity: 1; }
+.lp-m-sending { position: relative; height: 22px; font-size: 0.875rem; color: var(--lp-text); font-variant-numeric: tabular-nums; }
+.lp-m-sending span { opacity: 0; }
+.lp-fr.is-live .lp-m-sending span { animation: lpBlip 500ms linear both; animation-delay: calc(var(--i) * 500ms); }
+.lp-m-done { display: grid; gap: 8px; margin-top: -22px; }
+.lp-m-done-line { font-size: 0.875rem; color: var(--lp-text); }
+.lp-m-done-note { font-size: 0.8125rem; line-height: 1.45; color: var(--lp-muted); }
+
+/* Flow B, the result: the client's Today against the pasted targets.
+   Metric colours are fills only; numbers stay neutral; no grade colour. */
+.lp-m-today { display: grid; gap: 14px; }
+/* In the phone frame the Today block fills the screen, as the app's Today
+   panel does: label above, the figure large, then the bar. Same figures, no
+   new content; the frame no longer reads as half empty. The 260px result
+   card keeps the compact rows. */
+.lp-m-pad.is-fill .lp-m-today { gap: 26px; }
+.lp-m-pad.is-fill .lp-m-today-head { margin-bottom: 4px; }
+.lp-m-pad.is-fill .lp-m-bar-row { flex-direction: column; align-items: flex-start; gap: 4px; }
+.lp-m-pad.is-fill .lp-m-bar-num { font-size: 1.5rem; font-weight: 600; letter-spacing: -0.02em; }
+.lp-m-pad.is-fill .lp-m-bar-num span { font-size: 0.875rem; letter-spacing: 0; }
+.lp-m-pad.is-fill .lp-m-track { height: 8px; margin-top: 10px; border-radius: 4px; }
+.lp-m-today-head { display: flex; justify-content: space-between; font-size: 0.875rem; font-weight: 500; color: var(--lp-text); }
+.lp-m-today-head span + span { color: var(--lp-muted); font-weight: 400; }
+.lp-m-bar-row { display: flex; justify-content: space-between; align-items: baseline; font-size: 0.8125rem; color: var(--lp-muted); }
+.lp-m-bar-num { color: var(--lp-text); font-weight: 500; font-variant-numeric: tabular-nums; }
+.lp-m-bar-num span { color: var(--lp-muted); font-weight: 400; }
+.lp-m-track { display: block; height: 6px; margin-top: 6px; border-radius: 3px; background: var(--lp-app-control); overflow: hidden; }
+.lp-m-fill {
+  display: block; height: 100%; transform: scaleX(0); transform-origin: left center;
+  transition: transform 600ms var(--lp-ease); transition-delay: calc(200ms + var(--i, 0) * 80ms);
+}
+.lp-m-fill.is-cal { background: var(--lp-cal); }
+.lp-m-fill.is-protein { background: var(--lp-protein); }
+.lp-m-fill.is-carbs { background: var(--lp-carbs); }
+.lp-m-fill.is-fat { background: var(--lp-fat); }
+.lp-fr.is-live .lp-m-fill, .lp-flow-card.is-live .lp-m-fill { transform: scaleX(var(--pct)); }
+
+/* Reduced motion: nothing moves, every state is the final one. */
+.lp-flow.is-static *, .lp-flow.is-static *::before, .lp-flow.is-static *::after { transition: none !important; animation: none !important; }
+@media (prefers-reduced-motion: reduce) {
+  .lp-flow *, .lp-flow *::before, .lp-flow *::after { transition: none !important; animation: none !important; }
 }

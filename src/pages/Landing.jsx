@@ -3,9 +3,18 @@ import { Link } from 'react-router-dom'
 import { Analytics } from '@vercel/analytics/react'
 import { track } from '@vercel/analytics'
 import Logo from '../components/Logo'
+import FeaturesMenu from '../components/landing/FeaturesMenu'
+import FlowDemo from '../components/landing/FlowDemo'
+import LpIcon from '../components/landing/icons'
 import {
   faq,
+  featureMenu,
   finalCta,
+  flows,
+  history,
+  liveMenuGroups,
+  mock,
+  more,
   footer,
   founding,
   hero,
@@ -18,6 +27,34 @@ import './landing.css'
 
 const signupPath = '/login?mode=signup&role=coach'
 const brandName = meta.title.split(' — ')[0]
+const menuGroups = liveMenuGroups(featureMenu)
+const flowLabels = { pause: flows.pause, play: flows.play, sample: flows.sample }
+
+// A "More in Gardnr" row (and the history row under Flow B): text only, a
+// jump target for the Features menu. ux.md §3, spec.md §4 (no mini mocks).
+function MoreRow({ item }) {
+  return (
+    <article id={item.id} className="lp-more-row" aria-labelledby={`${item.id}-h`}>
+      <LpIcon name={item.icon} size={20} className="lp-more-ico" />
+      <div>
+        <p className="lp-more-group">{item.group}</p>
+        <h3 id={`${item.id}-h`} className="lp-more-name" tabIndex={-1}>{item.name}</h3>
+        <p className="lp-more-copy">{item.copy}</p>
+      </div>
+    </article>
+  )
+}
+
+// A flow section's heading block.
+function FlowHead({ flow }) {
+  return (
+    <>
+      <p className="lp-mono-label">{flow.eyebrow}</p>
+      <h2 id={`${flow.id}-h`} className={`lp-h2${flow.lede ? ' lp-h2-tight' : ''}`} tabIndex={-1}>{flow.h2}</h2>
+      {flow.lede && <p className="lp-section-lede">{flow.lede}</p>}
+    </>
+  )
+}
 
 // Monochrome social glyphs, drawn in currentColor so the footer's hover state
 // tints them without extra rules. Add a platform by adding a case + a content
@@ -369,6 +406,13 @@ export default function Landing() {
           <span className="lp-brand-name">{brandName.toLowerCase()}</span>
         </Link>
         <div className="lp-nav-links">
+          <FeaturesMenu
+            label={nav.features}
+            groups={menuGroups}
+            panelId={featureMenu.id}
+            onOpen={() => track('features_menu_open')}
+            onPick={(id) => track('features_menu_item', { id })}
+          />
           {nav.links.map(([href, label]) => (
             <a key={href} href={href} className="lp-nav-link">{label}</a>
           ))}
@@ -449,6 +493,14 @@ export default function Landing() {
         </div>
       </section>
 
+      {/* FLOW A: spot, see why, act. The whole loop on the coach's phone. */}
+      <section id={flows.spot.id} className="lp-section" aria-labelledby={`${flows.spot.id}-h`}>
+        <div className="lp-section-inner">
+          <FlowHead flow={flows.spot} />
+          <FlowDemo kind="spot" flow={flows.spot} mock={mock.spot} labels={flowLabels} />
+        </div>
+      </section>
+
       {/* FEATURES: three things a spreadsheet can't do, each with a real screen */}
       <section id="features" className="lp-section">
         <div className="lp-section-inner">
@@ -456,10 +508,10 @@ export default function Landing() {
           <h2 className="lp-h2">{instruments.h2}</h2>
           <div className="lp-features">
             {instruments.items.map((f, i) => (
-              <article key={f.title} className="lp-feature">
+              <article key={f.title} id={f.anchor} className="lp-feature" aria-labelledby={`${f.anchor}-h`}>
                 <div className="lp-feature-copy">
                   <span className="lp-mono-label lp-feature-num">{String(i + 1).padStart(2, '0')}</span>
-                  <h3 className="lp-feature-title">{f.title}</h3>
+                  <h3 id={`${f.anchor}-h`} className="lp-feature-title" tabIndex={-1}>{f.title}</h3>
                   <p className="lp-feature-text">{f.copy}</p>
                 </div>
                 <figure className={`lp-feature-shot${f.tall ? ' is-tall' : ''}`}>
@@ -479,6 +531,22 @@ export default function Landing() {
                 </figure>
               </article>
             ))}
+          </div>
+          <h3 className="lp-more-h3">{more.h3}</h3>
+          <div className="lp-more">
+            {more.items.map((item) => <MoreRow key={item.id} item={item} />)}
+          </div>
+        </div>
+      </section>
+
+      {/* FLOW B: switch in three steps, then the history row. Last objection
+          before the founding offer: "my clients are somewhere else". */}
+      <section id={flows.switch.id} className="lp-section lp-band" aria-labelledby={`${flows.switch.id}-h`}>
+        <div className="lp-section-inner">
+          <FlowHead flow={flows.switch} />
+          <FlowDemo kind="switch" flow={flows.switch} mock={mock.switch} labels={flowLabels} />
+          <div className="lp-more lp-more-after">
+            <MoreRow item={history} />
           </div>
         </div>
       </section>
