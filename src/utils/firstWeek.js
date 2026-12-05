@@ -121,3 +121,14 @@ export function firstDayTargetsKey({ targets, latestSetBy, uid, failed } = {}) {
 export function showDayCompleteHint({ role, activeCoachId, everCompleted, hasEntries } = {}) {
   return role === 'client' && Boolean(activeCoachId) && everCompleted === false && Boolean(hasEntries)
 }
+
+// ── First days ───────────────────────────────────────────────────────────────
+// Is the join less than `days` days ago? The roster's History line shows only
+// in a client's first 14 days (client-setup-guide spec Q2). joinedAt is the
+// full coach_clients.created_at timestamp; unknown reads as "no".
+export function inFirstDays(joinedAt, days, now = new Date()) {
+  const t = Date.parse(joinedAt ?? '')
+  if (!Number.isFinite(t)) return false
+  const age = now.getTime() - t
+  return age < days * 86400000 // a join a moment "ahead" (clock skew) is new
+}

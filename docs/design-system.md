@@ -876,6 +876,12 @@ block. **Never hardcode a hex** — ESLint blocks it.
 | Status | `--color-success`, `--color-warning`, `--color-warning-dim`, `--color-error` |
 | Compliance "over target" | `--color-over` |
 
+**Light `--color-success` is `#15803d` (green-700), not `#16a34a`** (Dec 4 2026).
+Status words like "Done" are normal-size text and need 4.5:1; #16a34a gave
+3.20:1 on the `#fbfcfb` card. #15803d gives 4.88:1 on the card, 4.59:1 on the
+`#f4f5f4` page and 5.02:1 on white. Dark stays `#34d399` (9.58:1). Check any new
+light status colour against the card, not against white.
+
 **`--color-on-accent` is not white.** In dark mode it is `#06240f` — dark text on
 a bright accent, because white on #22c55e is ~2.3:1 and fails WCAG AA. Light mode
 flips it to `#fff`. If you write `color: '#fff'` on a green button you have
@@ -1067,7 +1073,7 @@ attributes stay unmatched — SVG `fill=`/`stroke=` are their own category.
 Widening it found a **theming bug**, not just untidy code: `ComplianceBreakdown`
 and `EnergyBalanceRead` each defined `GOOD = '#34d399'` / `WEAK = '#fbbf24'` —
 the DARK-mode values of `--color-success` / `--color-warning`, which flip to
-`#16a34a` / `#b45309` in light. Both components had been painting dark-theme
+`#16a34a` (now `#15803d`) / `#b45309` in light. Both components had been painting dark-theme
 colours on a white ground. The `MUTED` const sitting directly beneath them was
 already a token, so the conversion had simply stopped halfway.
 

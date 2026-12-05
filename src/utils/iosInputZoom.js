@@ -1,3 +1,4 @@
+import { isIOSUserAgent } from './platform'
 // iOS Safari auto-zooms the page when a form field is focused, and can leave it
 // stuck zoomed after you navigate away (e.g. tapping "Sign in" from the password
 // field). 16px inputs are meant to prevent this, but some iOS versions zoom
@@ -26,9 +27,7 @@
 // separating it from a trackpad Mac.
 function isIOS() {
   try {
-    const ua = navigator.userAgent || ''
-    return /iPad|iPhone|iPod/.test(ua)
-      || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1)
+    return isIOSUserAgent(navigator.userAgent || '', navigator.maxTouchPoints || 0)
   } catch {
     return false
   }

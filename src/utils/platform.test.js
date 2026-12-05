@@ -10,7 +10,7 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 const isNativePlatform = vi.fn()
 vi.mock('@capacitor/core', () => ({ Capacitor: { isNativePlatform: () => isNativePlatform() } }))
 
-const { isNativeApp, isCoachOnNative, hidesPaymentUI } = await import('./platform.js')
+const { isNativeApp, isCoachOnNative, hidesPaymentUI, isIOSUserAgent, isIOSWeb } = await import('./platform.js')
 
 describe('platform guards', () => {
   beforeEach(() => { isNativePlatform.mockReset() })
@@ -55,6 +55,50 @@ describe('platform guards', () => {
 
     it('hides payment UI', () => {
       expect(hidesPaymentUI()).toBe(true)
+    })
+  })
+})
+
+// Client setup guide (design.md §8 test 6). One iOS rule, shared with the
+// input-zoom guard. Device detection only, no in-app-browser sniffing.
+describe('isIOSUserAgent / isIOSWeb', () => {
+  const IPHONE = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.1 Mobile/15E148 Safari/604.1'
+  const IPAD = 'Mozilla/5.0 (iPad; CPU OS 16_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/16.0 Mobile/15E148 Safari/604.1'
+  const MAC = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.1 Safari/605.1.15'
+  const ANDROID = 'Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Mobile Safari/537.36'
+  const GMAIL_IOS = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148 GSA/340.0'
+
+  it('recognises iPhone, iPad and iPadOS reporting as a Mac with touch', () => {
+    expect(isIOSUserAgent(IPHONE, 5)).toBe(true)
+    expect(isIOSUserAgent(IPAD, 5)).toBe(true)
+    expect(isIOSUserAgent(MAC, 5)).toBe(true)
+  })
+  it('an in-app browser on iPhone still counts as iOS', () => {
+    expect(isIOSUserAgent(GMAIL_IOS, 5)).toBe(true)
+  })
+  it('a trackpad Mac, Android and nothing are not iOS', () => {
+    expect(isIOSUserAgent(MAC, 0)).toBe(false)
+    expect(isIOSUserAgent(ANDROID, 5)).toBe(false)
+    expect(isIOSUserAgent('', 0)).toBe(false)
+    expect(isIOSUserAgent(undefined, undefined)).toBe(false)
+  })
+
+  describe('isIOSWeb', () => {
+    afterEach(() => { vi.restoreAllMocks() })
+    it('is true for an iPhone browser', () => {
+      isNativePlatform.mockReturnValue(false)
+      vi.spyOn(navigator, 'userAgent', 'get').mockReturnValue(IPHONE)
+      expect(isIOSWeb()).toBe(true)
+    })
+    it('is false inside the native app, even on an iPhone', () => {
+      isNativePlatform.mockReturnValue(true)
+      vi.spyOn(navigator, 'userAgent', 'get').mockReturnValue(IPHONE)
+      expect(isIOSWeb()).toBe(false)
+    })
+    it('is false on Android', () => {
+      isNativePlatform.mockReturnValue(false)
+      vi.spyOn(navigator, 'userAgent', 'get').mockReturnValue(ANDROID)
+      expect(isIOSWeb()).toBe(false)
     })
   })
 })

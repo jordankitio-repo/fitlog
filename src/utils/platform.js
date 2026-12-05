@@ -13,6 +13,23 @@ export function isNativeApp() {
   return Capacitor.isNativePlatform()
 }
 
+// The one iOS rule. iPadOS 13+ reports itself as a Mac, and touch points are
+// the only thing separating it from a trackpad Mac. Pure, so it is testable and
+// shared with the input-zoom guard (iosInputZoom.js).
+export function isIOSUserAgent(ua = '', maxTouchPoints = 0) {
+  return /iPad|iPhone|iPod/.test(ua || '') || (/Macintosh/.test(ua || '') && maxTouchPoints > 1)
+}
+
+// A browser on iPhone or iPad, not the App Store build. An in-app browser
+// (Gmail, Instagram) counts: we do not sniff for those (client-setup-guide Q3).
+export function isIOSWeb() {
+  try {
+    return !isNativeApp() && isIOSUserAgent(navigator.userAgent || '', navigator.maxTouchPoints || 0)
+  } catch {
+    return false
+  }
+}
+
 // WHY THE COACH GATE IS A ROLE CHECK AND NOT A ROUTE LIST
 //
 // The obvious implementation is to block the coach's routes -- /check-ins,

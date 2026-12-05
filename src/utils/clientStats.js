@@ -7,7 +7,7 @@ import { resolveLockState } from './lockState'
 import { toLocalDateString, checkinPeriod, DEFAULT_CHECKIN_WEEKDAY } from './dateHelpers'
 import { latestCheckIn, coversPeriod } from './checkinLookup'
 import { calorieDayOnTarget } from './complianceBreakdown'
-import { fetchTargetLookups, constantLookup, setsAnyDay } from './targetHistory'
+import { fetchTargetHistory, constantLookup, setsAnyDay } from './targetHistory'
 import { inGrace, checkinSchedule } from './firstWeek'
 
 // relationships: [{ client_id, created_at, lock_cleared_at, checkin_interval_weeks, checkin_weekday }]
@@ -48,7 +48,10 @@ export async function computeClientStats(clientIds, relationships = []) {
   // (utils/targetHistory). If the history cannot be read, today's plan grades
   // every day, which is what the roster did before target history existed.
   let lookups = {}
-  try { lookups = await fetchTargetLookups(supabase, clientIds) }
+  // Imported-history figures ride the same read (client setup guide). null =
+  // unreadable, so the roster shows no History line rather than a wrong "none".
+  let imports = null
+  try { ({ lookups, imports } = await fetchTargetHistory(supabase, clientIds)) }
   catch (err) { console.error('Error fetching target history:', err) }
 
   const last7Days = Array.from({ length: 7 }, (_, i) => {
@@ -159,6 +162,8 @@ export async function computeClientStats(clientIds, relationships = []) {
       inGrace: inGrace({ joinedAt, lastOwnLogDate: lastLogDate }),
       firstCheckinDue: sched.firstDue,
       preFirstCheckin: sched.preFirst,
+      // Imported-history figures; null when unreadable (no line, never "none").
+      history: imports ? (imports[id] ?? { foodDays: 0, weighIns: 0 }) : null,
     }
   })
 

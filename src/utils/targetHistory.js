@@ -7,6 +7,8 @@
 // against ITS version, or a coach changing a target silently regrades the
 // client's whole record. Design: docs/target-history-design.md.
 
+import { sumImports } from './historySummary'
+
 const GRADED = 'user_id, effective_date, calories, protein, carbs, fat, cardio_minutes, steps, day_plans'
 
 export const TARGET_KEYS = ['calories', 'protein', 'carbs', 'fat', 'cardio_minutes', 'steps']
@@ -121,21 +123,36 @@ export function targetsOnDay(current, lookup, dateStr) {
   return out
 }
 
-// Versions for one or more users, grouped: { [userId]: lookup }.
-export async function fetchTargetLookups(supabase, userIds) {
+// Versions for one or more users, grouped, plus each user's imported-history
+// figures from the same history_imports read (no extra request, client setup
+// guide AC 22). `imports` is null when that read failed, so a caller can show
+// nothing rather than a wrong "none" (AC 21); otherwise every id has a sum.
+export async function fetchTargetHistory(supabase, userIds) {
   const ids = [...new Set((userIds || []).filter(Boolean))]
-  if (!ids.length) return {}
+  if (!ids.length) return { lookups: {}, imports: {} }
   const [{ data, error }, imports] = await Promise.all([
     supabase.from('target_versions').select(GRADED).in('user_id', ids),
-    supabase.from('history_imports').select('user_id, date_to').in('user_id', ids),
+    supabase.from('history_imports').select('user_id, date_to, food_days, weigh_ins').in('user_id', ids),
   ])
   if (error) throw error
   const byUser = {}
   for (const row of data || []) (byUser[row.user_id] ||= []).push(row)
   // Unreadable imports (a database without the table) leave no window, which
   // is the behaviour before imports existed.
-  const through = latestImportedDates(imports.error ? [] : imports.data)
-  return Object.fromEntries(ids.map((id) => [id, makeTargetLookup(byUser[id] || [], { ungradedThrough: through[id] || null })]))
+  const importRows = imports.error ? [] : imports.data
+  const through = latestImportedDates(importRows)
+  const lookups = Object.fromEntries(ids.map((id) => [id, makeTargetLookup(byUser[id] || [], { ungradedThrough: through[id] || null })]))
+  let sums = null
+  if (!imports.error) {
+    const summed = sumImports(importRows)
+    sums = Object.fromEntries(ids.map((id) => [id, summed[id] || { foodDays: 0, weighIns: 0 }]))
+  }
+  return { lookups, imports: sums }
+}
+
+// Versions for one or more users, grouped: { [userId]: lookup }.
+export async function fetchTargetLookups(supabase, userIds) {
+  return (await fetchTargetHistory(supabase, userIds)).lookups
 }
 
 // { [userId]: latest date_to } from history_imports rows.

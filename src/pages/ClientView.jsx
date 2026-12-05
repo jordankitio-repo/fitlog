@@ -39,7 +39,8 @@ import DayStepper from '../components/DayStepper'
 import TargetCalculator from '../components/TargetCalculator'
 import { checkTargets, checkDayPlans, dayPlansHaveErrors, dayPlansToRow, dayPlansFromRow, sameDayPlans } from '../utils/targetChecks'
 import DayPlansEditor from '../components/DayPlansEditor'
-import { fetchTargetLookup, constantLookup, targetFn, targetsOnDay, targetRange, weeklyAverage, dayTypeLabel } from '../utils/targetHistory'
+import { historyLine } from '../utils/historySummary'
+import { fetchTargetLookup, fetchTargetHistory, constantLookup, targetFn, targetsOnDay, targetRange, weeklyAverage, dayTypeLabel } from '../utils/targetHistory'
 import { mergeOrder } from '../utils/cardOrder'
 import { resolveLockState } from '../utils/lockState'
 import { ageFromBirthDate } from '../utils/biometrics'
@@ -490,6 +491,9 @@ function ClientView({ profile }) {
   // The plan in force on any day (utils/targetHistory). Every grade of a PAST
   // day reads this, never clientTargets, which is only today's plan.
   const [targetOn, setTargetOn] = useState(() => constantLookup(null))
+  // Imported-history figures for the header line: null while loading or when
+  // the read failed, so the line never says "none" wrongly (setup guide AC 21).
+  const [importSum, setImportSum] = useState(null)
   const [targetsSaved, setTargetsSaved] = useState(false)
   // What is stored, to tell an edited form from an untouched one.
   const [savedClientTargets, setSavedClientTargets] = useState(null)
@@ -1596,6 +1600,7 @@ async function toggleFlag(note) {
 }
 
   async function fetchClientTargets() {
+  setImportSum(null)
   const { data, error } = await supabase
     .from('targets')
     .select('*')
@@ -1621,8 +1626,16 @@ async function toggleFlag(note) {
   } else {
     setSavedClientTargets(EMPTY_CLIENT_TARGETS)
   }
-  const lookup = await fetchTargetLookup(supabase, clientId, data)
-  setTargetOn(() => lookup)
+  // One read for the graded history and the imported-history figures.
+  try {
+    const { lookups, imports } = await fetchTargetHistory(supabase, [clientId])
+    setTargetOn(() => lookups[clientId])
+    setImportSum(imports ? imports[clientId] : null)
+  } catch (err) {
+    console.error('Error fetching target history:', err)
+    setTargetOn(() => constantLookup(data))
+    setImportSum(null)
+  }
 }
 
   async function saveClientTargets() {
@@ -2957,6 +2970,10 @@ async function sendMessage(text) {
     groupNames.length > 0 && groupNames.join(', '),
   ].filter(Boolean)
   const factsText = facts.length > 0 && <span className="cv-head-facts">{facts.join(' \u00b7 ')}</span>
+  // Figures only, grey, its own line: a fact about the client's past, not a
+  // status (client-setup-guide ux §6a). Never in the fixed side panel.
+  const history = historyLine(importSum)
+  const historyText = history && <span className="cv-head-facts tnum">{history}</span>
   // A flagged note's first line, in the header, so an injury or an
   // allergy is in front of the coach on every visit without opening
   // Notes (Trainerize keeps a flagged injury on the profile the same
@@ -3158,6 +3175,7 @@ async function sendMessage(text) {
                 <div className="cv-head-m-name">
                   <h1>{clientProfile?.full_name || 'Client'}</h1>
                   {factsText}
+                  {historyText}
                   {statusText}
                   {flagLine}
                 </div>
@@ -3179,6 +3197,7 @@ async function sendMessage(text) {
                 <h1>{clientProfile?.full_name || 'Client'}</h1>
                 <p style={{ fontSize: 'var(--text-base)', marginTop: 'var(--space-2)' }}>{clientProfile?.email}</p>
                 {factsText && <p style={{ marginTop: 'var(--space-2)' }}>{factsText}</p>}
+                {historyText && <p style={{ marginTop: 'var(--space-2)' }}>{historyText}</p>}
                 {!hasPanel && statusText && <div style={{ marginTop: 'var(--space-4)' }}>{statusText}</div>}
                 {!hasPanel && flagLine && <div style={{ marginTop: 'var(--space-6)' }}>{flagLine}</div>}
                 {!hasPanel && lockInfo.locked && (

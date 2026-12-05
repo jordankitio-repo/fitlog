@@ -268,7 +268,9 @@
   /* Light-mode accents are darker, so filled buttons keep WHITE text. */
   --color-on-accent: #ffffff;
   /* Bright dark-mode green/amber/red are low-contrast on white — darken for light. */
-  --color-success: #16a34a;
+  /* green-700: #16a34a was 3.20:1 on the #fbfcfb card and failed 4.5:1 for
+     14px status text ("Done"); #15803d is 4.88 card / 4.59 page / 5.02 white. */
+  --color-success: #15803d;
   --color-warning: #b45309;
   --color-over: #c2410c;   /* orange-700: the bright #fb923c washes out on white */
   /* Light steps, SELECTED against #fbfcfb rather than flipped. All six checks
@@ -3840,6 +3842,57 @@ html[data-text-grown] .log-macro-line { white-space: normal; overflow: visible; 
   .today-due { display: flex; width: 100%; min-height: 44px; }
   .today-due svg { margin-left: auto; }
 }
+/* Client setup guide (docs/features/client-setup-guide/ux.md §3-§5).
+   Text on the page or panel ground: no card, no border, no tint (A1). The
+   Today row reuses .today-due; the ✕ owns the right edge, so the chevron
+   stays beside the text at every width (U6). No animation. */
+.today-setup { display: flex; align-items: center; gap: var(--space-8); }
+.today-setup .today-setup-link { flex: 1 1 auto; min-width: 0; }
+.today-setup .ds-iconbtn { min-width: 30px; min-height: 30px; justify-content: center; flex: 0 0 auto; }
+@media (max-width: 600px) {
+  .today-setup .today-setup-link svg { margin-left: 0; }
+  .today-setup .ds-iconbtn { min-width: 44px; min-height: 44px; }
+}
+/* 56px nav + 16px: where the jump from Today lands the heading. */
+.setup-guide, .setup-guide-title { scroll-margin-top: 72px; }
+.setup-guide-title {
+  margin: 0; font-size: var(--text-base); font-weight: var(--weight-medium); color: var(--color-text);
+}
+.setup-guide-title:focus { outline: none; }
+.setup-guide-desc { margin: var(--space-2) 0 0; font-size: var(--text-sm); line-height: 1.5; color: var(--color-muted); }
+.setup-eyebrow {
+  margin: 0; font-size: var(--text-xs); font-weight: var(--weight-medium); color: var(--color-muted);
+  text-transform: uppercase; letter-spacing: 0.08em;
+}
+/* Join's column already has a 16px gap: 8 more makes the 24px group break. */
+.setup-join { margin-top: var(--space-8); text-align: left; }
+.setup-steps {
+  list-style: none; margin: var(--space-8) 0 0; padding: 0;
+  display: flex; flex-direction: column; gap: var(--space-12);
+}
+.setup-step {
+  display: grid; grid-template-columns: 20px minmax(0, 1fr) auto;
+  column-gap: var(--space-8); align-items: baseline;
+}
+.setup-step-num { font-size: var(--text-sm); color: var(--color-muted); }
+.setup-step-title { margin: 0; font-size: var(--text-base); font-weight: var(--weight-medium); color: var(--color-text); }
+.setup-step-detail { margin: var(--space-2) 0 0; font-size: var(--text-sm); line-height: 1.5; color: var(--color-muted); }
+.setup-step-done {
+  justify-self: end; width: fit-content;
+  font-size: var(--text-sm); font-weight: var(--weight-normal); color: var(--color-success);
+}
+.setup-source-steps {
+  margin: var(--space-8) 0 0; padding-left: 18px;
+  font-size: var(--text-sm); line-height: 1.5; color: var(--color-text-dim);
+}
+.setup-source-steps li + li { margin-top: var(--space-4); }
+/* The coach's History line: grey figures, one line, ellipsis in the roster. */
+.rost-history {
+  display: block; margin-top: var(--space-2);
+  font-size: var(--text-xs); font-weight: var(--weight-normal); color: var(--color-muted);
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.rost-m-body .rost-history { margin-top: 0; }
 /* Under "Mark day complete": a caption, 6px below the button. The meals card
    is a flex column with a --space-md gap, so the margin takes that back. */
 .day-complete-hint {

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { makeTargetLookup, targetFn, constantLookup, resolveDay, weekdayOf, weeklyAverage, targetRange, setsAnyDay, targetsOnDay, dayTypeLabel, latestImportedDates, NO_TARGETS } from './targetHistory'
+import { makeTargetLookup, targetFn, constantLookup, resolveDay, weekdayOf, weeklyAverage, targetRange, setsAnyDay, targetsOnDay, dayTypeLabel, latestImportedDates, NO_TARGETS, fetchTargetHistory, fetchTargetLookups } from './targetHistory'
 
 const versions = [
   { effective_date: '2026-10-15', calories: 1800, protein: 150 },
@@ -139,5 +139,69 @@ describe('imported history is never graded', () => {
     expect(latestImportedDates([
       { user_id: 'a', date_to: '2026-03-01' }, { user_id: 'a', date_to: '2026-01-02' }, { user_id: 'b', date_to: '2025-12-31' },
     ])).toEqual({ a: '2026-03-01', b: '2025-12-31' })
+  })
+})
+
+// Client setup guide (design.md §8 test 7): the coach's History figures ride
+// the history_imports read the graders already make. No extra request.
+describe('fetchTargetHistory', () => {
+  function stub({ versions = [], imports = [], importsError = null } = {}) {
+    const calls = []
+    const supabase = {
+      from(table) {
+        return {
+          select(cols) {
+            calls.push({ table, cols })
+            return {
+              in: async () => (table === 'history_imports'
+                ? { data: importsError ? null : imports, error: importsError }
+                : { data: versions, error: null }),
+            }
+          },
+        }
+      },
+    }
+    return { supabase, calls }
+  }
+
+  it('sums imports per user and gives zeros to users with none', async () => {
+    const { supabase } = stub({ imports: [
+      { user_id: 'a', date_to: '2026-11-01', food_days: 60, weigh_ins: 20 },
+      { user_id: 'a', date_to: '2026-11-20', food_days: 24, weigh_ins: 11 },
+    ] })
+    const { imports } = await fetchTargetHistory(supabase, ['a', 'b'])
+    expect(imports).toEqual({ a: { foodDays: 84, weighIns: 31 }, b: { foodDays: 0, weighIns: 0 } })
+  })
+
+  it('a failed imports read gives null figures and still builds lookups', async () => {
+    const { supabase } = stub({ importsError: { message: 'nope' }, versions: [{ user_id: 'a', effective_date: '1970-01-01', calories: 2000 }] })
+    const { lookups, imports } = await fetchTargetHistory(supabase, ['a'])
+    expect(imports).toBe(null)
+    expect(lookups.a('2026-12-01').calories).toBe(2000)
+  })
+
+  it('makes exactly one history_imports read, with the counts selected', async () => {
+    const { supabase, calls } = stub()
+    await fetchTargetHistory(supabase, ['a', 'b', 'a'])
+    const reads = calls.filter((c) => c.table === 'history_imports')
+    expect(reads).toHaveLength(1)
+    expect(reads[0].cols).toBe('user_id, date_to, food_days, weigh_ins')
+  })
+
+  it('no ids: no reads, empty results', async () => {
+    const { supabase, calls } = stub()
+    expect(await fetchTargetHistory(supabase, [])).toEqual({ lookups: {}, imports: {} })
+    expect(calls).toHaveLength(0)
+  })
+
+  it('fetchTargetLookups keeps its contract (lookups only, import window intact)', async () => {
+    const { supabase } = stub({
+      versions: [{ user_id: 'a', effective_date: '1970-01-01', calories: 2000 }],
+      imports: [{ user_id: 'a', date_to: '2026-11-20', food_days: 5, weigh_ins: 0 }],
+    })
+    const lookups = await fetchTargetLookups(supabase, ['a'])
+    expect(Object.keys(lookups)).toEqual(['a'])
+    expect(lookups.a('2026-11-20')).toBe(NO_TARGETS)
+    expect(lookups.a('2026-11-21').calories).toBe(2000)
   })
 })

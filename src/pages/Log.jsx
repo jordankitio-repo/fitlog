@@ -21,7 +21,7 @@ import { inlineForSlots, sortSuggestions, MEAL_LABEL } from '../utils/suggestedM
 import { suggestedMealsCopy } from '../utils/suggestedMealsCopy'
 import SuggestionSlot from '../components/SuggestionSlot'
 import { searchFoods as fetchFoodResults } from '../utils/foodSearch'
-import { controlStyle, Icon } from '../components/ui'
+import { controlStyle, Icon, IconButton } from '../components/ui'
 import ActionSheet from '../components/ActionSheet'
 import { useLongPress } from '../hooks/useLongPress'
 import { useTabReturn, TabActiveContext } from '../hooks/useTabReturn'
@@ -45,6 +45,8 @@ import { computeClientAlerts } from '../utils/clientStats'
 import { cadenceLabel } from '../utils/cadence'
 import { formatDueDay, showDayCompleteHint } from '../utils/firstWeek'
 import { firstWeekCopy } from '../utils/firstWeekCopy'
+import { TODAY_SETUP, showSetupRow, readSetupRowDismissed, writeSetupRowDismissed } from '../utils/setupGuideCopy'
+import { useSetupPlatform } from '../hooks/useSetupPlatform'
 
 const unitConversions = {
   g: 1, oz: 28.35, ml: 1, cup: 240, tbsp: 15, tsp: 5
@@ -350,6 +352,12 @@ function Log({ session, profile, hasSoloPremium = true }) {
   // `loadSeq` drops a slow load for a day the reader has already stepped past,
   // so it cannot lift the placeholders over the day now loading.
   const [pageLoading, setPageLoading] = useState(true)
+  // Client setup guide: the Home Screen row. Dismissal is a per-device browser
+  // flag (never sent anywhere); React state holds it when storage throws.
+  const setupPlatform = useSetupPlatform()
+  const [setupDismissed, setSetupDismissed] = useState(readSetupRowDismissed)
+  const [setupSr, setSetupSr] = useState('')
+  const dayTitleRef = useRef(null)
   // The day whose records are on screen, set when its load lands: a home
   // screen Quick Action waits on it (below), so it never acts on a form that
   // is about to be replaced by the day it asked for.
@@ -1949,7 +1957,7 @@ function Log({ session, profile, hasSoloPremium = true }) {
         {/* The day type under the day's name, when the plan has one: it is
             why today's targets differ from yesterday's. */}
         <div>
-          <h1 style={{ whiteSpace: 'nowrap' }}>{dayTitle}</h1>
+          <h1 ref={dayTitleRef} tabIndex={-1} style={{ whiteSpace: 'nowrap', outline: 'none' }}>{dayTitle}</h1>
           {dayTargets?.day_type && (
             <p style={{ margin: 'var(--space-2) 0 0', fontSize: 'var(--text-sm)', color: 'var(--color-muted)' }}>{dayTypeLabel(dayTargets.day_type)}</p>
           )}
@@ -1984,6 +1992,33 @@ function Log({ session, profile, hasSoloPremium = true }) {
           <Icon name="right" size={12} strokeWidth={2.5} aria-hidden="true" />
         </Link>
       )}
+
+      {/* Client setup guide: one pointer to the Home Screen steps, only in an
+          iOS browser tab (never the home-screen app or the native app), today
+          only. Not install state: we can't know, so the client dismisses it. */}
+      {showSetupRow({
+        role: profile?.role, platform: setupPlatform, dismissed: setupDismissed,
+        isToday: selectedDate === toLocalDateString(new Date()), loading: pageLoading,
+      }) && (
+        <div className="today-setup">
+          <Link to="/profile/data#setup-guide" className="today-due today-setup-link ds-control">
+            {TODAY_SETUP.row}
+            <Icon name="right" size={12} strokeWidth={2.5} aria-hidden="true" />
+          </Link>
+          <IconButton
+            aria-label={TODAY_SETUP.dismissAria}
+            onClick={() => {
+              writeSetupRowDismissed()
+              setSetupDismissed(true)
+              setSetupSr(TODAY_SETUP.dismissedSr)
+              dayTitleRef.current?.focus({ preventScroll: true })
+            }}
+          >
+            <Icon name="x" size={14} />
+          </IconButton>
+        </div>
+      )}
+      <p className="sr-only" aria-live="polite">{setupSr}</p>
 
       {/* Workouts: every session, cardio or not (the Watch records judo and
           strength too, and a log that hid them would misrepresent the day).

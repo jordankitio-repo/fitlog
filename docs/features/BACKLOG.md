@@ -1,6 +1,6 @@
 # Feature backlog
 
-Owner: PM. Ordered. One feature in build at a time; the founder alone moves a feature to `live`.
+Owner: PM. Ordered. One feature in build at a time; the founder alone moves a feature to `live`. Exception (founder, 2026-12-04): #7 and #8 build in parallel on separate branches. Only `feat/client-setup-guide` edits this file until #8 merges.
 
 Statuses: `queued`, `in build`, `awaiting go-live`, `live`, `cut`.
 
@@ -14,6 +14,10 @@ Source: CalCoach review (2026-12-03). Gardnr already wins on free/no card/no cli
 | 4 | Help pages | queued | not yet written |
 | 5 | Ready-made branded posts | queued | not yet written |
 | 6 | First-week states | live (2026-12-04) | [spec](first-week-states/spec.md) · [sign-off](first-week-states/signoff.md) · [research](first-week-states/research/verdict.md) |
+| 7 | Client setup guide | in build (signed off round 1; screenshots pending) | [spec](client-setup-guide/spec.md) · [sign-off](client-setup-guide/signoff.md) · [brief](../strategy/kahunas-review.md) |
+| 8 | Landing features menu + flow graphics | in build (`feat/landing-features-menu`) | on its own branch |
+
+Order of work: #7 and #8 rank ahead of #4 and #5 (founder, 2026-12-04, kahunas-review Q1).
 
 ## 1. First-run guidance — live
 
@@ -48,3 +52,32 @@ From the guided-tours research (2026-12-04, founder approved): no overlay tour a
 Live 2026-12-04. Founder kept spec Q1-Q6 as built. Post-review fix: the client's Progress check-in card names the first due day while nothing is owed.
 
 Follow-ons logged during #6 (not on this branch): (a) a migrated or coach-switching client can open locked ("Progress view paused") on day 0 because the lock baseline and four client reads include pre-join and imported logs (team-log A1); FIXED and live 2026-12-04 (lock counts from the later of last own log and join date; lock reads skip imported rows). (b) `ds-fixbtn` / `ds-sortbtn` rest colour fails text contrast; move both to `--color-muted` with the InfoTip WCAG fix (verdict rank 6, team-log D3). (c) `auto-nudge` counts imported history for never-logged-since-joining clients; needs a function deploy, low priority at ~0 migrated clients (spec Q5).
+
+## 7. Client setup guide — in build
+
+Source: `docs/strategy/kahunas-review.md` (founder answered Q1-Q7 yes, 2026-12-04). Every client is on the web app until the App Store app ships. Nothing tells them to open the invite in Safari, add Gardnr to the home screen (where they sign in once more), or bring their history from their old app. The history import exists but is hidden in Profile › Data, and the coach can't see whether a client brought any. Scope: steps 0 Open in Safari → 1 Open your link → 2 Add to Home Screen → 3 Bring your history (optional). It goes in the invite email and on the join page, as one dismissible Today row (iOS web, not installed), and as the full guide in Profile › Data. The coach gets a figures-only "History" line. Cut: "Ask for history" button, stored install state, in-app animation. Small. No migration. One `notify-invite` deploy (founder). Runs alongside outreach, not in place of it.
+
+## 8. Landing features menu + flow graphics — in build (other branch)
+
+Built on `feat/landing-features-menu` by its own team. Its spec lives on that branch, not here. A Gardnr-sized "Features" dropdown (about 8 live features in Spot / See why / Act, plus Switch), each jumping to a short block on the landing page. A graphic flow per workflow (a step list beside a device that acts each step out, looping), similar to the reference but not a copy. Claims stay limited to what the code does: no offline, push or "no app store" claims, and no competitor named.
+
+## Parked from the 2026-12-04 review (with triggers)
+
+Not on the ordered list. Each one comes in when its trigger fires.
+
+**Next**
+- **Push notifications** (web push first). Order: message alerts, then nudges and check-in reminders, then quiet hours. Size: large, about 1.5 cycles. Trigger: a coach says clients ignore email. It goes ahead of offline logging (founder Q3). On iOS it only works once the app is on the home screen, which is one reason #7 comes first.
+- **Logging without signal** (queue weigh-ins and quick-add totals, sync on reconnect). Size: large, about 2 cycles. Trigger: a client reports a lost log.
+
+**Landing**
+- **"Switch in 3 steps" section.** Plain text, worded "works from your link". Founder 2026-12-04: #8's flow graphics replace the "hold until 3 real switches" gate for flows that show features already live. A section that claims real switches still waits for 3 of them.
+
+**Not now**
+- Branded app and own domain: a coach asks.
+- Menstrual cycle: a coach asks (sensitive health data).
+- Calendar and payments: billing turns on.
+- Full features mega menu with separate feature pages: the pages exist (#8 ships the small version).
+- Client-list formats for Everfit, TrueCoach and CalCoach: one question on each setup call. Nothing gets built until two coaches need one.
+- "Ask for history" button: a coach asks for it on a setup call.
+
+**Never:** workouts, exercise analysis, labs, communities, group chats, courses, challenges, AI assistant, team hub.

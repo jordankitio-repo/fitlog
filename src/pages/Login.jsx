@@ -9,6 +9,7 @@ import PasswordInput from '../components/PasswordInput'
 import { getPasswordValidationError } from '../utils/passwordValidation'
 import { buildSignupMetadata, clearReferral, readReferral } from '../utils/referral'
 import { Checkbox, controlStyle } from '../components/ui'
+import { CODE_SIGNIN_LABEL } from '../utils/setupGuideCopy'
 
 function Login() {
   const [searchParams] = useSearchParams()
@@ -429,7 +430,7 @@ function Login() {
           onClick={() => { setOtpStage('email'); setOtpEmail(email); setError('') }}
           style={textButton}
         >
-          Email me a sign-in code instead
+          {CODE_SIGNIN_LABEL}
         </button>
       )}
       </>)}

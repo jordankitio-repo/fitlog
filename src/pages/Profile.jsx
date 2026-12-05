@@ -20,6 +20,8 @@ import { SECTION_ICONS } from '../utils/sectionIcons'
 import ConfirmDialog from '../components/ConfirmDialog'
 import HistoryImport from '../components/HistoryImport'
 import SharedPhotos from '../components/SharedPhotos'
+import { SetupGuideProfile } from '../components/SetupGuide'
+import { useSetupPlatform } from '../hooks/useSetupPlatform'
 import TwoFactorSettings from '../components/TwoFactorSettings'
 import ReferralSettings from '../components/ReferralSettings'
 import TargetCalculator from '../components/TargetCalculator'
@@ -98,6 +100,7 @@ function Profile({ session, profile, subscription, soloSubscription, onProfileUp
   // The mobile bottom tab bar has no sign-out (the old hamburger did), so surface
   // it here on the Profile tab; desktop keeps sign-out in the top nav.
   const isMobile = useMediaQuery('(max-width: 600px)')
+  const setupPlatform = useSetupPlatform()
   const soloSubActive =
     !!soloSubscription &&
     ['trialing', 'active', 'past_due'].includes(soloSubscription.status) &&
@@ -1408,9 +1411,21 @@ function Profile({ session, profile, subscription, soloSubscription, onProfileUp
 
         {/* Past food and weight from another app. Not for coaches: they have
             no log of their own. */}
-        {profile?.role !== 'coach' && (
+        {/* Clients get the setup guide right above it, so step 4 sits on the
+            import control (client-setup-guide ux §5). Only once the profile
+            has loaded, so a coach never sees it flash. */}
+        {profile?.role === 'client' && (
           <>
-            <HistoryImport userId={session.user.id} isClient={profile?.role === 'client'} unitPreference={profile?.unit_preference} />
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-12)' }}>
+              <SetupGuideProfile platform={setupPlatform} />
+              <HistoryImport userId={session.user.id} isClient unitPreference={profile?.unit_preference} />
+            </div>
+            <div style={{ height: '1px', backgroundColor: 'var(--color-border)' }} />
+          </>
+        )}
+        {profile?.role !== 'client' && profile?.role !== 'coach' && (
+          <>
+            <HistoryImport userId={session.user.id} isClient={false} unitPreference={profile?.unit_preference} />
             <div style={{ height: '1px', backgroundColor: 'var(--color-border)' }} />
           </>
         )}

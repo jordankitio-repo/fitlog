@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest'
 import {
+  inFirstDays,
   GRACE_MS, inGrace, firstCheckinDue, checkinSchedule, formatJoinDay, formatDueDay,
   firstDayTargetsKey, showDayCompleteHint,
 } from './firstWeek'
@@ -207,5 +208,23 @@ describe('client Progress first check-in line', () => {
     expect(s.firstDue).toBe('2026-12-12')
     expect(firstWeekCopy.client.progress.checkinFirstDue(formatDueDay(s.firstDue, now)))
       .toBe('First check-in due Dec 12.')
+  })
+})
+
+// Client setup guide: the roster's History line, first 14 days only.
+describe('inFirstDays', () => {
+  const join = '2026-12-01T10:00:00Z'
+  const at = (ms) => new Date(Date.parse(join) + ms)
+  const DAY = 86400000
+  it('day 0 and day 13.9 are inside', () => {
+    expect(inFirstDays(join, 14, at(0))).toBe(true)
+    expect(inFirstDays(join, 14, at(13.9 * DAY))).toBe(true)
+  })
+  it('day 14 is outside', () => {
+    expect(inFirstDays(join, 14, at(14 * DAY))).toBe(false)
+  })
+  it('an unknown join is outside', () => {
+    expect(inFirstDays(null, 14)).toBe(false)
+    expect(inFirstDays('not a date', 14)).toBe(false)
   })
 })

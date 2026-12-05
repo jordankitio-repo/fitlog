@@ -1,4 +1,5 @@
 import { mfaBlocked, mfaRequiredResponse } from '../_shared/mfa.ts'
+import { setupGuideEmailHtml } from '../_shared/setupGuideEmail.ts'
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
   'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
@@ -131,8 +132,9 @@ Deno.serve(async (req) => {
             <a href="${joinUrl}" style="display: inline-block; margin-top: 16px; padding: 12px 24px; background-color: #16a34a; color: white; text-decoration: none; border-radius: 8px; font-weight: bold;">
               Accept invite
             </a>
-            <p style="margin-top: 20px; color: #888; font-size: 0.8rem;">Or paste this link into your browser:<br>${joinUrl}</p>
-            <p style="margin-top: 24px; color: #888; font-size: 0.875rem;">Gardnr — nutrition coaching that creates the conditions for growth.</p>
+            <p style="margin-top: 20px; color: #6b7280; font-size: 0.8rem;">Or paste this link into your browser:<br>${joinUrl}</p>
+            ${setupGuideEmailHtml()}
+            <p style="margin-top: 24px; color: #6b7280; font-size: 0.875rem;">Gardnr — nutrition coaching that creates the conditions for growth.</p>
           </div>
         `,
       }),

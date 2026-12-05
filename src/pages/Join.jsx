@@ -7,6 +7,9 @@ import LoadingScreen from '../components/LoadingScreen'
 import { inviteErrorMessage, DEAD_INVITE } from '../utils/inviteErrors'
 import { controlStyle } from '../components/ui'
 import { clearReferral } from '../utils/referral'
+import { SetupStepsJoin } from '../components/SetupGuide'
+import { useSetupPlatform } from '../hooks/useSetupPlatform'
+import { GUIDE, JOIN_DEAD } from '../utils/setupGuideCopy'
 
 // Accepting a coach's invite, without a password.
 //
@@ -34,6 +37,7 @@ function Join() {
   const [loading, setLoading] = useState(true)
   const [busy, setBusy] = useState(false)
   const [existingSession, setExistingSession] = useState(null)
+  const setupPlatform = useSetupPlatform()
 
   async function fetchInvitation(activeToken) {
     // Token-gated SECURITY DEFINER lookup — the invitations table is not
@@ -240,10 +244,31 @@ function Join() {
 
   if (loading) return <LoadingScreen />
 
+  // A used, invalid or missing link. Often the client already accepted (in
+  // Gmail's browser, say) and reopened the link in Safari, so this is a way
+  // in, not a dead end. /login sends a signed-in browser straight to the app.
   if (error && !invitation) return (
-    <div style={{ maxWidth: '400px', margin: '80px auto' }}>
-      <p style={{ color: 'var(--color-error)' }}>{error}</p>
+    <div style={{ maxWidth: '400px', margin: '80px auto', display: 'flex', flexDirection: 'column', gap: 'var(--space-16)' }}>
+      <Logo size={40} />
+      <div>
+        <p style={{ color: 'var(--color-error)', fontSize: 'var(--text-base)', margin: 0 }}>{error}</p>
+        <p style={{ color: 'var(--color-muted)', fontSize: 'var(--text-sm)', lineHeight: 1.5, margin: 'var(--space-4) 0 0' }}>
+          {existingSession ? JOIN_DEAD.helpSignedIn : JOIN_DEAD.helpSignedOut}
+        </p>
+      </div>
+      <Button variant="muted" fullWidth onClick={() => navigate('/login')}>
+        {existingSession ? JOIN_DEAD.open : JOIN_DEAD.signIn}
+      </Button>
     </div>
+  )
+
+  // Step 1 of the setup guide, above the form: in-app browsers can't add to
+  // the Home Screen. Shown in every browser (no in-app sniffing), never in
+  // the native app.
+  const safariLine = setupPlatform === 'native' ? null : (
+    <p style={{ color: 'var(--color-muted)', fontSize: 'var(--text-sm)', lineHeight: 1.5, margin: 0 }}>
+      {setupPlatform === 'ios' ? GUIDE.step0.joinIOS : GUIDE.step0.joinOther}
+    </p>
   )
 
   const errorLine = error
@@ -269,6 +294,7 @@ function Join() {
       <p style={{ color: 'var(--color-muted)', fontSize: 'var(--text-base)', margin: 0 }}>
         Your email: <strong style={{ color: 'var(--color-text)' }}>{invitation?.client_email}</strong>
       </p>
+      {safariLine}
 
       {existingSession ? (
         <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
@@ -329,6 +355,8 @@ function Join() {
           </p>
         </>
       )}
+
+      <SetupStepsJoin platform={setupPlatform} />
     </div>
   )
 }

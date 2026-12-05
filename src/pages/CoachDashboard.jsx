@@ -26,6 +26,8 @@ import { getInviteBlockReason } from '../utils/inviteValidation'
 import { attentionLevel, summarizeRoster, TONE_RANK } from '../utils/attentionLevel'
 import { nudgeReason } from '../utils/nudgeReason'
 import { firstWeekCopy } from '../utils/firstWeekCopy'
+import { inFirstDays } from '../utils/firstWeek'
+import { historyLine } from '../utils/historySummary'
 import { waitingFrom } from '../utils/reviewQueue'
 import { rosterStatus, LENS_HEADERS, LENS_GRADERS, lensToneRank } from '../utils/rosterStatus'
 
@@ -800,6 +802,9 @@ CHECK-IN is their latest adherence and energy, out of 10.`}>Clients</InfoTip></h
               {sortedClients.map((c) => {
                 const s = clientStats[c.client_id]
                 const status = rosterStatus(sortBy, s)
+                // Imported history, figures only, in a client's first 14 days
+                // (client-setup-guide Q2). null when unreadable: no line.
+                const history = inFirstDays(c.created_at, 14) ? historyLine(s?.history, { short: true }) : null
                 const nudge = s?.pausedUntil ? null : nudgeReason({ daysSinceLog: s?.daysSinceLog, hasCheckIn: !!s?.checkInCurrent, checkinDue: s?.checkinDue, inGrace: s?.inGrace, preFirstCheckin: s?.preFirstCheckin })
                 return (
                   compact ? (
@@ -844,6 +849,7 @@ CHECK-IN is their latest adherence and energy, out of 10.`}>Clients</InfoTip></h
                         {s?.lockInfo?.locked && status.text !== 'Locked' && (
                           <span className="rost-m-locked">Locked</span>
                         )}
+                        {history && <span className="rost-history tnum"><span className="sr-only">, </span>{history}</span>}
                       </span>
                     </Link>
                     {/* No chevron. It cannot live inside the link without
@@ -909,6 +915,7 @@ CHECK-IN is their latest adherence and energy, out of 10.`}>Clients</InfoTip></h
                         >
                           {c.client?.full_name || 'Unnamed'}
                         </Link>
+                        {history && <span className="rost-history tnum">{history}</span>}
                       </div>
                     </div>
 
