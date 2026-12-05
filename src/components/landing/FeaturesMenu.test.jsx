@@ -121,18 +121,19 @@ it('tabbing past the last item closes it; moving back to the button keeps it ope
   expect(btn().getAttribute('aria-expanded')).toBe('false')
 })
 
-it('renders 9 live items in 4 groups (Spot 2, See why 3, Act 2, Switch 2); Suggested meals is not in the DOM', () => {
+it('renders 10 live items in 4 groups (Spot 2, See why 3, Act 2, Switch 3); Suggested meals is not in the DOM', () => {
   mount()
   act(() => btn().click())
   const sections = [...panel().querySelectorAll('section')]
   expect(sections.map((s) => s.querySelector('[role="heading"]').textContent)).toEqual(['Spot', 'See why', 'Act', 'Switch'])
-  expect(sections.map((s) => s.querySelectorAll('a').length)).toEqual([2, 3, 2, 2])
-  expect(links()).toHaveLength(9)
+  expect(sections.map((s) => s.querySelectorAll('a').length)).toEqual([2, 3, 2, 3])
+  expect(links()).toHaveLength(10)
   expect(panel().textContent).not.toMatch(/Suggested meals/i)
   // Job #9: four items link to their feature page; the other five keep anchors.
+  // Job #10: Web app, last in Switch, links to its page.
   expect(links().map((a) => a.getAttribute('href'))).toEqual([
     '/features/who-needs-you-today', '/features/check-ins', '#f-grading', '/features/weekly-report',
-    '#f-trends', '#how', '#f-prep', '/features/switch', '#f-history',
+    '#f-trends', '#how', '#f-prep', '/features/switch', '#f-history', '/features/web-app',
   ])
 })
 
@@ -206,7 +207,7 @@ it('off the landing, anchors become /#anchor and navigate home; page links stay'
   act(() => btn().click())
   expect(links().map((a) => a.getAttribute('href'))).toEqual([
     '/features/who-needs-you-today', '/features/check-ins', '/#f-grading', '/features/weekly-report',
-    '/#f-trends', '/#how', '/#f-prep', '/features/switch', '/#f-history',
+    '/#f-trends', '/#how', '/#f-prep', '/features/switch', '/#f-history', '/features/web-app',
   ])
   const ev = click(links()[2])
   expect(ev.defaultPrevented).toBe(true)

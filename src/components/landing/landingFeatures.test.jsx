@@ -31,12 +31,12 @@ describe('Features menu targets', () => {
   // page or to a known feature page.
   it('every menu href resolves to an element on the page or a feature page', () => {
     const hrefs = [...document.querySelectorAll('#lp-features-menu a')].map((a) => a.getAttribute('href'))
-    expect(hrefs).toHaveLength(9)
+    expect(hrefs).toHaveLength(10)
     for (const h of hrefs) {
       if (h.startsWith('#')) expect(document.getElementById(h.slice(1)), h).not.toBeNull()
       else expect(FEATURE_SLUGS.map(featurePath), h).toContain(h)
     }
-    expect(hrefs.filter((h) => h.startsWith('/features/'))).toHaveLength(4)
+    expect(hrefs.filter((h) => h.startsWith('/features/'))).toHaveLength(5)
   })
 
   it('each anchor target has a heading to land focus on', () => {

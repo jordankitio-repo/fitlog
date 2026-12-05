@@ -448,6 +448,11 @@ export const featureMenu = {
           name: 'Bring their history',
           line: 'Clients import past food and weigh-ins.', // fact: HistoryImport.jsx:8-12
         },
+        {
+          id: 'webapp', icon: 'phone', href: '/features/web-app',
+          name: 'Web app',
+          line: 'Clients add Gardnr to their Home Screen.', // fact: vite.config.js manifest (display standalone); setupGuideCopy.js:33,36
+        },
       ],
     },
   ],

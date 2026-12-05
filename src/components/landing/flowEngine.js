@@ -32,6 +32,11 @@ export const HOLDS = {
   // not ux.md's 3000, so the connector that draws after "Send 2 invites"
   // (+2.6s) finishes before the step changes (build-notes deviation).
   invite: [3400, 2800, 2800, 3000],
+  // web-app (job #10, ux.md §4.3): your link, Share, Add to Home Screen, Add,
+  // result = 12.6s (+ fade). ux.md's [2400, 2600, 2600, 2400, 3200] is
+  // 13.55s, over the shared motion guard's 13s cap, so each hold is trimmed
+  // to just past its last beat (build-notes deviation).
+  install: [2200, 2800, 2600, 2200, 2800],
 }
 
 // Which HOLDS entry drives each feature page's flow.
@@ -40,6 +45,7 @@ export const FEATURE_HOLDS = {
   'check-ins': 'checkins',
   'weekly-report': 'report',
   switch: 'invite',
+  'web-app': 'install',
 }
 
 export function initialFlow(n, reduced) {

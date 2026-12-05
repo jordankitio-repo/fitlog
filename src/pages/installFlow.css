@@ -1,0 +1,268 @@
+/* ============================================================
+   Web app page  ·  /features/web-app  (job #10, ux.md §2-6)
+   Loaded with the FeaturePage chunk only. Landing --lp-* tokens (always
+   dark); inside the iPhones, the app's dark values (--k-*, mockKit.css)
+   and iOS 27.1's own system colours, as captured (reference/). Only
+   opacity and transform animate; every box is a fixed size from first
+   paint. Beats are keyed on .is-s<step> (InstallFlow.jsx).
+   ============================================================ */
+
+/* ---------- Hero (this page only: 40 top, 32 to the stage) ---------- */
+.lp-fp-webapp.lp-fp-hero { padding-top: 40px; }
+.lp-fp-webapp .lp-fp-copy .lp-fp-sub { margin-bottom: 20px; }
+.lp-w-note { margin: 8px 0 0; font-size: 0.85rem; color: var(--lp-muted); }
+.lp-w-client {
+  display: inline-flex; align-items: center; gap: 4px; min-height: 44px; margin-top: 0;
+  font-size: 0.95rem; font-weight: 500; color: var(--lp-text); text-decoration: none; border-radius: 6px;
+}
+.lp-w-client:hover, .lp-w-client:focus-visible { text-decoration: underline; text-underline-offset: 3px; }
+.lp-w-client:focus-visible { outline: 2px solid var(--lp-accent); outline-offset: 4px; }
+
+/* ---------- The install demo ---------- */
+.lp-w { margin-top: 24px; }
+.lp-w-grid { display: grid; grid-template-columns: 280px 536px; column-gap: 48px; justify-content: center; align-items: center; }
+.lp-w-side { display: grid; gap: 16px; }
+.lp-w-steps { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.lp-w .lp-flow-step.is-result { display: block; }
+.lp-w .lp-flow-step .lp-w-step-btn { display: flex; align-items: center; gap: 14px; height: 48px; padding: 0 12px; }
+.lp-w-step-name { white-space: nowrap; }
+.lp-w-cap { height: 72px; margin: 0; padding: 0 12px; font-size: 0.95rem; line-height: 1.5; color: var(--lp-body); }
+.lp-w-cap-name { display: none; }
+
+.lp-w-stage {
+  display: grid; grid-template-columns: 232px 72px 232px; align-items: center; height: 488px; border-radius: 20px;
+  transition: opacity 350ms var(--lp-ease), transform 120ms var(--lp-ease); -webkit-tap-highlight-color: transparent;
+}
+.lp-w-stage.is-fading { opacity: 0.35; }
+.lp-w-stage.is-control:active { transform: scale(0.995); }
+.lp-w-stage.is-control:focus-visible { outline: 2px solid var(--lp-accent); outline-offset: 6px; }
+@media (hover: hover) { .lp-w-stage.is-control { cursor: pointer; } }
+
+/* Both iPhones at the feature pages' duo scale: 232 x 484. */
+.lp-w-phone.lp-iphone { --ps: 0.54962; --pb: 8px; transition: opacity 250ms var(--lp-ease); }
+.lp-w-stage[data-act='a'] .lp-w-pb { opacity: 0.72; }
+.lp-w-stage[data-act='b'] .lp-w-pa { opacity: 0.72; transition-delay: 900ms; }
+
+.lp-w-link { position: relative; width: 100%; height: 2px; background: var(--lp-line-strong); }
+.lp-w-link span { position: absolute; inset: 0; background: var(--lp-accent); opacity: 0; transform: scale(0); transform-origin: left; }
+
+/* ---------- Inside iPhone A: Safari, iOS 27.1 ---------- */
+.lp-w-scr {
+  --w-sys: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Helvetica Neue', sans-serif;
+  --w-blue: #0a84ff; --w-sheet: #1c1c1e; --w-group: #2c2c2e; --w-sep: rgba(84, 84, 88, 0.6); --w-label2: rgba(235, 235, 245, 0.6);
+  position: absolute; inset: 0; overflow: hidden; background: var(--k-bg);
+}
+/* Its own stacking context: the app's header and tab bar (z-indexed in
+   mockKit.css) stay under Safari's menu and sheets. */
+.lp-w-page { position: absolute; z-index: 0; left: 0; right: 0; top: 0; height: 766px; overflow: hidden; }
+.lp-w-sbar {
+  position: absolute; left: 0; right: 0; bottom: 0; height: 86px; display: flex; align-items: flex-start; justify-content: space-between;
+  gap: 10px; padding: 4px 22px 0; font-family: var(--w-sys); color: #fff;
+}
+.lp-w-glass { display: flex; align-items: center; justify-content: center; height: 48px; border-radius: 24px; background: rgba(58, 58, 62, 0.92); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.1); }
+.lp-w-round { width: 48px; flex: none; }
+.lp-w-pill { flex: 1; justify-content: space-between; padding: 0 14px; }
+.lp-w-url { font-size: 17px; font-weight: 500; }
+.lp-w-menubtn { display: flex; }
+
+.lp-w-scrim { position: absolute; z-index: 1; inset: 0; background: rgba(0, 0, 0, 0.45); opacity: 0; }
+.lp-w-row { display: flex; align-items: center; gap: 16px; height: 50px; padding: 0 20px; font-family: var(--w-sys); font-size: 17px; color: #fff; position: relative; }
+.lp-w-row svg { flex: none; }
+.lp-w-row::before { content: ''; position: absolute; inset: 0; background: rgba(255, 255, 255, 0.12); opacity: 0; }
+
+/* The page menu, popped from the menu button in the address pill. */
+.lp-w-menu {
+  position: absolute; z-index: 2; left: 80px; top: 330px; width: 246px; padding: 8px 0; border-radius: 30px;
+  background: rgba(64, 64, 68, 0.97); box-shadow: 0 18px 40px rgba(0, 0, 0, 0.5);
+  opacity: 0; transform: scale(0.9); transform-origin: 18% 100%;
+}
+.lp-w-menu .lp-w-row { height: 44px; gap: 14px; padding: 0 22px; }
+.lp-w-menu hr { margin: 6px 22px; border: 0; border-top: 1px solid var(--w-sep); }
+
+/* The share sheet as it opens (ref-ios-share-sheet.png): a floating card,
+   its header and action row. The app suggestions row is not drawn. */
+.lp-w-peek {
+  position: absolute; z-index: 3; left: 12px; right: 12px; bottom: 12px; padding: 22px 20px 18px; border-radius: 40px;
+  background: rgba(58, 58, 62, 0.96); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.1); font-family: var(--w-sys); color: #fff;
+  transform: translateY(110%);
+}
+.lp-w-peekhead { display: flex; gap: 16px; padding: 4px 4px 22px; border-bottom: 1px solid var(--w-sep); }
+.lp-w-thumb { flex: none; width: 64px; height: 64px; border-radius: 12px; background: var(--k-bg); }
+.lp-w-peekt { display: grid; gap: 4px; min-width: 0; align-content: start; }
+.lp-w-peekt b { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-size: 17px; }
+.lp-w-peekt > span { font-size: 15px; color: var(--w-label2); }
+.lp-w-peekt .lp-w-opts {
+  display: inline-flex; align-items: center; gap: 4px; justify-self: start; height: 38px; margin-top: 8px; padding: 0 14px;
+  border-radius: 19px; background: rgba(120, 120, 128, 0.32); color: #fff; font-size: 16px;
+}
+.lp-w-acts.is-peek { margin: 18px 0 0; }
+
+/* Sheets: full width, under the status bar, rising from the bottom. */
+.lp-w-sheet {
+  position: absolute; z-index: 3; left: 0; right: 0; top: 62px; bottom: 0; padding: 18px 16px 0; border-radius: 38px 38px 0 0;
+  background: var(--w-sheet); font-family: var(--w-sys); color: #fff; transform: translateY(105%);
+}
+.lp-w-close {
+  position: absolute; top: 14px; right: 16px; display: flex; align-items: center; justify-content: center;
+  width: 44px; height: 44px; border-radius: 50%; background: rgba(120, 120, 128, 0.32);
+}
+.lp-w-close.is-l { position: static; }
+.lp-w-acts { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); margin: 62px 0 22px; text-align: center; font-size: 13px; line-height: 1.35; color: var(--w-label2); }
+.lp-w-acts > span { display: grid; justify-items: center; gap: 8px; }
+.lp-w-circle { display: flex; align-items: center; justify-content: center; width: 64px; height: 64px; border-radius: 50%; background: var(--w-group); color: #fff; }
+.lp-w-group { margin-bottom: 20px; border-radius: 26px; background: var(--w-group); overflow: hidden; }
+.lp-w-group .lp-w-row { height: 54px; }
+.lp-w-group .lp-w-row + .lp-w-row::after { content: ''; position: absolute; left: 58px; right: 0; top: 0; border-top: 1px solid var(--w-sep); }
+
+/* Add to Home Screen. */
+.lp-w-addhead { display: flex; align-items: center; justify-content: space-between; height: 44px; margin: 0 0 30px !important; font-size: 17px; }
+.lp-w-addhead b { font-weight: 600; }
+.lp-w-addbtn {
+  display: flex; align-items: center; justify-content: center; width: 66px; height: 44px; border-radius: 22px;
+  background: var(--w-blue); font-size: 17px; font-weight: 600; color: #fff;
+}
+.lp-w-addcard { position: relative; height: 102px; margin-bottom: 36px; border-radius: 20px; }
+.lp-w-ico { display: block; flex: none; border-radius: 22.5%; }
+.lp-w-addcard .lp-w-ico { position: absolute; left: 14px; top: 21px; }
+.lp-w-addname { position: absolute; left: 90px; right: 0; top: 0; height: 51px; display: flex; align-items: center; justify-content: space-between; padding-right: 14px; font-size: 17px; border-bottom: 1px solid var(--w-sep); }
+.lp-w-clear { display: flex; align-items: center; justify-content: center; width: 18px; height: 18px; border-radius: 50%; background: rgba(235, 235, 245, 0.3); color: var(--w-sheet); }
+.lp-w-addurl { position: absolute; left: 90px; top: 51px; height: 51px; display: flex; align-items: center; font-size: 17px; color: rgba(235, 235, 245, 0.3); }
+.lp-w-toggle { display: flex; align-items: center; justify-content: space-between; height: 52px; margin-bottom: 8px; padding: 0 16px; border-radius: 20px; font-size: 17px; }
+.lp-w-toggle i { position: relative; width: 62px; height: 28px; border-radius: 14px; background: #30d158; }
+.lp-w-toggle i::after { content: ''; position: absolute; right: 2px; top: 2px; width: 36px; height: 24px; border-radius: 12px; background: #fff; }
+.lp-w-foot { padding: 0 16px; font-size: 13px; line-height: 1.45; color: var(--w-label2); }
+
+/* ---------- Inside iPhone B: the Home Screen ---------- */
+.lp-w-home { background: radial-gradient(120% 80% at 30% 8%, #2b302d 0%, #141716 55%, #070808 100%); font-family: var(--w-sys); color: #fff; }
+.lp-w-app { position: absolute; left: 30px; top: 89px; width: 62px; display: grid; justify-items: center; gap: 6px; opacity: 0; transform: scale(0.6); }
+.lp-w-app > span { font-size: 12px; font-weight: 500; white-space: nowrap; }
+.lp-w-search {
+  position: absolute; left: 50%; top: 700px; width: 84px; height: 30px; margin-left: -42px; display: flex; align-items: center; justify-content: center; gap: 4px;
+  border-radius: 15px; background: rgba(255, 255, 255, 0.16); font-size: 13px;
+}
+.lp-w-dock { position: absolute; left: 16px; right: 16px; top: 738px; height: 94px; border-radius: 36px; background: rgba(255, 255, 255, 0.07); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.08); }
+.lp-w-open { position: absolute; inset: 0; z-index: 28; opacity: 0; transform: translate(30px, 89px) scale(0.158, 0.0728); transform-origin: 0 0; }
+
+/* The sign-in screen (Login.jsx), dark, as the standalone launch shows it. */
+.lp-w-signin { position: absolute; inset: 0; background: var(--k-bg); font-family: 'Inter', -apple-system, sans-serif; }
+.lp-w-form { position: absolute; left: 16px; right: 16px; top: 162px; display: flex; flex-direction: column; gap: 16px; }
+.lp-w-h1 { font-size: 28px; font-weight: 700; letter-spacing: -0.01em; line-height: 1.2; color: var(--k-text); }
+.lp-w-in { display: flex; align-items: center; justify-content: space-between; height: 42px; padding: 0 12px; color: #6b6b6b; }
+.lp-w-in svg { color: var(--k-muted); }
+.lp-w-go { height: 42px; font-size: 16px; }
+.lp-w-lnk { margin-top: 4px !important; text-align: center; font-size: 15px; color: var(--k-muted); }
+.lp-w-lnk.is-lg { font-size: 17px; }
+.lp-w-legal { margin-top: 18px !important; text-align: center; font-size: 12px; color: var(--k-muted); }
+.lp-w-legal u { text-underline-offset: 2px; }
+
+/* ---------- Beats ---------- */
+@keyframes lpWGrow { from { opacity: 0; transform: translateY(40%); } to { opacity: 1; transform: none; } }
+@keyframes lpWUp { from { transform: translateY(105%); } to { transform: none; } }
+@keyframes lpWDown { from { transform: none; } to { transform: translateY(105%); } }
+@keyframes lpWIn { from { opacity: 0; } to { opacity: 1; } }
+@keyframes lpWOut { from { opacity: 1; } to { opacity: 0; } }
+@keyframes lpWPop { from { opacity: 0; transform: scale(0.9); } to { opacity: 1; transform: none; } }
+@keyframes lpWHit { 0% { opacity: 0; } 20%, 100% { opacity: 1; } }
+@keyframes lpWDim { 0%, 100% { opacity: 1; } 50% { opacity: 0.4; } }
+@keyframes lpWLand { from { opacity: 0; transform: scale(0.6); } to { opacity: 1; transform: none; } }
+@keyframes lpWTap { 0%, 100% { transform: none; } 50% { transform: scale(0.92); } }
+@keyframes lpWDraw { from { opacity: 1; transform: scale(0); } to { opacity: 1; transform: none; } }
+@keyframes lpWOpen {
+  from { opacity: 0; transform: translate(30px, 89px) scale(0.158, 0.0728); }
+  35% { opacity: 1; }
+  to { opacity: 1; transform: none; }
+}
+/* 2 Share: the page menu button, the menu, Share, then the sheet as it
+   opens. */
+.is-s1 .lp-w-menubtn { animation: lpPress 260ms ease-out; }
+.is-s1 .lp-w-menu { animation: lpWPop 250ms var(--lp-ease) 250ms both, lpWOut 200ms ease 1350ms forwards; }
+.is-s1 .lp-w-menu .is-hit::before { animation: lpWHit 400ms ease 1000ms both; }
+.is-s1 .lp-w-scrim { animation: lpWIn 250ms ease 1400ms both; }
+.is-s1 .lp-w-peek { animation: lpWUp 380ms var(--lp-ease) 1450ms both; }
+/* 3 Add to Home Screen: View More, the sheet expands to its lists, the row,
+   then the sheet swaps for the Add sheet (all inside the 2,600 ms hold). */
+.is-s2 .lp-w-scrim { opacity: 1; }
+.is-s2 .lp-w-peek { transform: none; animation: lpWOut 220ms ease 650ms both; }
+.is-s2 .lp-w-peek .is-hit .lp-w-circle { animation: lpWTap 260ms ease 200ms; }
+.is-s2 .lp-w-share { animation: lpWGrow 420ms var(--lp-ease) 600ms both, lpWDown 300ms ease-in 1750ms forwards; }
+.is-s2 .lp-w-share .is-hit::before { animation: lpWHit 400ms ease 1250ms both; }
+.is-s2 .lp-w-add { animation: lpWUp 380ms var(--lp-ease) 1900ms both; }
+/* 4 Add: pressed, the sheet goes, the line draws, the icon lands. */
+.is-s3 .lp-w-addbtn { animation: lpWDim 250ms ease 250ms; }
+.is-s3 .lp-w-add { animation: lpWDown 300ms ease-in 550ms both; }
+.is-s3 .lp-w-scrim { animation: lpWOut 300ms ease 550ms both; }
+.is-s3 .lp-w-link span { animation: lpWDraw 500ms var(--lp-ease) 800ms both; }
+.is-s3 .lp-w-app { animation: lpWLand 300ms var(--lp-ease) 1300ms both; }
+/* Result: the icon is tapped and the app opens full screen to sign-in. */
+.is-s4 .lp-w-link span { opacity: 1; transform: none; }
+.is-s4 .lp-w-app { opacity: 1; transform: none; animation: lpWTap 200ms ease 300ms; }
+.is-s4 .lp-w-open { animation: lpWOpen 420ms var(--lp-ease) 550ms both; }
+
+/* Reduced motion (read once at mount): nothing moves; each step shows its
+   end frame. The result shows the Add sheet on A (the icon and the name) and
+   the opened sign-in on B, the connector drawn (ux.md §9). */
+.lp-w.is-static *, .lp-w.is-static *::before, .lp-w.is-static *::after { transition: none !important; animation: none !important; }
+.lp-w.is-static :is(.is-s1, .is-s2, .is-s4) .lp-w-scrim { opacity: 1; }
+.lp-w.is-static .is-s1 .lp-w-peek { transform: none; }
+.lp-w.is-static :is(.is-s2, .is-s4) .lp-w-add { transform: none; }
+.lp-w.is-static :is(.is-s3, .is-s4) .lp-w-app { opacity: 1; transform: none; }
+.lp-w.is-static :is(.is-s3, .is-s4) .lp-w-link span { opacity: 1; transform: none; }
+.lp-w.is-static .is-s4 .lp-w-open { opacity: 1; transform: none; }
+
+/* ---------- Install it on your device, and the four facts ---------- */
+.lp-w-sec[id] { scroll-margin-top: 80px; }
+.lp-w-intro { margin: -8px 0 0; font-size: 1rem; line-height: 1.6; color: var(--lp-body); }
+.lp-w-devs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 32px; margin-top: 40px; }
+.lp-w-dev { padding-top: 20px; border-top: 1px solid var(--lp-line); }
+.lp-w-h3 { display: flex; align-items: center; gap: 10px; margin: 0 0 16px; font-size: 1.1rem; font-weight: 600; letter-spacing: -0.02em; color: var(--lp-text); }
+.lp-w-h3 svg { color: var(--lp-muted); flex: none; }
+.lp-w-ol { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
+.lp-w-ol li { display: grid; grid-template-columns: 20px minmax(0, 1fr); column-gap: 8px; font-size: 0.95rem; line-height: 1.6; color: var(--lp-body); }
+.lp-w-ol li > span:first-child { padding-top: 3px; font-family: var(--lp-mono); font-size: 0.75rem; color: var(--lp-muted); }
+.lp-w-facts { list-style: none; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 40px 32px; max-width: 880px; margin: 40px 0 0; padding: 0; }
+.lp-w-facts li { display: grid; grid-template-columns: 20px minmax(0, 1fr); column-gap: 12px; }
+.lp-w-facts svg { margin-top: 2px; color: var(--lp-muted); }
+.lp-w-facts h3 { margin: 0 0 6px; font-size: 1.05rem; font-weight: 600; letter-spacing: -0.02em; color: var(--lp-text); }
+.lp-w-facts p { margin: 0; font-size: 0.95rem; line-height: 1.6; color: var(--lp-body); }
+
+/* ---------- Widths ---------- */
+/* Below 1024: the phones, then the stepper (44px circles on a hairline)
+   and a fixed caption box under them. */
+@media (max-width: 1023px) {
+  .lp-w-grid { grid-template-columns: minmax(0, 536px); }
+  .lp-w-side { order: 2; gap: 0; }
+  .lp-w-steps { position: relative; margin-top: 20px; display: flex; justify-content: space-between; gap: 0; }
+  .lp-w-steps::before { content: ''; position: absolute; left: 22px; right: 22px; top: 50%; height: 1px; background: var(--lp-line); }
+  .lp-w .lp-flow-step .lp-w-step-btn { width: 44px; height: 44px; padding: 0; justify-content: center; border-radius: 50%; }
+  .lp-w-step-btn .lp-flow-num { background: var(--lp-bg); }
+  .lp-w-step-name { display: none; }
+  .lp-w-cap { height: 92px; margin-top: 12px; padding: 0; line-height: 1.45; }
+  .lp-w-cap-name { display: block; margin-bottom: 4px; font-size: 1rem; font-weight: 500; color: var(--lp-text); }
+  .lp-w-cap-text { font-size: 0.9rem; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+  .lp-w-devs { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .lp-w-dev:last-child { grid-column: 1 / -1; }
+}
+@media (max-width: 767px) {
+  .lp-w-devs { grid-template-columns: minmax(0, 1fr); gap: 32px; }
+  .lp-w-facts { grid-template-columns: minmax(0, 1fr); gap: 0; }
+  .lp-w-facts li { padding: 20px 0; }
+  .lp-w-facts li + li { border-top: 1px solid var(--lp-line); }
+}
+/* Under 600: one iPhone (spec AC 26, ux.md §4.1). B sits on top of A, 280
+   wide, hidden until Add closes the sheet onto the Home Screen; no
+   connector. 589 + stepper 60 + caption 80 = 729 (<= 737 at 390 x 844).
+   Reduced motion shows the Home Screen with the icon landed (AC 23). */
+@media (max-width: 599px) {
+  .lp-w-stage { grid-template-columns: 280px; justify-content: center; height: 589px; }
+  .lp-w-phone.lp-iphone { --ps: 0.67176; }
+  .lp-w-stage .lp-w-phone { grid-area: 1 / 1; }
+  .lp-w-link { display: none; }
+  .lp-w-stage[data-act] .lp-w-pb { opacity: 0; }
+  .lp-w-stage.is-s3[data-act] .lp-w-pb { animation: lpWIn 300ms ease 600ms both; }
+  .lp-w-stage.is-s4[data-act] .lp-w-pb { opacity: 1; }
+  .lp-w.is-static .lp-w-stage[data-act] .lp-w-pb { opacity: 1; }
+  .lp-w.is-static .is-s4 .lp-w-open { opacity: 0; }
+  .lp-w-steps { margin-top: 16px; }
+  .lp-w-cap { height: 72px; margin-top: 8px; }
+  .lp-w-cap-text { -webkit-line-clamp: 2; }
+}

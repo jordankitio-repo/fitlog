@@ -12,6 +12,7 @@
     { "source": "/features/check-ins", "destination": "/features/check-ins.html" },
     { "source": "/features/weekly-report", "destination": "/features/weekly-report.html" },
     { "source": "/features/switch", "destination": "/features/switch.html" },
+    { "source": "/features/web-app", "destination": "/features/web-app.html" },
     { "source": "/(.*)", "destination": "/index.html" }
   ],
   "headers": [

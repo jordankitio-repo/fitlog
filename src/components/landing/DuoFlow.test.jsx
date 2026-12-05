@@ -12,7 +12,9 @@ import { FEATURE_HOLDS, HOLDS } from './flowEngine'
 import { runFlowGuards } from './flowGuards'
 import { flows } from '../../pages/landingContent'
 import { featureMocks, featurePages } from '../../pages/featurePagesContent'
-import { FEATURE_SLUGS } from '../../pages/featureSlugs'
+// The four two-sided pages; the web-app page's install flow has its own
+// suite (InstallFlow.test.jsx).
+import { MORE_SLUGS as FEATURE_SLUGS } from '../../pages/featureSlugs'
 
 const labels = { pause: flows.pause, play: flows.play }
 const FRAMES = {

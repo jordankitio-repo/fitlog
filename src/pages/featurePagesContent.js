@@ -1,4 +1,6 @@
-// The four public feature pages (job #9). Copy only: no markup, no logic,
+import { CODE_SIGNIN_LABEL, GUIDE } from '../utils/setupGuideCopy.js'
+
+// The public feature pages (job #9, plus web-app from job #10). Copy only: no markup, no logic,
 // no styling. Plain JS so vite.config.js can read `meta` in Node to write each
 // page's served <head>; FeaturePage.jsx (lazy chunk) renders the rest. Never
 // imported by Landing, so none of this is in the landing's entry chunk.
@@ -47,6 +49,46 @@
 //   - "accepts without a password" (not "one tap": a new client types a name,
 //     an existing account enters an emailed code) → Join.jsx:11-20
 //   - never "graded": the first 48h are grace, grey → attentionLevel.js:64, firstWeek.js
+//   web-app (job #10; docs/features/web-app-page/copy.md §9)
+//   - "add it to their Home Screen", "opens full screen with its own icon"
+//                     → vite.config.js:111-123 (manifest: name Gardnr,
+//                       start_url /, display 'standalone', icons 192/512)
+//   - iPhone / Android steps → imported from setupGuideCopy.js:16,33,36
+//                       (sources dated there); "Open your Gardnr link." is new
+//   - iPhone note "No Share button? Tap the menu beside the address, then
+//     Share. Add to Home Screen may be under View More." and the step 2/3
+//     captions → iOS 27.1 Simulator, 2026-12-05:
+//                       reference/ref-ios-safari-menu.png (Share in the page
+//                       menu), ref-ios-share-sheet.png (View More in the
+//                       sheet as it opens), ref-ios-share-sheet-more.png
+//                       (Add to Home Screen after View More). "may be": older
+//                       iOS shows Share in the bar. No tap count.
+//   - the Home Screen launch opens sign-in, sign in once more
+//                     → App.jsx:210-218,240 (showLoginAsHome when standalone
+//                       at /); setupGuideCopy.js:11,37; rendered Login.jsx:433
+//   - Computer: Chrome or Edge install. Checked 2026-12-05:
+//       support.google.com/chrome/answer/9658361 ("at the top right of the
+//       address bar, select Install"; menu › Cast, save, and share › Install
+//       page as app); learn.microsoft.com/en-us/microsoft-edge/progressive-web-apps/ux
+//       (updated 2026-09-02: "App available" icon in the Address bar, then
+//       Install). "Look for" hedges a moved menu. Not verified on a device.
+//   - "a bar says 'A new version of Gardnr is available.' Tap Update"
+//                     → PWAUpdatePrompt.jsx:102,111; signed in gets the
+//                       prompt, signed out reloads quietly (swUpdate.js:33-46).
+//                       NOT claimed: "always the latest", "updates itself".
+//   - "Profile › Appearance, System, Light or Dark; System follows your device"
+//                     → Profile.jsx:653,783-784; AppearanceControls.jsx:53;
+//                       ThemeToggle.jsx:10-16 (stored 'auto', said "System")
+//   - "Coaches get their client list. Clients get Today."
+//                     → App.jsx:174-177 (coach → CoachDashboard, else
+//                       HomeLanding), App.jsx:71-81,128 (a client lands on
+//                       Today, /log; a client paused by a lapse lands on
+//                       Progress, a rare case the copy does not spell out)
+//   NOT claimed on web-app: offline or "without signal" (the SW precache in
+//   vite.config.js:97-98 is not a product promise), push, notifications, any
+//   App Store line either way (native app in review; team-log Q2), price,
+//   "three taps" (iOS 27.1 Safari puts Share behind the page menu and Add to
+//   Home Screen behind View More: reference/ref-ios-*.png).
 //   NOT claimed anywhere: live/instant/real time, push, offline, any email
 //   always arriving, AI by name, time saved, "graded" on switch.
 
@@ -172,6 +214,89 @@ export const featurePages = {
       ],
       result: { label: 'Sam is on your roster with your targets.' },
       srSummary: 'The coach pastes a client list and sends the invites. A client opens her invite, adds her name and accepts without a password. She then appears on the coach’s list with the starting targets already set and a grey Joined today status. Sample data.',
+    },
+  },
+  'web-app': {
+    // Its own page shape (FeaturePage.jsx renders `kind: 'install'` with the
+    // install demo, the device steps and the four facts, no "How it works").
+    kind: 'install',
+    menuId: 'webapp',
+    moreLabel: 'Web app',
+    meta: {
+      title: 'Nutrition Coaching Web App for Coaches and Clients | Gardnr',
+      description: 'Your clients open Gardnr from your link and add it to their Home Screen. You get the same app on your phone and computer. Free in early access.',
+    },
+    hero: {
+      h1: 'Your clients get Gardnr on their phone from one link.',
+      subhead: 'They add it to their Home Screen. It opens full screen with its own icon. You get the same app on your phone and computer.',
+      clientLink: 'Sent here by your coach? See the steps.',
+    },
+    flow: {
+      // Visually hidden (ux.md §2). Not copy.md's "Three taps put Gardnr on a
+      // Home Screen.": on iOS 27.1 it is more than three taps (team-log
+      // 2026-12-05, engineer; the designer's proposed wording).
+      h2: 'Gardnr on a Home Screen in a few taps.',
+      steps: [
+        { name: 'Your link', caption: 'Your coach’s invite link, opened in Safari.' },
+        // iOS 27.1 (spec AC 30): Share is in Safari's page menu, Add to Home
+        // Screen behind View More (reference/ref-ios-safari-menu.png,
+        // ref-ios-share-sheet.png). Designer's words, PM-approved; marketing
+        // to confirm (build-notes deviation 9).
+        { name: 'Share', caption: 'Open Safari’s menu, then tap Share.' },
+        { name: 'Add to Home Screen', caption: 'Tap View More, then Add to Home Screen.' },
+        { name: 'Add', caption: 'Tap Add. The Gardnr icon lands on your Home Screen.' },
+      ],
+      // copy.md gives the result caption only; the label is ux.md §4.1's.
+      result: { label: 'Open it', caption: 'Open it from your Home Screen and sign in.' },
+      srSummary: 'Install demo. A client opens the coach’s invite link in Safari, opens Safari’s menu and taps Share, then View More and Add to Home Screen, then Add. The Gardnr icon appears on the Home Screen. Opening it shows the Gardnr sign-in screen.',
+    },
+    install: {
+      h2: 'Install it on your device.',
+      intro: 'Same steps for you and your clients.',
+      devices: [
+        {
+          id: 'iphone', name: 'iPhone', icon: 'phone',
+          steps: [
+            GUIDE.step0.joinIOS.replace(/^1\. /, ''),
+            'Open your Gardnr link.',
+            GUIDE.step2.ios,
+            // Page only (AC 30b), unnumbered, after the imported line kept
+            // verbatim: how iOS 27 gets there (claims block, iOS 27 entry).
+            { note: 'No Share button? Tap the menu beside the address, then Share. Add to Home Screen may be under View More.' },
+            GUIDE.step2.signInAgainLink,
+          ],
+        },
+        {
+          id: 'android', name: 'Android', icon: 'phone',
+          steps: [
+            GUIDE.step0.joinOther.slice(GUIDE.step0.joinOther.indexOf('On Android')),
+            'Open your Gardnr link.',
+            GUIDE.step2.android,
+            GUIDE.step2.signInAgainLink,
+          ],
+        },
+        {
+          // Checked 2026-12-05: Chrome shows an install icon in the address bar for
+          // installable sites, or More > Save and share > Install
+          // (developer.chrome.com/blog/how_chrome_helps_users_install_the_apps_they_value);
+          // Edge: menu > Apps > Install this site as an app. Wording kept generic.
+          id: 'computer', name: 'Computer', icon: 'monitor',
+          steps: [
+            'Open gardnr.fit in Chrome or Edge.',
+            'Look for the install icon at the right end of the address bar. Or open the browser menu and look for Install.',
+            'Gardnr opens in its own window, with its own icon.',
+          ],
+        },
+      ],
+    },
+    facts: {
+      h2: 'One app for you and your clients.',
+      items: [
+        { icon: 'phone', name: 'Opens full screen', text: 'Tap the Gardnr icon and it opens without the browser bars around it.' },
+        { icon: 'refresh', name: 'Tells you about new versions', text: 'When a new version is ready, a bar says “A new version of Gardnr is available.” Tap Update when you’re ready.' },
+        { icon: 'contrast', name: 'Light, dark, or your device', text: 'In Profile › Appearance, choose System, Light or Dark. System follows your device.' },
+        { icon: 'users', name: 'Same app, different screens', text: 'Coaches sign in and get their client list. Clients sign in and get Today. Same link, same icon.' },
+      ],
     },
   },
 }
@@ -488,5 +613,53 @@ export const featureMocks = {
         notLogged,
       ],
     },
+  },
+}
+
+// The web-app install demo (job #10, ux.md §4.4). Apple's system text is from
+// the iOS 27.1 Simulator capture of public gardnr.fit, signed out, 2026-12-05
+// (docs/features/web-app-page/reference/, README there); the app's own text
+// carries its source line; Sam's Today is the switch page's.
+const ios = {
+  // ref-ios-safari.png: the page menu button, the address, reload
+  url: 'gardnr.fit',
+  // ref-ios-safari-menu.png: Safari's page menu (Share is in here on iOS 27)
+  menu: [['translate', 'Translate Website…'], null, ['share', 'Share', 'hit'], ['bookmark', 'Add to Bookmarks'], ['bookplus', 'Add Bookmark to…'], null, ['find', 'Find on Page'], ['zoom', 'Page Zoom'], ['bell', 'Notify Me']],
+  // ref-ios-share-sheet.png: the sheet as it opens, its header (the page's
+  // title as the landing serves it to every app route, usePageHead.js:9-10;
+  // the site; Options) and its action row ending in View More. The app
+  // suggestions row is not drawn (Apple and third-party artwork).
+  peekTitle: 'Client tracking for nutrition coaches',
+  peekSite: 'gardnr.fit',
+  options: 'Options',
+  peekActions: [['copy', 'Copy'], ['bookmark', 'Add to Bookmarks'], ['glasses', 'Add to Reading List'], ['down', 'View More', 'hit']],
+  // ref-ios-share-sheet-more.png: the sheet after View More, scrolled to its lists
+  shareActions: [['copy', 'Copy'], ['bookmark', 'Add to Bookmarks'], ['glasses', 'Add to Reading List'], ['up', 'View Less']],
+  shareList: [['bookplus', 'Add Bookmark to…'], ['star', 'Add to Favorites'], ['find', 'Find on Page'], ['plusbox', 'Add to Home Screen', 'hit']],
+  shareList2: [['markup', 'Markup'], ['print', 'Print'], ['compass', 'Open in Safari']],
+  // ref-ios-add-sheet.png / -light.png
+  addTitle: 'Add to Home Screen',
+  add: 'Add',
+  addUrl: 'https://www.gardnr.fit/',
+  webApp: 'Open as Web App',
+  addNote: 'An icon will be added to your Home Screen so you can quickly access this website.',
+  // ref-ios-home-screen.png
+  search: 'Search',
+}
+featureMocks['web-app'] = {
+  ...ios,
+  name: 'Gardnr',                                // source: vite.config.js:113 (manifest short_name)
+  icon: '/apple-touch-icon.png',                 // the icon iOS shows (index.html apple-touch-icon)
+  todayM: featureMocks.switch.todayM,            // Sam's Today, as on the switch page
+  signIn: {
+    h1: 'Sign in',                               // source: Login.jsx:242
+    email: 'Email',                              // source: Login.jsx:321
+    password: 'Password',                        // source: Login.jsx:329
+    button: 'Sign in',                           // source: Login.jsx:384
+    forgot: 'Forgot password?',                  // source: Login.jsx:396
+    code: CODE_SIGNIN_LABEL,                     // source: Login.jsx:433
+    signUp: "Don't have an account? Sign up",    // source: Login.jsx:442
+    terms: 'Terms',                              // source: Login.jsx:446
+    privacy: 'Privacy',                          // source: Login.jsx:448
   },
 }

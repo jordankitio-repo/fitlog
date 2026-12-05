@@ -3,11 +3,12 @@
 import { existsSync, readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import { featureMocks, featurePages, shared } from '../src/pages/featurePagesContent.js'
-import { FEATURE_SLUGS, SITE_ORIGIN, featurePath } from '../src/pages/featureSlugs.js'
+import { FEATURE_SLUGS, MORE_SLUGS, SITE_ORIGIN, featurePath } from '../src/pages/featureSlugs.js'
 import { LEFTOVER_PLACEHOLDER, fillHead, injectPreloads, softwareApplicationJson } from '../src/pages/pageHead.js'
 import { FEATURE_HOLDS, HOLDS, loopLength } from '../src/components/landing/flowEngine.js'
 import { MARKETING_PATHS, beforeSendMarketingOnly } from '../src/components/landing/marketingPaths.js'
-import { meta } from '../src/pages/landingContent.js'
+import { featureMenu, meta } from '../src/pages/landingContent.js'
+import { GUIDE } from '../src/utils/setupGuideCopy.js'
 
 const indexHtml = readFileSync('index.html', 'utf8')
 const vercel = JSON.parse(readFileSync('vercel.json', 'utf8'))
@@ -34,7 +35,7 @@ describe('copy', () => {
     expect(Object.keys(featureMocks)).toEqual(FEATURE_SLUGS)
   })
 
-  it.each(FEATURE_SLUGS)('%s: within the limits', (slug) => {
+  it.each(MORE_SLUGS)('%s: within the limits', (slug) => {
     const p = featurePages[slug]
     expect(p.meta.title.length).toBeLessThanOrEqual(60)
     expect(p.meta.title.endsWith(' | Gardnr')).toBe(true)
@@ -55,8 +56,8 @@ describe('copy', () => {
   it('titles and descriptions are unique, and differ from the landing', () => {
     const titles = FEATURE_SLUGS.map((s) => featurePages[s].meta.title)
     const descs = FEATURE_SLUGS.map((s) => featurePages[s].meta.description)
-    expect(new Set([...titles, meta.title]).size).toBe(5)
-    expect(new Set([...descs, meta.description]).size).toBe(5)
+    expect(new Set([...titles, meta.title]).size).toBe(FEATURE_SLUGS.length + 1)
+    expect(new Set([...descs, meta.description]).size).toBe(FEATURE_SLUGS.length + 1)
   })
 
   it('no em dash, no banned claim, anywhere on the pages or in the mocks', () => {
@@ -77,12 +78,98 @@ describe('copy', () => {
   })
 
   it('each flow loops in 10-13s', () => {
-    for (const slug of FEATURE_SLUGS) {
+    for (const slug of MORE_SLUGS) {
       const holds = HOLDS[FEATURE_HOLDS[slug]]
       expect(holds).toHaveLength(4)
       expect(loopLength(holds)).toBeGreaterThanOrEqual(10000)
       expect(loopLength(holds)).toBeLessThanOrEqual(13000)
     }
+  })
+})
+
+// Job #10: the web-app page (docs/features/web-app-page/spec.md AC 10-17,
+// ux.md §12 limits).
+describe('web-app page copy', () => {
+  const p = featurePages['web-app']
+  const all = [...strings(p), ...strings(featureMocks['web-app'])]
+
+  it('within the limits', () => {
+    expect(p.meta.title).toBe('Nutrition Coaching Web App for Coaches and Clients | Gardnr')
+    expect(p.meta.title.length).toBeLessThanOrEqual(60)
+    expect(p.meta.description.length).toBeGreaterThanOrEqual(70)
+    expect(p.meta.description.length).toBeLessThanOrEqual(160)
+    expect(p.meta.description).toContain('Free in early access')
+    expect(p.hero.h1.length).toBeLessThanOrEqual(70)
+    expect(p.hero.subhead.length).toBeLessThanOrEqual(160)
+    expect(p.hero.clientLink.length).toBeLessThanOrEqual(48)
+    expect(p.moreLabel.length).toBeLessThanOrEqual(26)
+    expect(p.flow.h2.length).toBeLessThanOrEqual(60)
+    expect(p.flow.steps.map((st) => st.name)).toEqual(['Your link', 'Share', 'Add to Home Screen', 'Add'])
+    for (const st of p.flow.steps) { expect(st.name.length).toBeLessThanOrEqual(22); expect(st.caption.length).toBeLessThanOrEqual(60) }
+    expect(p.flow.result.label.length).toBeLessThanOrEqual(24)
+    expect(p.flow.result.caption.length).toBeLessThanOrEqual(60)
+    expect(p.flow.srSummary.length).toBeLessThanOrEqual(300)
+    expect(p.install.h2.length).toBeLessThanOrEqual(40)
+    expect(p.install.intro.length).toBeLessThanOrEqual(60)
+    expect(p.install.devices.map((d) => d.name)).toEqual(['iPhone', 'Android', 'Computer'])
+    for (const d of p.install.devices) {
+      expect(d.steps.filter((t) => !t.note).length).toBeLessThanOrEqual(4)
+      for (const t of d.steps) expect((t.note ?? t).length, t.note ?? t).toBeLessThanOrEqual(120)
+    }
+    // AC 30b: one page-only note, on iPhone only, right after the imported
+    // GUIDE.step2.ios; it names the page menu and View More and counts no taps.
+    const notes = p.install.devices.flatMap((d) => d.steps.filter((t) => t.note).map((t) => [d.id, t.note]))
+    expect(notes).toHaveLength(1)
+    expect(notes[0][0]).toBe('iphone')
+    expect(notes[0][1]).toMatch(/menu/)
+    expect(notes[0][1]).toMatch(/View More/)
+    const iphone = p.install.devices[0].steps
+    expect(iphone.indexOf(GUIDE.step2.ios) + 1).toBe(iphone.findIndex((t) => t.note))
+    // AC 30a: the captions match iOS 27.1's page menu and View More.
+    expect(p.flow.steps[1].caption).toMatch(/menu.*Share/)
+    expect(p.flow.steps[2].caption).toMatch(/View More.*Add to Home Screen/)
+    expect(p.facts.h2.length).toBeLessThanOrEqual(40)
+    expect(p.facts.items).toHaveLength(4)
+    for (const f of p.facts.items) { expect(f.name.length).toBeLessThanOrEqual(32); expect(f.text.length).toBeLessThanOrEqual(140) }
+  })
+
+  it('no em dash, no banned claim (offline, push, app store, fees, live, real time)', () => {
+    const extra = [/without signal/i, /\bstore\b/i, /\bfees?\b/i, /download/i, /three taps/i, /always the latest/i, /updates? itself/i, /automatic/i]
+    for (const t of all) {
+      expect(t, t).not.toContain('—')
+      for (const re of [...BANNED, ...extra]) expect(t, `${re} in "${t}"`).not.toMatch(re)
+    }
+  })
+
+  it('updates and theme are said as the code does them', () => {
+    const update = p.facts.items.find((f) => f.icon === 'refresh').text
+    expect(update).toContain('“A new version of Gardnr is available.”')
+    expect(update).toMatch(/Tap Update/)
+    const theme = p.facts.items.find((f) => f.icon === 'contrast').text
+    for (const w of ['System', 'Light', 'Dark', 'Appearance']) expect(theme).toContain(w)
+  })
+
+  it('the demo loops in 10-13s over five holds', () => {
+    const holds = HOLDS[FEATURE_HOLDS['web-app']]
+    expect(holds).toHaveLength(5)
+    expect(loopLength(holds)).toBeGreaterThanOrEqual(10000)
+    expect(loopLength(holds)).toBeLessThanOrEqual(13000)
+  })
+
+  it('the menu item sits last in Switch and links to the page', () => {
+    const sw = featureMenu.groups.find((g) => g.id === 'switch')
+    const it_ = sw.items.at(-1)
+    expect(it_).toMatchObject({ id: p.menuId, href: '/features/web-app', name: 'Web app', icon: 'phone' })
+    expect(it_.name.length).toBeLessThanOrEqual(26)
+    expect(it_.line.length).toBeLessThanOrEqual(46)
+    expect(sw.items.map((x) => x.id)).toEqual(['invite', 'history', 'webapp'])
+  })
+
+  it('the served head for /features/web-app', () => {
+    const html = fillHead(indexHtml, { ...p.meta, url: SITE_ORIGIN + featurePath('web-app') })
+    expect(html).toContain('<link rel="canonical" href="https://www.gardnr.fit/features/web-app" />')
+    expect(html).toContain('<meta property="og:url" content="https://www.gardnr.fit/features/web-app" />')
+    expect(html).toContain(`<title>${p.meta.title}</title>`)
   })
 })
 
@@ -153,9 +240,9 @@ describe('Vercel, sitemap, robots', () => {
 
 describe('analytics stays marketing-only', () => {
   const ev = (path) => ({ url: `https://www.gardnr.fit${path}` })
-  it('allows the landing, sign-in and the four pages', () => {
+  it('allows the landing, sign-in and the five pages', () => {
     for (const p of ['/', '/login', ...FEATURE_SLUGS.map(featurePath)]) expect(beforeSendMarketingOnly(ev(p))).not.toBeNull()
-    expect(MARKETING_PATHS.size).toBe(6)
+    expect(MARKETING_PATHS.size).toBe(7)
   })
   it('refuses anything else, and fails closed', () => {
     for (const p of ['/features/nope', '/features', '/client/abc', '/log', '/profile', '/check-ins']) expect(beforeSendMarketingOnly(ev(p))).toBeNull()
@@ -207,7 +294,7 @@ describe.skipIf(!built)('built HTML (dist/)', () => {
 
   it('every page has a different title, description and canonical', () => {
     const heads = ['dist/index.html', ...FEATURE_SLUGS.map((s) => `dist/features/${s}.html`)].map((f) => head(read(f)))
-    for (const k of ['title', 'description', 'canonical']) expect(new Set(heads.map((h) => h[k])).size).toBe(5)
+    for (const k of ['title', 'description', 'canonical']) expect(new Set(heads.map((h) => h[k])).size).toBe(FEATURE_SLUGS.length + 1)
   })
 
   it('the landing keeps its own head and has no price', () => {
