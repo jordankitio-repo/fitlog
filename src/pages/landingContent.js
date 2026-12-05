@@ -567,51 +567,154 @@ export const flows = {
 
 // ── Strings drawn inside the flow mocks ─────────────────────────────────────
 // Either the app's own text (with its source line) or sample data (names,
-// numbers, dates). If an app string changes, change it here too.
+// numbers, dates). If an app string changes, change it here too. Every screen
+// is drawn after the real one (docs/features/true-to-ui/reference).
+
+// A client's Today (Log.jsx), shared by Hugo's and Maya's phones.
+const todayStrings = {
+  today: 'Today',                                // source: Log.jsx:1528
+  nutrition: 'Nutrition',                        // source: Log.jsx:2142
+  emptyTitle: 'Nothing logged yet today',        // source: Log.jsx:2284
+  emptySub: 'Search a food or scan a barcode.',  // source: Log.jsx:2296
+  quickAdd: 'Quick add',                         // source: Log.jsx Quick add row
+  addFood: '+ Add food',                         // source: Log.jsx:2697
+  scan: 'Scan barcode',                          // source: Log.jsx:2698
+  copyDay: 'Copy day',                           // source: Log.jsx:2717
+  select: 'Select',                              // source: Log.jsx Nutrition header
+}
+// Macro panel labels: ClientView.jsx:3350-3353 / Log.jsx (uppercase in CSS).
+const macros = (cal, p, c, f, t = ['2,000', '150g', '200g', '67g']) => [
+  { label: 'Calories', value: cal[0], target: t[0], pct: cal[1], metric: 'cal' },
+  { label: 'Protein', value: p[0], target: t[1], pct: p[1], metric: 'protein' },
+  { label: 'Carbs', value: c[0], target: t[2], pct: c[1], metric: 'carbs' },
+  { label: 'Fat', value: f[0], target: t[3], pct: f[1], metric: 'fat' },
+]
+
+// The Clients tab's lens bar on a phone (CoachDashboard.jsx:695-750): the
+// view chips (the "View:" label is hidden on a phone), then search and the
+// sort direction (uppercase in CSS, as .ds-colhead draws it).
+const lensStrings = {
+  chips: ['Attention', 'Compliance', 'Last logged', 'Check-in'], // source: CoachDashboard.jsx:707-710
+  search: 'Search clients',                     // source: CoachDashboard.jsx:744
+  sort: 'Worst first',                          // source: CoachDashboard.jsx:733
+}
+
 export const mock = {
   spot: {
+    coachInitials: 'AR',                        // sample coach (Alex Rivera, as on the feature pages)
     rosterTitle: 'Clients',                     // source: CoachDashboard.jsx:616
+    invite: 'Invite',                           // source: CoachDashboard.jsx:624
+    // Summary tiles: CoachDashboard.jsx:90-97. Counts are sample data.
+    summary: [['At risk', '3', 'red'], ['Needs attention', '2', 'amber'], ['On track', '4', 'green']],
+    checkedIn: ['Checked in this week', '8', '8'],
+    toReview: '3 check-ins to review',          // source: CoachDashboard.jsx roster banner
+    ...lensStrings,
     nudge: 'Nudge',                             // source: CoachDashboard.jsx:867
-    // Sample clients and statuses: the hero screenshot's roster, in its order.
-    // Status words: attentionLevel.js:66-70 / :91. tone = the app's grade.
+    // Sample clients and statuses: the reference roster, in its order.
+    // Status words: attentionLevel.js:66-70 / :91. meta: CoachDashboard.jsx:127.
     roster: [
-      { name: 'Hugo Bennett', initials: 'HB', status: '6 days no log', tone: 'red', nudge: true },
-      { name: 'Iris Calder', initials: 'IC', status: 'Never logged', tone: 'red', nudge: true },
-      { name: 'Dan Moreau', initials: 'DM', status: '0/28 days on target', tone: 'red' },
-      { name: 'Gia Ferrante', initials: 'GF', status: '3 days no log', tone: 'amber', nudge: true },
-      { name: 'Tom Byrne', initials: 'TB', status: '18/28 days on target', tone: 'amber' },
-      { name: 'Ava Lindqvist', initials: 'AL', status: 'Logged today', tone: 'green' },
+      { name: 'Hugo Bennett', initials: 'HB', status: '6 days no log', tone: 'red', nudge: true, meta: ['Adh 4/10 · Energy 3/10'] },
+      { name: 'Iris Calder', initials: 'IC', status: 'Never logged', tone: 'red', nudge: true, meta: ['No targets set', 'History: none'] },
+      { name: 'Dan Moreau', initials: 'DM', status: '0/28 days on target', tone: 'red', meta: ['Adh 4/10 · Energy 4/10'] },
+      { name: 'Gia Ferrante', initials: 'GF', status: '3 days no log', tone: 'amber', nudge: true, meta: ['Adh 5/10 · Energy 4/10'] },
     ],
-    back: 'Clients',
-    // StatCell labels: CoachDashboard.jsx:706-707 (Compliance, Last logged),
-    // ClientView.jsx:2127 (Weight). Values are sample data.
-    stats: [
-      { label: 'Last logged', value: 'Nov 28' },
-      { label: 'Compliance', value: '9/28' },
-      { label: 'Weight', value: '182.4', unit: 'lb', change: '1.2' },
-    ],
-    gridLabel: 'Calories',                      // source: ClientView.jsx:2224
-    gridFrom: 'Nov 21',
-    gridTo: 'Today',
-    // 14 days: g on target, a under, o over, n no log (ComplianceHeatmap scale)
-    gridDays: 'gagoggaannnnnn',
+    // Hugo's record on a phone (ClientView.jsx).
+    record: {
+      name: 'Hugo Bennett',
+      since: 'Client since Sep 2026',           // source: ClientView.jsx:2969
+      history: 'History: none',                 // source: ClientView.jsx header
+      status: '6 days no log · 3/28 days on target · Awaiting your review', // source: ClientView.jsx:2928; 3/28 counts the green days in `heat`
+      nudgeToLog: 'Nudge to log',               // source: ClientView.jsx:2911
+      ciTitle: 'This week’s check-in',          // source: ClientView.jsx:3967
+      ciNew: 'New',                             // source: ClientView.jsx:2546
+      week: 'Week of Nov 29',                   // source: CheckinReview.jsx:68
+      // useCheckinWeekCells.js:76-86; values sample (nothing logged this week)
+      cells: [['Weight', null], ['Logged', '0/6', 'days'], ['Calories', null], ['Steps', null]],
+      ratings: [['Adherence', '4'], ['Energy level', '3']], // source: CheckinReview.jsx:102,106
+      notesLabel: 'Notes for coach',            // the configured form's notes field
+      notes: 'Travel midweek made dinners harder, otherwise steady.', // sample, the client's words
+      comment: 'Comment for the client (optional)…', // source: CheckinReview.jsx:141
+      markReviewed: 'Mark reviewed',            // source: CheckinReview.jsx:146
+      groundwork: 'Groundwork',                 // source: ClientView.jsx:3261
+      tools: [['prep', 'Meeting prep', 'Private brief before a call'], ['report', 'Weekly report', 'Draft to review, then send']], // source: ClientView.jsx:120,125
+      day: 'Nov 28',                            // his last logged day (sample)
+      statsTitle: 'Stats · Saturday, Nov 28',   // source: ClientView.jsx Stats card title
+      // Stat tiles (ClientView.jsx Stats card); values sample.
+      stats: [
+        { label: 'Calories', value: '1,312', sub: ['of 2,000 cal · 66%'], metric: 'cal', pct: 0.66 },
+        { label: 'Protein', value: '98g', sub: ['of 150g · 65%'], metric: 'protein', pct: 0.65 },
+        { label: 'Carbs', value: '131g', sub: ['of 200g · 66%'], metric: 'carbs', pct: 0.66 },
+        { label: 'Fat', value: '44g', sub: ['of 67g · 66%'], metric: 'fat', pct: 0.66 },
+        { label: 'Cardio', value: '33 min', sub: ['of 120 min · 28%'], metric: 'cardio', pct: 0.28 },
+        { label: 'Steps', value: '6,172', sub: ['of 10,000 · 62%'], metric: 'steps', pct: 0.62 },
+        { label: 'Weight', value: '224.6 lb', sub: ['7:15 AM', 'No change since Nov 25'], wide: true },
+      ],
+      adherence: 'Adherence',                   // source: ClientView.jsx Adherence card
+      daysLogged: 'Days logged',
+      // [label, value, of, sub, tone]: the Days logged tiles on a phone
+      // (ClientView.jsx:3428-3480, `compact` labels). Every figure is counted
+      // from `heat` below (today is Friday Dec 4, the grid's last-but-one
+      // cell): 7 days = Nov 28 only; weekday/weekend = the 90 days shown.
+      // Tones are the app's thresholds (:3437-3476); a 0 is muted.
+      adTiles: [
+        ['Streak', '0', ' days', null, 'muted'], ['7 days', '1', '/7', null, 'red'], ['30 days', '11', '/30', null, 'amber'],
+        ['Weekdays logged', '49', '/65', '75%', 'amber'], ['Weekends logged', '12', '/25', '48%', 'red'], ['Best week', '7', '/7', 'Sep 13 – Sep 19', 'green'],
+      ],
+      heatTitle: 'Calorie compliance · last 3 months', // source: ComplianceHeatmap.jsx title
+      heatToggle: ['Daily', 'Weekly'],
+      // Month labels and the week column they start over (13 weeks, Sunday first).
+      months: [['Sep', 1], ['Oct', 5], ['Nov', 10]],
+      weekdays: ['S', 'M', 'T', 'W', 'Th', 'F', 'S'],
+      // 13 weeks x 7 days, Sunday Aug 30 to Saturday Dec 5, week by week:
+      // g 90-110%, o over 110%, a 60-89%, r under 60%, n no log, x not yet.
+      // Steady through September and October, thinning in November, then
+      // nothing after Saturday Nov 28: the six grey days of his status.
+      heat: 'ggaggon' + 'gggagng' + 'ggoggag' + 'nggaggg' + 'gggngag' + 'ggagogn' + 'gaggnag'
+        + 'nganagn' + 'ngarnan' + 'ngnrann' + 'nannagn' + 'ngrnana' + 'nnnnnnx',
+      legend: [['90-110%', 'g'], ['>110%', 'o'], ['60-89%', 'a'], ['<60%', 'r'], ['No log', 'n']], // complianceScale.js
+    },
     toast: 'Nudge sent to Hugo Bennett.',       // source: CoachDashboard.jsx:376
-    // ── Hugo's phone (the result): his app with the notifications open, and
-    // the nudge email arriving as a banner over it.
-    coachFirst: 'Alex',                          // sample coach
-    coachInitials: 'AR',                         // sample coach (Alex Rivera, as on the feature pages)
-    brand: 'Gardnr',                             // source: NavBar.jsx:119 (the app bar wordmark)
-    panelTitle: 'Notifications',                 // source: NotificationCenter.jsx:323
-    panelDone: 'Done',                           // source: NotificationCenter.jsx:345 (phone sheet)
-    noticeTitle: 'Alex sent a reminder',        // source: NotificationCenter.jsx:210 (`${coachFirst} sent a reminder`)
-    noticeSub: 'Log your meals today',          // source: NotificationCenter.jsx:210 (level yellow: amber text)
-    emailFrom: 'Gardnr',                         // source: nudge-client/index.ts (from: Gardnr)
-    emailSubject: 'Time to log your day',       // source: _shared/nudgeEmail.ts:57
-    emailWhen: 'now',                            // the iOS banner's time stamp
+    // ── Hugo's phone (the result): his Today behind the notifications sheet,
+    // and the nudge email arriving as an iOS Mail banner.
+    hugo: {
+      today: { ...todayStrings,
+        macros: macros(['0', 0], ['0g', 0], ['0g', 0], ['0g', 0]),
+        tiles: [
+          { label: 'Cardio', value: '0', unit: 'min', sub: 'of 120 min', metric: 'cardio', pct: 0 },
+          { label: 'Steps', value: null, sub: 'of 10,000' },
+          { label: 'Weight', value: null, sub: 'Not logged' }, // source: Log.jsx:1677
+        ],
+        // Quick add: the client's own recent foods (sample).
+        quick: [['Greek yoghurt, berries', '294 cal · 22g P'], ['Chicken, rice and greens', '447 cal · 33g P'], ['Salmon, potatoes', '426 cal · 32g P'], ['Protein shake', '145 cal · 11g P']],
+      },
+      panelTitle: 'Notifications',               // source: NotificationCenter.jsx:323
+      panelDone: 'Done',                         // source: NotificationCenter.jsx:345 (phone sheet)
+      noticeTitle: 'Alex sent a reminder',       // source: NotificationCenter.jsx:210 (`${coachFirst} sent a reminder`)
+      noticeSub: 'Log your meals today',         // source: NotificationCenter.jsx:210 (level yellow: amber text)
+      emailFrom: 'Gardnr',                       // source: nudge-client/index.ts (from: Gardnr)
+      emailSubject: 'Time to log your day',      // source: _shared/nudgeEmail.ts:57
+      // The email's first lines, as Mail previews them: nudgeEmail.ts:59,67-68.
+      emailPreview: 'Hi Hugo, Alex noticed you haven’t logged in 6 days. A quick log today keeps your momentum going.',
+      emailWhen: 'now',                          // the iOS banner's time stamp
+    },
   },
   switch: {
+    coachInitials: 'AR',
     rosterTitle: 'Clients',
+    invite: 'Invite',
+    summary: [['At risk', '3', 'red'], ['Needs attention', '2', 'amber'], ['On track', '4', 'green']],
+    checkedIn: ['Checked in this week', '8', '8'],
+    toReview: '3 check-ins to review',
+    ...lensStrings,
+    nudge: 'Nudge',
+    roster: [
+      { name: 'Hugo Bennett', initials: 'HB', status: '6 days no log', tone: 'red', nudge: true, meta: ['Adh 4/10 · Energy 3/10'] },
+      { name: 'Iris Calder', initials: 'IC', status: 'Never logged', tone: 'red', nudge: true, meta: ['No targets set', 'History: none'] },
+      { name: 'Dan Moreau', initials: 'DM', status: '0/28 days on target', tone: 'red', meta: ['Adh 4/10 · Energy 4/10'] },
+      { name: 'Gia Ferrante', initials: 'GF', status: '3 days no log', tone: 'amber', nudge: true, meta: ['Adh 5/10 · Energy 4/10'] },
+    ],
     sheetTitle: 'Invite a list',                // source: InviteListSheet.jsx:149
+    instructions: 'One client per line: a name and an email. Columns copied from a spreadsheet work too, and can add their starting targets (calories, protein, carbs, fat, steps, cardio). Up to 50 at a time.', // source: InviteListSheet.jsx:157-158
     // A header row, so the target columns are read as targets (inviteList.js:
     // 44-58; without a header every non-email cell becomes the name).
     pasted: [
@@ -621,9 +724,11 @@ export const mock = {
       'Sam Lee,sam@example.com,2200,160,240,70',
       'Ben Ruiz,ben@example.com',
     ],
+    csvButton: 'Choose a CSV file',             // source: InviteListSheet.jsx:169
+    template: 'Download a template',            // source: InviteListSheet.jsx:171
     checkButton: 'Check list',                  // source: InviteListSheet.jsx:177
     reviewTitle: 'Check the list',              // source: InviteListSheet.jsx:149
-    summary: ['3 ready', '1 won’t be sent'],    // source: InviteListSheet.jsx:185
+    ready: ['3 ready', '1 won’t be sent'],   // source: InviteListSheet.jsx:185
     rows: [
       // plan: planSummary format (inviteList.js:103-114). status: :95 "Ready".
       { name: 'Maya Ortiz', email: 'maya@example.com', plan: '2,000 cal · 150 P · 200 C · 60 F', status: 'Ready' },
@@ -633,20 +738,33 @@ export const mock = {
       { name: 'Ben Ruiz', email: 'ben@example.com', status: 'Won’t be sent: already invited', blocked: true },
     ],
     sendButton: 'Send 3 invites',               // source: InviteListSheet.jsx:211
+    back: 'Back',                               // source: InviteListSheet.jsx:213
     sendingTitle: 'Sending invites',            // source: InviteListSheet.jsx:149
     sending: ['Sending 1 of 3…', 'Sending 2 of 3…', 'Sending 3 of 3…'], // source: InviteListSheet.jsx:220
     doneTitle: 'Invites sent',                  // source: InviteListSheet.jsx:150
     doneLine: '3 invites emailed.',             // source: InviteListSheet.jsx:228
     doneNote: 'The targets you gave are set the moment each client accepts.', // source: InviteListSheet.jsx:237
-    todayTitle: 'Today',
-    todayName: 'Maya Ortiz',
-    // Maya's day against the targets pasted above (sample numbers). Labels:
-    // ClientView.jsx:3350-3353. Fills use the metric colours, numbers stay neutral.
-    bars: [
-      { label: 'Calories', value: '1,840', target: '2,000', pct: 0.92, metric: 'cal' },
-      { label: 'Protein', value: '142', target: '150 g', pct: 0.95, metric: 'protein' },
-      { label: 'Carbs', value: '188', target: '200 g', pct: 0.94, metric: 'carbs' },
-      { label: 'Fat', value: '57', target: '60 g', pct: 0.95, metric: 'fat' },
-    ],
+    done: 'Done',                               // source: InviteListSheet.jsx:240
+    // Maya's Today against the targets pasted above (sample numbers).
+    maya: { ...todayStrings,
+      // Her first morning: breakfast is in, so the totals are breakfast's,
+      // against the targets pasted above (540 of 2,000 cal and so on).
+      macros: macros(['540', 0.27], ['38g', 0.25], ['82g', 0.41], ['9g', 0.15], ['2,000', '150g', '200g', '60g']),
+      tiles: [
+        { label: 'Cardio', value: '0', unit: 'min', sub: 'No target', metric: 'cardio', pct: 0 },
+        { label: 'Steps', value: '7,912', sub: 'No target' },
+        { label: 'Weight', value: null, sub: 'Not logged' },
+      ],
+      meals: [
+        { meal: 'Breakfast', food: 'Oats, banana, whey', line: '1 serving · 38g P · 82g C · 9g F', kcal: '540' },
+      ],
+      // Quick add is her own foods (Log.jsx:600-630), so a new client's is
+      // the one she has just logged. Then the card's buttons (:2690-2718) and
+      // Mark day complete with its first-use hint (:2735-2752).
+      quick: [['Oats, banana, whey', '540 cal · 38g P']],
+      scroll: 64,                                // scrolled past the title row, so the buttons clear the tab bar (canvas px)
+      dayComplete: 'Mark day complete',          // source: Log.jsx:2743
+      dayHint: 'Alex sees when you mark your day complete.', // source: firstWeekCopy.js:21
+    },
   },
 }

@@ -21,6 +21,7 @@ import {
   pain,
 } from './landingContent'
 import './landing.css'
+import './mockKit.css'
 
 const flowLabels = { pause: flows.pause, play: flows.play }
 

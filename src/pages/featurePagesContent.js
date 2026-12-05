@@ -189,21 +189,61 @@ export const featurePages = {
 //             'both'); the other sits at 0.72.
 //   focusX[i] the left edge (design px) of the 400px strip of the desktop
 //             that must be readable on a phone (ux.md §2.1).
+// A client's Today (Log.jsx), drawn on every client phone.
+const todayStrings = {
+  today: 'Today',                                // source: Log.jsx:1528
+  nutrition: 'Nutrition',                        // source: Log.jsx:2142
+  emptyTitle: 'Nothing logged yet today',        // source: Log.jsx:2284
+  emptySub: 'Search a food or scan a barcode.',  // source: Log.jsx:2296
+  quickAdd: 'Quick add',                         // source: Log.jsx Quick add row
+  addFood: '+ Add food',                         // source: Log.jsx:2697
+  scan: 'Scan barcode',                          // source: Log.jsx:2698
+  copyDay: 'Copy day',                           // source: Log.jsx:2717
+  select: 'Select',                              // source: Log.jsx Nutrition header
+  // Quick add: the client's own recent foods (sample).
+  quick: [['Greek yoghurt, berries', '294 cal · 22g P'], ['Chicken, rice and greens', '447 cal · 33g P'], ['Salmon, potatoes', '426 cal · 32g P'], ['Protein shake', '145 cal · 11g P']],
+}
+// The four-column macro panel (labels ClientView.jsx:3350-3353, "of" lines
+// utils/todayCells.js:9) and the Cardio / Steps / Weight tiles (:39-50).
+const macros = (v, t = ['2,000', '150g', '200g', '67g']) => [
+  { label: 'Calories', value: v[0][0], target: t[0], pct: v[0][1], metric: 'cal' },
+  { label: 'Protein', value: v[1][0], target: t[1], pct: v[1][1], metric: 'protein' },
+  { label: 'Carbs', value: v[2][0], target: t[2], pct: v[2][1], metric: 'carbs' },
+  { label: 'Fat', value: v[3][0], target: t[3], pct: v[3][1], metric: 'fat' },
+]
+const zero = [['0', 0], ['0g', 0], ['0g', 0], ['0g', 0]]
+const tiles = (cardio, steps, weight) => [
+  { label: 'Cardio', value: cardio[0], unit: 'min', sub: 'of 120 min', metric: 'cardio', pct: cardio[1] },
+  { label: 'Steps', value: steps[0], sub: 'of 10,000', metric: steps[1] ? 'steps' : undefined, pct: steps[1] },
+  weight,
+]
+const notLogged = { label: 'Weight', value: null, sub: 'Not logged' } // todayCells.js:29
+
+// The coach's desktop roster (CoachDashboard.jsx).
+const rosterStrings = {
+  url: 'gardnr.fit',
+  view: 'View:',                                // source: CoachDashboard.jsx:699
+  chips: ['Attention', 'Compliance', 'Last logged', 'Check-in'], // source: CoachDashboard.jsx:705-708
+  search: 'Search clients',                     // source: CoachDashboard.jsx:744
+  cols: ['Client', 'Status', 'Check-in'],       // source: CoachDashboard.jsx:786-796; rosterStatus.js:30
+  adherence: 'Adherence',                       // source: CoachDashboard.jsx:970
+  energy: 'Energy',                             // source: CoachDashboard.jsx:971
+}
+
 export const featureMocks = {
   'who-needs-you-today': {
     cross: [{ at: 1000, dir: 'r' }, null, null, { at: 0, dir: 'r', stay: true }],
     act: ['phone', 'desk', 'desk', 'both'],
     focusX: [0, 0, 0, 0],
-    today: 'Today',                               // source: Log.jsx:1522
-    meal: 'Breakfast',                            // source: meals.js:5
-    food: 'Greek yogurt, berries · 320 cal',      // sample
-    emptyTitle: 'Nothing logged yet today',       // source: Log.jsx:2284
-    emptySub: 'Search a food or scan a barcode.', // source: Log.jsx:2296
-    title: 'Clients',                             // source: CoachDashboard.jsx:616
-    cols: ['Client', 'Status', 'Check-in'],       // source: CoachDashboard.jsx:786-796; rosterStatus.js:30
+    ...rosterStrings,
+    // Gia's Today on day 1, breakfast in; two days later, nothing logged.
+    logged: { ...todayStrings,
+      macros: macros([['447', 0.22], ['33g', 0.22], ['45g', 0.23], ['15g', 0.22]]),
+      tiles: tiles(['0', 0], ['2,140', 0.21], notLogged),
+      meals: [{ meal: 'Breakfast', food: 'Greek yoghurt, berries, granola', line: '1 serving · 33g P · 45g C · 15g F', kcal: '447' }], // sample; meals.js:5
+    },
+    empty: { ...todayStrings, macros: macros(zero), tiles: tiles(['0', 0], [null, 0], notLogged) },
     nudge: 'Nudge',                               // source: CoachDashboard.jsx:867; shown at 2+ days, nudgeReason.js:13
-    adherence: 'Adherence',                       // source: CoachDashboard.jsx:970
-    energy: 'Energy',                             // source: CoachDashboard.jsx:971
     // Sample roster (team-log PM ruling A). Status words: attentionLevel.js:67-70, :91, :106.
     rows: {
       HB: { name: 'Hugo Bennett', status: '9/28 days on target', tone: 'red', a: 6, e: 7 },
@@ -233,15 +273,25 @@ export const featureMocks = {
     cross: [null, { at: 600, dir: 'r' }, null, { at: 0, dir: 'r', stay: true }],
     act: ['phone', 'both', 'desk', 'both'],
     focusX: [0, 140, 140, 140],
+    url: 'gardnr.fit',
+    // Ava's Progress tab, scrolled to the check-in card (Dashboard.jsx:1358-1481).
+    progress: 'Progress',                         // source: NavBar tab / Dashboard.jsx page title
+    streak: [['Current streak', '9'], ['Longest streak', '11'], ['Days logged', '51']], // labels Dashboard.jsx:1268-1291; values sample
+    days: 'days',                                 // source: Dashboard.jsx:1270 (unit)
+    streakSub: 'You’re on a roll',           // source: Dashboard.jsx:237 (a run of 7+, logged today)
+    formScroll: 0,
     formTitle: 'Weekly check-in',                 // source: cadence.js:12 + Dashboard.jsx:1362
     adherenceQ: 'Adherence: how well did you follow the plan?', // source: Dashboard.jsx:1448
     energyQ: 'Energy levels this week',           // source: Dashboard.jsx:1452
     obstaclesQ: 'Any obstacles or challenges?',   // source: Dashboard.jsx:1456 (required, :638-639)
+    obstaclesPh: 'Stress, travel, injury, time constraints...', // source: Dashboard.jsx obstacles placeholder
+    notesQ: 'Notes for your coach',               // source: Dashboard.jsx legacy form, 4th field
     obstacles: 'Late dinners on work nights.',    // sample, the client's own words
     adherence: [5, 8],                            // sample, slider from → to
     energy: [4, 7],                               // sample
     submit: 'Submit check-in',                    // source: Dashboard.jsx:1478
     submitted: 'Check-in submitted successfully.', // source: Dashboard.jsx:1481
+    queueBack: 'Clients',                         // source: CheckinQueue.jsx back link
     queueTitle: 'Check-ins to review',            // source: CheckinQueue.jsx:158
     waiting: ['2 waiting · oldest first', '3 waiting · oldest first'], // source: CheckinQueue.jsx:164
     queue: [
@@ -249,6 +299,9 @@ export const featureMocks = {
       { initials: 'HB', name: 'Hugo Bennett', when: '1 day ago', preview: 'Sleep was better.' },          // sample
     ],
     ava: { initials: 'AL', name: 'Ava Lindqvist', when: 'just now' }, // when: relativeTime.js:19
+    allCheckins: 'All check-ins',                 // source: CheckinQueue.jsx review nav
+    openRecord: 'Open record',                    // source: CheckinQueue.jsx review nav
+    weekOf: 'Week of Nov 29',                     // source: CheckinReview.jsx:68
     // The week's numbers on the check-in. Labels useCheckinWeekCells.js:76-86; values sample.
     week: [
       { label: 'Weight', value: '141.2 lb', sub: '↓ 0.6' }, // grey arrow + amount (:78)
@@ -256,20 +309,33 @@ export const featureMocks = {
       { label: 'Calories', value: '96%', sub: 'of target' },
       { label: 'Steps', value: '9.4k', sub: 'a day' },
     ],
-    ratings: [['Adherence', '8/10'], ['Energy level', '7/10']], // source: CheckinReview.jsx:102,106
+    ratings: [['Adherence', '8'], ['Energy level', '7']], // source: CheckinReview.jsx:102,106
     obstaclesLabel: 'Obstacles',                  // source: CheckinReview.jsx:112
+    comment: 'Comment for the client (optional)…', // source: CheckinReview.jsx:141
     markReviewed: 'Mark reviewed',                // source: CheckinReview.jsx:146
     compareTitle: 'Compare check-ins',            // source: CheckinCompare.jsx:84
     before: 'Before', after: 'After',             // source: CheckinCompare.jsx:88-89
-    dates: ['Nov 21', 'Nov 28'],                  // sample (check-in day Saturday, dateHelpers.js:31)
-    // Rows: ratings then the period cells (CheckinCompare.jsx:54-57). No arrow, no colour.
+    // The pickers name each check-in by its week (dayLabel(week_of)); the
+    // After one is the week just reviewed, "Week of Nov 29".
+    dates: ['Nov 22', 'Nov 29'],
+    // Rows: the ratings (bold), then the week's cells, value and sub joined
+    // (CheckinCompare.jsx:93-101; subs useCheckinWeekCells.js:76-86, the
+    // weight's a grey arrow and the amount). Values sample; After is the
+    // week in the review above.
     compare: [
-      ['Adherence', '6/10', '8/10'],
-      ['Energy', '5/10', '7/10'],
-      ['Weight', '141.8 lb', '141.2 lb'],
-      ['Logged', '4/7', '6/7'],
-      ['Calories', '81%', '96%'],
-      ['Steps', '6.1k', '9.4k'],
+      ['Adherence', '6/10', '8/10', true],
+      ['Energy', '5/10', '7/10', true],
+      ['Weight', '141.8 lb ↓ 0.4', '141.2 lb ↓ 0.6'],
+      ['Logged', '4/7 days', '6/7 days'],
+      ['Calories', '81% of target', '96% of target'],
+      ['Steps', '6.1k a day', '9.4k a day'],
+    ],
+    // The form's text answers (CheckinCompare.jsx:103-112), each shown when
+    // either check-in has one; an empty answer is the faint empty glyph.
+    // Ava left her notes blank this week (the form above).
+    compareTexts: [
+      ['Obstacles', 'Two dinners out, busy weekend.', 'Late dinners on work nights.'],
+      ['Notes for coach', 'Knee feels better.', null],
     ],
   },
 
@@ -277,36 +343,54 @@ export const featureMocks = {
     cross: [null, { at: 300, dir: 'r' }, null, { at: 0, dir: 'l', stay: true }],
     act: ['phone', 'desk', 'desk', 'both'],
     focusX: [0, 0, 0, 0],
-    today: 'Today',                               // source: Log.jsx:1522
-    // The week, logged. Labels: meals.js:5-7, the Today panel; values sample.
-    entries: [
-      ['Breakfast', 'Oats, banana · 410 cal'],
-      ['Lunch', 'Chicken rice bowl · 620 cal'],
-      ['Dinner', 'Salmon, potatoes · 680 cal'],
-      ['Weight', '182.4 lb', '↓ 0.8'],
-      ['Steps', '8,214'],
-      ['Walking', '30 min'],                      // sample cardio entry
-    ],
-    back: 'Clients',                              // source: ClientView back link
+    url: 'gardnr.fit',
+    // Tom's Today, filling in (sample numbers).
+    todayM: { ...todayStrings,
+      macros: macros([['1,958', 0.98], ['152g', 1], ['203g', 1], ['66g', 0.99]], ['2,000', '150g', '200g', '67g']),
+      tiles: tiles(['30', 0.25], ['8,214', 0.82], { label: 'Weight', value: '182.4', unit: 'lb', sub: 'At goal', tone: 'green' }), // todayCells.js:31
+      meals: [
+        { meal: 'Breakfast', food: 'Oats, banana, whey', line: '1 serving · 38g P · 82g C · 9g F', kcal: '540' },
+        { meal: 'Lunch', food: 'Chicken, rice and greens', line: '1 serving · 52g P · 69g C · 23g F', kcal: '691' },
+        { meal: 'Dinner', food: 'Salmon, potatoes, broccoli', line: '1 serving · 50g P · 67g C · 22g F', kcal: '666' },
+      ],
+    },
+    back: 'All clients',                          // source: ClientView.jsx:3157
+    thisClient: 'This client',                    // source: ClientView.jsx:2566
+    // Section rail: ClientView.jsx section labels.
+    // Section rail: ClientView.jsx SECTION_LABELS, in the page's order;
+    // marks utils/sectionIcons.jsx. The app's rail has Suggested meals
+    // between Targets and Notes; it is left out here because the feature
+    // pages may not name it before the meal-plans launch (feature-pages
+    // spec.md AC 12). See build-notes.md, round 2.
+    sections: [['Stats', 'stats'], ['Adherence', 'calendar'], ['Nutrition', 'pie'], ['Check-in', 'checkin'], ['Progress', 'Progress'], ['Daily metrics', 'stats'], ['Measurements', 'ruler'], ['Photos', 'camera'], ['Targets', 'target'], ['Notes', 'notes']],
+    railTargets: 'Daily targets',                 // source: ClientView.jsx:2592
+    railTargetRows: [['Calories', '2,000'], ['Protein', '150g'], ['Carbs', '200g'], ['Fat', '67g'], ['Steps', '10,000']], // Tom's targets, as in Stats
+    coaching: 'Coaching',                         // source: ClientView.jsx:191, :2573
     client: 'Tom Byrne',                          // sample
-    clientFirst: 'Tom',
-    status: '18/28 days on target',               // source: attentionLevel.js:91 (amber)
+    email: 'tom.byrne@example.com',               // sample
+    since: 'Client since Sep 2026',               // source: ClientView.jsx:2969
+    day: 'Nov 28',
+    statsTitle: 'Stats · Saturday, Nov 28',       // source: ClientView.jsx Stats card title
     stats: [
-      { label: 'Last logged', value: 'Today' },   // source: CoachDashboard.jsx:707
-      { label: 'Compliance', value: '18/28' },    // source: CoachDashboard.jsx:706
-      { label: 'Weight', value: '182.4 lb', change: '↓ 0.8' }, // source: ClientView.jsx:2127; grey
+      { label: 'Calories', value: '1,958', sub: 'of 2,000 cal · 98%', metric: 'cal', pct: 0.98 },
+      { label: 'Protein', value: '152g', sub: 'of 150g · 101%', metric: 'protein', pct: 1 },
+      { label: 'Carbs', value: '203g', sub: 'of 200g · 101%', metric: 'carbs', pct: 1 },
+      { label: 'Fat', value: '66g', sub: 'of 67g · 99%', metric: 'fat', pct: 0.99 },
     ],
-    tools: [
-      { icon: 'report', title: 'Weekly report', sub: 'Draft to review, then send' }, // source: ClientView.jsx:124
-      { icon: 'prep', title: 'Meeting prep', sub: 'Private brief before a call' },   // source: ClientView.jsx:119
-    ],
-    drafting: 'Drafting report…',                 // source: ClientView.jsx:124
+    status: '18/28 days on target',               // source: attentionLevel.js:91 (amber)
+    hit: ['21', '28'],                            // sample
+    hitLabel: 'targets hit · past 7 days',        // source: ClientView.jsx:3038
+    hitRows: [['Calories', '6/7', 0.86], ['Protein', '5/7', 0.71], ['Cardio', '4/7', 0.57], ['Steps', '6/7', 0.86]],
+    prep: 'Meeting prep',                         // source: ClientView.jsx:120
+    report: 'Weekly report',                      // source: ClientView.jsx:125
+    message: 'Message Tom',                       // source: ClientView.jsx:3127
+    groundwork: 'Groundwork',                     // source: ClientView.jsx:3261
     subjectLabel: 'Subject',                      // source: ClientView.jsx:3279
     subject: 'Weekend held, steps up',            // sample
     asSeen: 'As Tom will see it',                 // source: ClientView.jsx:3300 ("As {clientFirstName} will see it")
     // Section names are the prompt's (weekly-report/index.ts:131-135). The
     // body under them is drawn as neutral bars, never as model prose.
-    sections: ['Overall Assessment', 'Nutrition Highlights', 'Weight Trend'],
+    sections2: ['Overall Assessment', 'Nutrition Highlights', 'Weight Trend'],
     coachLine: 'Proud of how you handled Saturday.', // sample, the coach's own words
     send: 'Send to client',                       // source: ClientView.jsx:3309
     edit: 'Edit', preview: 'Preview',             // source: ClientView.jsx:3310
@@ -314,39 +398,60 @@ export const featureMocks = {
     toast: 'Report sent to client.',              // source: ClientView.jsx:1798
     reportsBack: 'Coach',                         // source: Coach.jsx:532 (backLabel)
     reportsTitle: 'Reports',                      // source: Coach.jsx:532
-    sentWhen: 'just now',                         // source: relativeTime.js:19
     unread: 'Unread',                             // source: Reports.jsx:53
+    // Month groups (Reports.jsx:126); the newest is the coach's, unread.
+    reports: [
+      { month: 'December', rows: [{ when: 'Weekend held, steps up · just now', unread: true }] },
+      { month: 'November', rows: [{ when: 'Nov 28' }, { when: 'Nov 21' }, { when: 'Nov 14' }] },
+    ],
   },
 
   switch: {
     cross: [{ at: 2600, dir: 'l' }, null, { at: 200, dir: 'r' }, { at: 0, dir: 'r', stay: true }],
     act: ['desk', 'phone', 'both', 'both'],
     focusX: [140, 0, 0, 0],
-    title: 'Clients',                             // source: CoachDashboard.jsx:616
+    url: 'gardnr.fit',
     sheetTitle: 'Invite a list',                  // source: InviteListSheet.jsx:149
+    instructions: 'One client per line: a name and an email. Columns copied from a spreadsheet work too, and can add their starting targets (calories, protein, carbs, fat, steps, cardio). Up to 50 at a time.', // source: InviteListSheet.jsx:157-158
     pasted: [
       'name,email,calories,protein,carbs,fat',
       'Sam Ortiz,sam@example.com,2000,150,200,60',
       'Priya Nair,priya@example.com,1800,140,180,55',
     ],
+    csvButton: 'Choose a CSV file',               // source: InviteListSheet.jsx:169
+    template: 'Download a template',              // source: InviteListSheet.jsx:171
     checkButton: 'Check list',                    // source: InviteListSheet.jsx:177
     reviewTitle: 'Check the list',                // source: InviteListSheet.jsx:149
     ready: '2 ready',                             // source: InviteListSheet.jsx:185
+    readyRow: 'Ready',                            // source: inviteList.js:95
     review: [
       // planSummary format, inviteList.js:103-114
-      ['Sam Ortiz', '2,000 cal · 150 P · 200 C · 60 F'],
-      ['Priya Nair', '1,800 cal · 140 P · 180 C · 55 F'],
+      ['Sam Ortiz', 'sam@example.com', '2,000 cal · 150 P · 200 C · 60 F'],
+      ['Priya Nair', 'priya@example.com', '1,800 cal · 140 P · 180 C · 55 F'],
     ],
     sendButton: 'Send 2 invites',                 // source: InviteListSheet.jsx:211
+    back: 'Back',                                 // source: InviteListSheet.jsx:213
     doneTitle: 'Invites sent',                    // source: InviteListSheet.jsx:150
     doneLine: '2 invites emailed.',               // source: InviteListSheet.jsx:228
     doneNote: 'The targets you gave are set the moment each client accepts.', // source: InviteListSheet.jsx:237
+    done: 'Done',                                 // source: InviteListSheet.jsx:240
+    // The last red rows (attentionLevel.js:66-67, :91), above where Sam's
+    // row goes in, then the amber and green rows under it.
+    above: [
+      { initials: 'IC', name: 'Iris Calder', status: 'Never logged', tone: 'red' },
+      { initials: 'HB', name: 'Hugo Bennett', status: '6 days no log', tone: 'red' },
+      { initials: 'DM', name: 'Dan Moreau', status: '0/28 days on target', tone: 'red' },
+    ],
     roster: [
       { initials: 'TB', name: 'Tom Byrne', status: '18/28 days on target', tone: 'amber' }, // attentionLevel.js:91
       { initials: 'AL', name: 'Ava Lindqvist', status: 'Logged today', tone: 'green' },     // :70
-      { initials: 'HB', name: 'Hugo Bennett', status: 'Logged today', tone: 'green' },
     ],
+    inviteTitle: 'Invite a client',               // source: CoachDashboard.jsx:1071
+    emailPh: 'Client email',                      // source: CoachDashboard.jsx invite field
+    sendInvite: 'Send invite',                    // source: CoachDashboard.jsx invite button
+    inviteList: 'Invite a list, or with targets', // source: CoachDashboard.jsx:1096
     notJoined: 'Not joined yet',                  // source: CoachDashboard.jsx:1101
+    copyLink: 'Copy link', resend: 'Resend', del: 'Delete', // source: CoachDashboard.jsx:1101-1143
     // Sam last, so her row leaving the list leaves no gap.
     pending: [
       // "Invited <date>" :1107, " · Targets set" :1131, then the email
@@ -355,20 +460,33 @@ export const featureMocks = {
     ],
     // Grey, not graded: the first 48h are grace (attentionLevel.js:64,
     // firstWeekCopy.js:7 "Joined ${day}", firstWeek.js formatJoinDay "today").
-    sam: { initials: 'SO', name: 'Sam Ortiz', status: 'Joined today' },
+    sam: { initials: 'SO', name: 'Sam Ortiz', status: 'Joined today', tone: 'setup', email: 'sam@example.com' },
     coach: 'Alex Rivera',                         // sample coach
-    invited: 'Alex Rivera invited you to Gardnr', // source: Join.jsx:263
+    // Sam's lock screen: the invite email (notify-invite/index.ts:123).
+    lockDate: 'Friday, December 4',               // sample
+    emailFrom: 'Gardnr',                          // source: notify-invite (from: Gardnr)
+    emailWhen: 'now',
+    emailPreview: 'Hi Sam, Alex Rivera has invited you to train with them on Gardnr, where you log your nutrition and they coach your progress.', // notify-invite/index.ts:128-129 (its em dash as a comma)
+    invited: 'Alex Rivera invited you to Gardnr', // source: Join.jsx:288; notify-invite/index.ts:123 (subject)
+    joinBlurb: 'Log your meals and progress here, and Alex Rivera sees it and guides you week to week. It’s free for you. Your coach covers it.', // source: Join.jsx:290-291 (app has an em dash)
+    yourEmail: 'Your email:',                     // source: Join.jsx:293
+    safariLine: '1. Open this page in Safari. Gmail and Instagram can’t add Gardnr to your Home Screen.', // source: setupGuideCopy.js:17
     namePlaceholder: 'Your full name',            // source: Join.jsx:311
     accept: 'Accept invite',                      // source: Join.jsx:321
-    // Today with the coach's targets set and nothing logged. Labels
-    // ClientView.jsx:3350-3353; targets are the pasted ones. No grade colour.
-    bars: [
-      ['Calories', '0', '2,000'],
-      ['Protein', '0', '150 g'],
-      ['Carbs', '0', '200 g'],
-      ['Fat', '0', '60 g'],
-    ],
-    today: 'Today',                               // source: Log.jsx:1522
-    emptyTitle: 'Nothing logged yet today',       // source: Log.jsx:2284
+    // The legal line under the button; the two names are links there.
+    consent: ['By accepting, you confirm you’re 18+ and agree to our ', 'Terms of Service', ' and ', 'Privacy Policy', '.'], // source: Join.jsx:350-355
+    // Today with the coach's targets set and nothing logged, ever: the
+    // first-meal state (utils/firstRun.js isFirstMeal; Log.jsx:2305-2334).
+    todayM: { ...todayStrings,
+      firstMeal: 'Log your first meal',           // source: firstRun.js:39
+      firstLine: 'Alex sees what you log.',       // source: firstRun.js:40 ('{coachFirst} sees what you log.')
+      scroll: 64,                                 // scrolled past the title row, so the card's buttons clear the tab bar (canvas px)
+      macros: macros(zero, ['2,000', '150g', '200g', '60g']),
+      tiles: [
+        { label: 'Cardio', value: '0', unit: 'min', sub: 'No target', metric: 'cardio', pct: 0 }, // todayCells.js:9
+        { label: 'Steps', value: null, sub: 'No target' },
+        notLogged,
+      ],
+    },
   },
 }

@@ -1,6 +1,7 @@
 import { useId, useState } from 'react'
 import LpIcon from './icons'
 import KeepCompounds from './keepCompounds'
+import { BrowserBar, DeskNav, IPhone } from './mockKit'
 import { useFlowPlayer } from './useFlowPlayer'
 
 // The feature pages' two-sided flow (job #9, ux.md §2): the client's phone on
@@ -65,12 +66,9 @@ export default function DuoFlow({ flow, mock, labels, holds, Phone, Desk, classN
           data-step={step}
           {...controlProps(labels)}
         >
-          <div className="lp-frame lp-dev lp-duo-phone">
-            <div className="lp-dev-screen" aria-hidden="true">
-              <div className="lp-dev-bar"><span>9:41</span></div>
-              <div className="lp-duo-screen"><Phone m={mock} step={step} /></div>
-            </div>
-          </div>
+          <IPhone className="lp-duo-phone">
+            <div className="lp-duo-screen"><Phone m={mock} step={step} /></div>
+          </IPhone>
           <div className="lp-duo-link" aria-hidden="true">
             {cross && started && (
               <span
@@ -81,11 +79,11 @@ export default function DuoFlow({ flow, mock, labels, holds, Phone, Desk, classN
             )}
           </div>
           <div className="lp-duo-deskbox" aria-hidden="true">
-            <div className="lp-frame lp-duo-desk" style={{ '--fx': mock.focusX[step] }}>
-              <div className="lp-duo-bar">
-                <span className="lp-duo-brand"><LpIcon name="leaf" size={14} />gardnr</span>
-              </div>
-              <div className="lp-duo-app"><Desk m={mock} step={step} /></div>
+            {/* A browser window with the app in it: the window's bar, the
+                app's own top bar (the real Logo), then the page. */}
+            <div className="lp-duo-desk" style={{ '--fx': mock.focusX[step] }}>
+              <BrowserBar url={mock.url} />
+              <div className="lp-duo-app"><DeskNav /><Desk m={mock} step={step} /></div>
             </div>
           </div>
         </div>
@@ -103,9 +101,7 @@ export default function DuoFlow({ flow, mock, labels, holds, Phone, Desk, classN
                 onClick={() => select(i)}
               >
                 <span className="lp-flow-num" aria-hidden="true">
-                  {st.result
-                    ? <LpIcon name="leaf" size={13} />
-                    : step > i ? <LpIcon name="check" size={13} /> : i + 1}
+                  {st.result || step > i ? <LpIcon name="check" size={13} /> : i + 1}
                 </span>
                 <span className="lp-flow-step-name lp-duo-step-name">{st.name}</span>
                 {st.caption && <span className="lp-sr">{st.caption}</span>}

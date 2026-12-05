@@ -714,8 +714,8 @@ html.lp-scroll-lock { overflow: hidden; }
    ============================================================ */
 .lp-flow { display: grid; grid-template-columns: 320px minmax(0, 1fr); column-gap: 40px; align-items: center; }
 .lp-flow-stage {
-  display: grid; grid-template-columns: 300px minmax(48px, 1fr) 260px; align-items: center;
-  height: 620px; transition: opacity 350ms var(--lp-ease);
+  display: grid; grid-template-columns: 300px; align-items: center;
+  height: 632px; transition: opacity 350ms var(--lp-ease);
 }
 .lp-flow-stage.is-fading { opacity: 0.35; }
 
@@ -756,35 +756,19 @@ html.lp-scroll-lock { overflow: hidden; }
 .lp-dev.is-control:active { transform: scale(0.99); }
 @media (hover: hover) { .lp-dev.is-control { cursor: pointer; } }
 
-/* The phone. The landing's .lp-frame bezel, phone radius. */
-.lp-dev.lp-frame { width: 300px; height: 620px; padding: 9px; border-radius: 34px; }
-.lp-dev-screen {
-  position: relative; height: 100%; overflow: hidden; border-radius: 26px;
-  background: var(--lp-app-page); color: var(--lp-text); font-size: 0.875rem;
-}
-.lp-dev-bar {
-  display: flex; justify-content: space-between; align-items: center; height: 30px; padding: 6px 20px 0;
-  font-family: var(--lp-mono); font-size: 0.6875rem; color: var(--lp-muted);
-}
-.lp-fr { position: absolute; inset: 30px 0 0; opacity: 0; transition: opacity 250ms var(--lp-ease); }
+/* The phone: a whole iPhone 15 screen (mockKit.css) in the landing's
+   .lp-frame bezel. 300 wide: the screen is 393 x 0.71756 = 282 (+ 2 x 9). */
+.lp-dev.lp-iphone { --ps: 0.71756; --pb: 9px; }
+.lp-fr { position: absolute; inset: 0; opacity: 0; transition: opacity 250ms var(--lp-ease); }
 .lp-fr.is-cur { opacity: 1; }
 
-/* Connector and result card (>= 1024 only). */
+/* Connector and the result phone (>= 1024 only). */
 .lp-flow-link { position: relative; height: 2px; background: var(--lp-line-strong); }
 .lp-flow-link span {
   position: absolute; inset: 0; background: var(--lp-accent);
   transform: scaleX(0); transform-origin: left center; transition: transform 600ms var(--lp-ease);
 }
 .lp-flow-stage.is-at-result .lp-flow-link span { transform: scaleX(1); }
-.lp-flow-card {
-  width: 260px; height: 320px; padding: 20px; border-radius: 14px;
-  background: var(--lp-surface); border: 1px solid var(--lp-line-strong);
-  opacity: 0.35; transition: opacity 250ms var(--lp-ease);
-}
-.lp-flow-card-in { display: flex; flex-direction: column; height: 100%; visibility: hidden; opacity: 0; transition: opacity 250ms var(--lp-ease) 200ms; }
-.lp-flow-card.is-live { opacity: 1; }
-.lp-flow-card.is-live .lp-flow-card-in { visibility: visible; opacity: 1; }
-.lp-flow-card-label { margin: 0 0 14px; font-size: 0.875rem; font-weight: 500; color: var(--lp-text); }
 
 @media (min-width: 1024px) {
   .lp-fr.is-hold { opacity: 1; }
@@ -793,15 +777,16 @@ html.lp-scroll-lock { overflow: hidden; }
 @media (max-width: 1023px) {
   .lp-flow { grid-template-columns: 240px 300px; column-gap: 32px; justify-content: center; }
   .lp-flow-stage { grid-template-columns: 300px; }
-  .lp-flow-link, .lp-flow-card { display: none; }
+  .lp-flow-link { display: none; }
   .lp-flow-step.is-result { display: block; }
   .lp-flow-step.is-result .lp-flow-step-btn { height: 56px; }
   .lp-flow-spot .lp-flow-step.is-result .lp-flow-step-btn { height: 76px; }
 }
 @media (max-width: 768px) {
   .lp-flow { display: flex; flex-direction: column; align-items: stretch; gap: 24px; }
-  .lp-flow-stage { order: -1; height: 560px; grid-template-columns: 272px; justify-content: center; }
-  .lp-dev.lp-frame { width: 272px; height: 560px; }
+  .lp-flow-stage { order: -1; height: 570px; grid-template-columns: 272px; justify-content: center; }
+  /* 272 wide: the screen is 393 x 0.64631 = 254. */
+  .lp-dev.lp-iphone { --ps: 0.64631; }
   .lp-flow-step-btn, .lp-flow-step.is-result .lp-flow-step-btn { height: 48px; padding: 0 12px; align-items: center; }
   .lp-flow-step-text { padding-top: 0; }
   .lp-flow-step-detail { display: none; }
@@ -813,217 +798,66 @@ html.lp-scroll-lock { overflow: hidden; }
   .lp-more-row { grid-template-columns: 20px minmax(0, 1fr); column-gap: 12px; }
 }
 
-/* ---------- The drawn screens (shared) ---------- */
-.lp-dev-screen p { margin: 0; }
-.lp-m-pad { padding: 8px 16px 16px; }
-.lp-m-title { font-size: 1.125rem; font-weight: 600; letter-spacing: -0.01em; color: var(--lp-text); }
-.lp-m-list { margin-top: 10px; }
-.lp-m-row { position: relative; display: grid; grid-template-columns: 30px minmax(0, 1fr) auto; column-gap: 10px; align-items: center; padding: 10px 0; }
-.lp-m-row + .lp-m-row { border-top: 1px solid var(--lp-app-line); }
-.lp-m-row::after { content: ''; position: absolute; inset: 2px -8px; border-radius: 8px; background: var(--lp-tint); opacity: 0; pointer-events: none; }
-.lp-m-av {
-  display: inline-flex; align-items: center; justify-content: center; width: 30px; height: 30px; border-radius: 50%;
-  background: var(--lp-app-control); border: 1px solid var(--lp-app-line);
-  font-size: 0.6875rem; font-weight: 500; color: var(--lp-muted);
-}
-.lp-m-who { display: grid; gap: 1px; min-width: 0; }
-.lp-m-name { font-size: 0.875rem; font-weight: 500; color: var(--lp-text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.lp-m-status { font-size: 0.8125rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-variant-numeric: tabular-nums; }
-.lp-m-status.is-red { color: var(--lp-red); font-weight: 600; }
-.lp-m-status.is-amber { color: var(--lp-amber); font-weight: 600; }
-.lp-m-status.is-green { color: var(--lp-green); font-weight: 400; }
-.lp-m-btn {
-  padding: 5px 10px; border-radius: 8px; background: var(--lp-app-control); border: 1px solid var(--lp-app-line);
-  font-size: 0.75rem; font-weight: 500; color: var(--lp-app-dim);
-}
+/* ---------- The beats inside the phones (screens: mockKit.css) ---------- */
 @keyframes lpPress { 0%, 100% { transform: none; } 45% { transform: scale(0.94); } }
 @keyframes lpTap { 0% { opacity: 0; } 35% { opacity: 1; } 100% { opacity: 0.7; } }
 @keyframes lpBlip { 0% { opacity: 0; } 2% { opacity: 1; } 98% { opacity: 1; } 100% { opacity: 0; } }
-.lp-fr.is-live .lp-m-row.is-tap::after { animation: lpTap 700ms ease-out 1600ms both; }
-.lp-fr.is-live .lp-m-btn.is-press { animation: lpPress 260ms ease-out 800ms; }
 
-/* Flow A, the record */
-.lp-m-back { display: flex; align-items: center; gap: 2px; margin: 0 0 8px -4px !important; font-size: 0.8125rem; color: var(--lp-muted); }
-.lp-m-stats {
-  display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); margin: 14px 0 16px; padding: 10px 0;
-  border-top: 1px solid var(--lp-app-line); border-bottom: 1px solid var(--lp-app-line);
-}
-.lp-m-stat { display: grid; gap: 2px; align-content: start; min-width: 0; }
-.lp-m-stat + .lp-m-stat { border-left: 1px solid var(--lp-app-line); padding-left: 10px; }
-.lp-m-stat-label { font-family: var(--lp-mono); font-size: 0.6875rem; letter-spacing: 0.04em; text-transform: uppercase; color: var(--lp-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.lp-m-stat-value { font-size: 1rem; font-weight: 600; color: var(--lp-text); font-variant-numeric: tabular-nums; white-space: nowrap; }
-.lp-m-unit, .lp-m-change { font-size: 0.75rem; font-weight: 400; color: var(--lp-muted); }
-.lp-m-cap { font-size: 0.8125rem; color: var(--lp-muted); margin-bottom: 8px !important; }
-.lp-m-days { display: grid; grid-template-columns: repeat(14, minmax(0, 1fr)); gap: 3px; }
-.lp-m-day {
-  aspect-ratio: 1 / 1; border-radius: 3px; background: #242424;
-  opacity: 0; transform: scale(0.8);
-  transition: opacity 250ms var(--lp-ease), transform 250ms var(--lp-ease);
-  transition-delay: calc(400ms + var(--i) * 40ms);
-}
-.lp-m-day.is-g { background: #34d399; }
-.lp-m-day.is-a { background: #fbbf24; }
-.lp-m-day.is-o { background: #fb923c; }
-.lp-fr.is-live .lp-m-day { opacity: 1; transform: none; }
-.lp-m-axis { display: flex; justify-content: space-between; margin-top: 6px; font-size: 0.6875rem; color: var(--lp-muted); }
+/* Flow A: Hugo's row is tapped; his record scrolls from the header down to
+   the calorie compliance grid; Nudge is pressed and the toast comes up. */
+.lp-fr.is-live .lp-k-row.is-tap::after { animation: lpTap 700ms ease-out 1600ms both; }
+.lp-fr.is-live .lp-k-nudge.is-press { animation: lpPress 260ms ease-out 800ms; }
+.lp-fr.is-live .lp-k-nudge.is-press::after { opacity: 1; transition: opacity 200ms var(--lp-ease) 1000ms; }
+.lp-fr .lp-k-toast { opacity: 0; transform: translateY(8px); }
+.lp-fr.is-live .lp-k-toast { opacity: 1; transform: none; transition: opacity 250ms var(--lp-ease) 1100ms, transform 250ms var(--lp-ease) 1100ms; }
+.lp-k-recscroll { --sy: -1900px; }
+.lp-fr.is-live .lp-k-recscroll { transform: translateY(var(--sy)); transition: transform 1200ms var(--lp-ease) 900ms; }
 
-/* Flow A, the toast (always-dark, as in the app) */
-.lp-m-toast {
-  position: absolute; left: 12px; right: 12px; bottom: 16px;
-  display: flex; align-items: center; gap: 8px; padding: 12px 14px; border-radius: 12px;
-  background: #1a1d1b; border: 1px solid var(--lp-line-strong); box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
-  font-size: 0.8125rem; color: var(--lp-text);
-  opacity: 0; transform: translateY(8px); transition: opacity 250ms var(--lp-ease) 1100ms, transform 250ms var(--lp-ease) 1100ms;
-}
-.lp-m-toast svg { color: var(--lp-green); flex: none; }
-.lp-fr.is-live .lp-m-toast { opacity: 1; transform: none; }
-
-/* Flow A, the result: Hugo's phone (founder, 2026-12-04). His app bar, the
-   notifications sheet open on the coach's reminder, and the email arriving as
-   a banner over it. --d delays the beats on the second phone until the
-   connector has drawn (600ms); inside the one phone (< 1024) there is none. */
+/* Flow A, the result: Hugo's phone (founder, 2026-12-04). His Today, the
+   notifications sheet open on the coach's reminder, the email arriving as a
+   Mail banner. --d delays the beats on the second phone until the connector
+   has drawn; inside the one phone (< 1024) there is none. */
 .lp-m-hugo { position: absolute; inset: 0; --d: 0ms; }
 .lp-flow-peer .lp-m-hugo { --d: 500ms; }
-.lp-m-appbar {
-  display: flex; align-items: center; justify-content: space-between; height: 44px; margin-top: 68px; padding: 0 16px;
-  border-top: 1px solid var(--lp-app-line); border-bottom: 1px solid var(--lp-app-line); color: var(--lp-muted);
-}
-.lp-m-brand { display: inline-flex; align-items: center; gap: 6px; font-size: 0.9375rem; font-weight: 700; letter-spacing: -0.02em; color: var(--lp-accent); }
-.lp-m-bell { display: inline-flex; color: var(--lp-muted); }
-.lp-m-notifs {
-  background: var(--lp-app-panel); border-bottom: 1px solid var(--lp-app-line);
-  opacity: 0; transform: translateY(-8px);
-  transition: opacity 250ms var(--lp-ease) calc(var(--d) + 150ms), transform 250ms var(--lp-ease) calc(var(--d) + 150ms);
-}
-.lp-m-notifs-head {
-  display: flex; justify-content: space-between; align-items: center; padding: 12px 16px;
-  border-bottom: 1px solid var(--lp-app-line); font-size: 0.9375rem; font-weight: 500; color: var(--lp-text);
-}
-.lp-m-notifs-head span + span { font-size: 0.8125rem; }
-/* The alert row, new: the app's 12% green tint, its line in amber text. */
-.lp-m-alert {
-  display: grid; grid-template-columns: 30px minmax(0, 1fr); column-gap: 8px; align-items: start;
-  padding: 12px 16px; background: rgba(34, 197, 94, 0.12); border-bottom: 1px solid var(--lp-app-line);
-}
-.lp-m-alert .lp-m-who { gap: 2px; padding-top: 1px; }
-.lp-m-alert-title { font-size: 0.875rem; font-weight: 500; color: var(--lp-text); }
-.lp-m-alert-sub { font-size: 0.8125rem; font-weight: 600; color: var(--lp-amber); }
-/* The iOS email banner, over everything. */
-.lp-m-banner {
-  position: absolute; top: 4px; left: 8px; right: 8px; z-index: 2;
-  display: grid; grid-template-columns: 32px minmax(0, 1fr); column-gap: 10px; align-items: center;
-  padding: 10px 12px; border-radius: 16px; background: #262626; border: 1px solid var(--lp-line-strong);
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
-  opacity: 0; transform: translateY(-12px);
-  transition: opacity 300ms var(--lp-ease) calc(var(--d) + 900ms), transform 300ms var(--lp-ease) calc(var(--d) + 900ms);
-}
-.lp-m-banner-ico {
-  display: inline-flex; align-items: center; justify-content: center; width: 32px; height: 32px; border-radius: 8px;
-  background: var(--lp-app-control); border: 1px solid var(--lp-app-line); color: var(--lp-text);
-}
-.lp-m-banner-text { display: grid; gap: 1px; min-width: 0; }
-.lp-m-banner-top { display: flex; justify-content: space-between; gap: 8px; font-size: 0.8125rem; font-weight: 600; color: var(--lp-text); }
-.lp-m-banner-top span + span { font-weight: 400; color: var(--lp-muted); }
-.lp-m-banner-sub { font-size: 0.8125rem; color: var(--lp-text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.lp-fr.is-live .lp-m-notifs, .lp-fr.is-live .lp-m-banner { opacity: 1; transform: none; }
-.lp-fr.is-live .lp-m-bell { color: var(--lp-text); }
+.lp-m-hugo .lp-k-nsheet { opacity: 0; transform: translateY(24px); }
+.lp-m-hugo .lp-m-banner { opacity: 0; transform: translateY(-16px); }
+.lp-fr.is-live .lp-m-hugo .lp-k-nsheet { opacity: 1; transform: none; transition: opacity 250ms var(--lp-ease) calc(var(--d) + 150ms), transform 250ms var(--lp-ease) calc(var(--d) + 150ms); }
+.lp-fr.is-live .lp-m-hugo .lp-m-banner { opacity: 1; transform: none; transition: opacity 300ms var(--lp-ease) calc(var(--d) + 900ms), transform 300ms var(--lp-ease) calc(var(--d) + 900ms); }
 
 /* The second phone (>= 1024): smaller than the coach's, dimmed until the
-   result, its caption under it. The connector leaves the coach's phone at
-   Hugo's row, where Nudge was tapped, and meets his phone at the banner. */
-/* Hidden below 1024: the one phone shows Hugo's screen for the result. */
+   result, its caption under it. 248 wide: 393 x 0.59033 = 232 (+ 2 x 8). */
 .lp-flow-peer { display: none; }
 @media (min-width: 1024px) {
-  .lp-flow-spot .lp-flow-stage { grid-template-columns: 300px minmax(48px, 1fr) 248px; }
-  .lp-flow-spot .lp-flow-link { align-self: start; margin-top: 113px; }
-  .lp-flow-peer { align-self: start; margin-top: 52px; display: grid; gap: 14px; }
+  .lp-flow-stage { grid-template-columns: 300px minmax(48px, 1fr) 248px; }
+  .lp-flow-peer { align-self: start; margin-top: 14px; display: grid; gap: 14px; }
+  /* The connector leaves the coach's phone at Hugo's row, where Nudge is. */
+  .lp-flow-spot .lp-flow-link { align-self: start; margin-top: 361px; }
 }
-.lp-peer.lp-frame { width: 248px; height: 480px; padding: 8px; border-radius: 30px; opacity: 0.35; transition: opacity 250ms var(--lp-ease); }
-.lp-peer .lp-dev-screen { border-radius: 23px; }
-.lp-flow-peer.is-live .lp-peer.lp-frame { opacity: 1; }
+.lp-peer.lp-iphone { --ps: 0.59033; --pb: 8px; opacity: 0.35; transition: opacity 250ms var(--lp-ease); }
+.lp-flow-peer.is-live .lp-peer.lp-iphone { opacity: 1; }
 .lp-flow-peer-cap { display: grid; gap: 4px; height: 72px; margin: 0; padding: 0 4px; }
 .lp-flow-peer-label { font-size: 0.875rem; font-weight: 500; color: var(--lp-text); }
 .lp-flow-peer-detail { font-size: 0.8125rem; line-height: 1.45; color: var(--lp-muted); opacity: 0; transition: opacity 250ms var(--lp-ease) 600ms; }
 .lp-flow-peer.is-live .lp-flow-peer-detail { opacity: 1; }
 
-/* Flow B, the invite sheet over the client list */
-.lp-m-behind .lp-m-title { color: var(--lp-muted); }
-.lp-m-dim { position: absolute; inset: 0; background: rgba(0, 0, 0, 0.55); }
-.lp-m-sheet {
-  position: absolute; left: 0; right: 0; bottom: 0; top: 56px; padding: 8px 16px 16px;
-  background: var(--lp-app-panel); border-top: 1px solid var(--lp-app-line); border-radius: 16px 16px 0 0;
-}
-.lp-m-grab { display: block; width: 36px; height: 4px; margin: 0 auto 12px; border-radius: 2px; background: rgba(255, 255, 255, 0.15); }
-.lp-m-sheet .lp-m-title { margin-bottom: 12px !important; }
-.lp-m-textarea {
-  display: grid; align-content: start; gap: 2px; height: 132px; padding: 10px; border-radius: 8px;
-  background: var(--lp-app-control); border: 1px solid var(--lp-app-line);
-  font-family: var(--lp-mono); font-size: 0.6875rem; line-height: 1.6; color: var(--lp-app-dim);
-}
-.lp-m-tline {
-  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
-  opacity: 0; transition: opacity 200ms var(--lp-ease); transition-delay: calc(300ms + var(--i) * 450ms);
-}
+/* Flow B: the list is pasted line by line, then checked, then sent. */
+.lp-m-tline { opacity: 0; transition: opacity 200ms var(--lp-ease); transition-delay: calc(300ms + var(--i) * 450ms); }
 .lp-fr.is-live .lp-m-tline { opacity: 1; }
-.lp-m-cta {
-  display: inline-flex; margin-top: 14px; padding: 9px 16px; border-radius: 8px;
-  background: var(--lp-accent); color: var(--lp-on-accent); font-size: 0.8125rem; font-weight: 600;
-}
 .lp-fr.is-live .lp-m-cta.is-press-late { animation: lpPress 260ms ease-out 2400ms; }
-.lp-m-sum { font-size: 0.875rem; color: var(--lp-text); }
-.lp-m-sum span { color: var(--lp-muted); }
-.lp-m-rv-list { margin-top: 6px; }
-.lp-m-rv {
-  display: grid; gap: 1px; padding: 7px 0;
-  opacity: 0; transition: opacity 200ms var(--lp-ease); transition-delay: calc(150ms + var(--i) * 150ms);
-}
-.lp-m-rv + .lp-m-rv { border-top: 1px solid var(--lp-app-line); }
+.lp-m-rv { opacity: 0; transition: opacity 200ms var(--lp-ease); transition-delay: calc(150ms + var(--i) * 150ms); }
 .lp-fr.is-live .lp-m-rv { opacity: 1; }
-.lp-m-rv .lp-m-name { font-size: 0.8125rem; }
-.lp-m-rv-plan { font-size: 0.6875rem; color: var(--lp-muted); font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.lp-m-rv-status { font-size: 0.75rem; color: var(--lp-muted); }
-.lp-m-rv-status.is-blocked { color: var(--lp-app-dim); }
-.lp-m-swap { position: relative; height: 1.5em; }
+.lp-m-swap { position: relative; display: block; height: 1.3em; }
 .lp-m-swap span, .lp-m-sending span { position: absolute; left: 0; top: 0; white-space: nowrap; }
 .lp-m-swap-a { opacity: 0; }
 .lp-fr.is-live .lp-m-swap-a { animation: lpBlip 1500ms linear both; }
-.lp-m-swap-b, .lp-m-done { opacity: 0; transition: opacity 250ms var(--lp-ease) 1500ms; }
-.lp-fr.is-live .lp-m-swap-b, .lp-fr.is-live .lp-m-done { opacity: 1; }
-.lp-m-sending { position: relative; height: 22px; font-size: 0.875rem; color: var(--lp-text); font-variant-numeric: tabular-nums; }
+.lp-m-swap-b, .lp-m-done { opacity: 0; }
+.lp-fr.is-live .lp-m-swap-b, .lp-fr.is-live .lp-m-done { opacity: 1; transition: opacity 250ms var(--lp-ease) 1500ms; }
+.lp-m-sendbox { display: grid; }
+.lp-m-sendbox > * { grid-area: 1 / 1; }
+.lp-m-sending { position: relative; height: 22px; font-size: 15px; font-variant-numeric: tabular-nums; }
 .lp-m-sending span { opacity: 0; }
 .lp-fr.is-live .lp-m-sending span { animation: lpBlip 500ms linear both; animation-delay: calc(var(--i) * 500ms); }
-.lp-m-done { display: grid; gap: 8px; margin-top: -22px; }
-.lp-m-done-line { font-size: 0.875rem; color: var(--lp-text); }
-.lp-m-done-note { font-size: 0.8125rem; line-height: 1.45; color: var(--lp-muted); }
-
-/* Flow B, the result: the client's Today against the pasted targets.
-   Metric colours are fills only; numbers stay neutral; no grade colour. */
-.lp-m-today { display: grid; gap: 14px; }
-/* In the phone frame the Today block fills the screen, as the app's Today
-   panel does: label above, the figure large, then the bar. Same figures, no
-   new content; the frame no longer reads as half empty. The 260px result
-   card keeps the compact rows. */
-.lp-m-pad.is-fill .lp-m-today { gap: 26px; }
-.lp-m-pad.is-fill .lp-m-today-head { margin-bottom: 4px; }
-.lp-m-pad.is-fill .lp-m-bar-row { flex-direction: column; align-items: flex-start; gap: 4px; }
-.lp-m-pad.is-fill .lp-m-bar-num { font-size: 1.5rem; font-weight: 600; letter-spacing: -0.02em; }
-.lp-m-pad.is-fill .lp-m-bar-num span { font-size: 0.875rem; letter-spacing: 0; }
-.lp-m-pad.is-fill .lp-m-track { height: 8px; margin-top: 10px; border-radius: 4px; }
-.lp-m-today-head { display: flex; justify-content: space-between; font-size: 0.875rem; font-weight: 500; color: var(--lp-text); }
-.lp-m-today-head span + span { color: var(--lp-muted); font-weight: 400; }
-.lp-m-bar-row { display: flex; justify-content: space-between; align-items: baseline; font-size: 0.8125rem; color: var(--lp-muted); }
-.lp-m-bar-num { color: var(--lp-text); font-weight: 500; font-variant-numeric: tabular-nums; }
-.lp-m-bar-num span { color: var(--lp-muted); font-weight: 400; }
-.lp-m-track { display: block; height: 6px; margin-top: 6px; border-radius: 3px; background: var(--lp-app-control); overflow: hidden; }
-.lp-m-fill {
-  display: block; height: 100%; transform: scaleX(0); transform-origin: left center;
-  transition: transform 600ms var(--lp-ease); transition-delay: calc(200ms + var(--i, 0) * 80ms);
-}
-.lp-m-fill.is-cal { background: var(--lp-cal); }
-.lp-m-fill.is-protein { background: var(--lp-protein); }
-.lp-m-fill.is-carbs { background: var(--lp-carbs); }
-.lp-m-fill.is-fat { background: var(--lp-fat); }
-.lp-fr.is-live .lp-m-fill, .lp-flow-card.is-live .lp-m-fill { transform: scaleX(var(--pct)); }
+.lp-m-done { display: grid; gap: 12px; font-size: 15px; }
 
 /* Reduced motion: nothing moves, every state is the final one. */
 .lp-flow.is-static *, .lp-flow.is-static *::before, .lp-flow.is-static *::after { transition: none !important; animation: none !important; }

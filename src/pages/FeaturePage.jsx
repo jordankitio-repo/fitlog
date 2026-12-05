@@ -13,6 +13,7 @@ import { featureMenu, flows } from './landingContent'
 import { featureMocks, featurePages, shared } from './featurePagesContent'
 import { FEATURE_SLUGS, SIGNUP_PATH as signupPath, SITE_ORIGIN, featurePath } from './featureSlugs'
 import './landing.css'
+import './mockKit.css'
 import './featurePage.css'
 
 // A public feature page, /features/<slug> (job #9; spec §4, ux.md §1).

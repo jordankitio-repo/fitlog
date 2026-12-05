@@ -56,6 +56,8 @@ describe('flow spot: the result is Hugo\u2019s phone', () => {
     expect(peer.querySelector('.lp-m-alert-title').textContent).toBe('Alex sent a reminder')
     expect(peer.querySelector('.lp-m-alert-sub').textContent).toBe('Log your meals today')
     expect(peer.querySelector('.lp-m-banner-top').textContent).toContain('Gardnr')
+    // A Mail-like icon, never an invented brand tile.
+    expect(peer.querySelector('.lp-ios-mailicon')).not.toBeNull()
     expect(peer.querySelector('.lp-m-banner-sub').textContent).toBe('Time to log your day')
     // The "if" lives in the caption, never on the banner.
     expect(peer.querySelector('.lp-m-banner').textContent).not.toMatch(/\bif\b/i)
@@ -91,6 +93,17 @@ describe.each(['spot', 'switch'])('flow %s', (kind) => {
     expect(summary.textContent.length).toBeLessThanOrEqual(300)
     // No visible "Sample data" tag (founder, 2026-12-04); the footer says it once.
     expect(host.querySelector('.lp-dev-tag')).toBeNull()
+    // Device rule (founder, 2026-12-04): both phones are whole iPhones (status
+    // bar with time and three glyphs, Dynamic Island, home indicator), never a
+    // lone "9:41"; the brand is the real Logo artwork; the result dot is a check.
+    for (const ph of host.querySelectorAll('.lp-iphone')) {
+      expect(ph.querySelector('.lp-ios-island')).not.toBeNull()
+      expect(ph.querySelector('.lp-ios-home')).not.toBeNull()
+    }
+    for (const bar of host.querySelectorAll('.lp-ios-status')) expect(bar.querySelectorAll('.lp-ios-icons svg')).toHaveLength(3)
+    expect(host.querySelector('.lp-dev-bar')).toBeNull()
+    for (const img of host.querySelectorAll('.lp-k-brand img')) expect(img.getAttribute('src')).toBe('/logo-icon.svg')
+    expect(host.querySelector('.lp-flow-step.is-result .lp-flow-num svg polyline, .lp-flow-step.is-result .lp-flow-num svg path')).not.toBeNull()
   })
 
   it('waits until in view, then steps through with the matching frame, and loops', () => {

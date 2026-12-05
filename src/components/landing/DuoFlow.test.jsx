@@ -68,6 +68,17 @@ describe('two-device sequencing', () => {
     expect(host.querySelector('.lp-duo-link').getAttribute('aria-hidden')).toBe('true')
     expect(host.querySelector('.lp-duo-deskbox').getAttribute('aria-hidden')).toBe('true')
     expect(host.querySelectorAll('.lp-dev-tag')).toHaveLength(0)
+    // Device rule (founder, 2026-12-04): a whole iPhone or none, a whole
+    // browser window or none; the real Logo only.
+    const phone = host.querySelector('.lp-duo-phone')
+    expect(phone.querySelector('.lp-ios-island')).not.toBeNull()
+    expect(phone.querySelector('.lp-ios-home')).not.toBeNull()
+    for (const bar of phone.querySelectorAll('.lp-ios-status')) expect(bar.querySelectorAll('svg')).toHaveLength(3)
+    const desk = host.querySelector('.lp-duo-desk')
+    expect(desk.querySelectorAll('.lp-k-lights i')).toHaveLength(3)
+    expect(desk.querySelector('.lp-k-url').textContent).toBe('gardnr.fit')
+    expect(desk.querySelector('.lp-k-dnav img').getAttribute('src')).toBe('/logo-icon.svg')
+    expect(desk.querySelector('.lp-k-dnav .lp-k-brand').textContent).toBe('Gardnr')
     const ol = host.querySelector('ol[aria-label="Steps"]')
     expect(ol.querySelectorAll('li')).toHaveLength(4)
     const summary = document.getElementById(ol.getAttribute('aria-describedby'))

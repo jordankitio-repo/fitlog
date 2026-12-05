@@ -126,6 +126,8 @@ describe('claims', () => {
       // job #9
       '../../pages/FeaturePage.jsx', '../../pages/featurePage.css', '../../pages/featurePagesContent.js',
       'DuoFlow.jsx', 'featureFrames.jsx', 'LandingChrome.jsx', 'useFlowPlayer.js',
+      // true-to-ui: the shared devices and app pieces
+      'mockKit.jsx', '../../pages/mockKit.css',
     ]
     for (const f of files) expect(readFileSync(join(here, f), 'utf8'), f).not.toMatch(/var\(--color-/)
   })
@@ -173,5 +175,78 @@ describe.each([
         expect(['opacity', 'transform'], `@keyframes ${name}: ${prop}`).toContain(prop)
       }
     }
+  })
+})
+
+// true-to-ui: the drawn devices and app pieces are static. Every beat lives
+// in landing.css / featurePage.css, which the suite above holds to
+// opacity/transform; the kit itself animates nothing.
+describe('mockKit.css', () => {
+  const kit = readFileSync(join(here, '../../pages/mockKit.css'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '')
+  it('declares no transition and no animation', () => {
+    expect(kit).not.toMatch(/(?:^|[;{\s])(transition|animation)[\w-]*\s*:/)
+    expect(kit).not.toMatch(/@keyframes/)
+  })
+  it('draws the real Logo artwork, never a stand-in glyph', () => {
+    const jsx = readFileSync(join(here, 'mockKit.jsx'), 'utf8')
+    expect(jsx).toContain("'/logo-icon.svg'")
+    for (const f of ['mockKit.jsx', 'flowFrames.jsx', 'featureFrames.jsx', 'FlowDemo.jsx', 'DuoFlow.jsx', 'icons.jsx']) {
+      expect(readFileSync(join(here, f), 'utf8'), f).not.toMatch(/['"]leaf['"]/)
+    }
+  })
+})
+
+// Review round 2 (design-review.md): the figures inside a mock agree with
+// each other, as they would on the real screen.
+describe('mock figures agree with themselves', () => {
+  const num = (t) => Number(String(t).replace(/[^\d.]/g, ''))
+
+  it('Hugo’s Days logged tiles are counted from his drawn grid', () => {
+    const r = mock.spot.record
+    const days = r.heat.slice(0, -1) // the last cell is tomorrow ("not yet")
+    expect(r.heat).toHaveLength(13 * 7)
+    const logged = (s) => [...s].filter((c) => 'goar'.includes(c)).length
+    const tile = (label) => r.adTiles.find(([k]) => k === label)
+    expect(days.slice(-6)).toBe('nnnnnn') // "6 days no log"
+    expect(num(tile('7 days')[1])).toBe(logged(days.slice(-7)))
+    expect(num(tile('30 days')[1])).toBe(logged(days.slice(-30)))
+    const weekdays = [...days].filter((_, i) => i % 7 !== 0 && i % 7 !== 6).join('')
+    const weekends = [...days].filter((_, i) => i % 7 === 0 || i % 7 === 6).join('')
+    expect(tile('Weekdays logged').slice(1, 3)).toEqual([String(logged(weekdays)), `/${weekdays.length}`])
+    expect(tile('Weekends logged').slice(1, 3)).toEqual([String(logged(weekends)), `/${weekends.length}`])
+    const weeks = Array.from({ length: 13 }, (_, w) => logged(days.slice(w * 7, w * 7 + 7)))
+    expect(num(tile('Best week')[1])).toBe(Math.max(...weeks))
+    const onTarget = [...days.slice(-28)].filter((c) => c === 'g').length
+    expect(r.status).toContain(`${onTarget}/28 days on target`)
+    // Phone labels (ClientView.jsx `compact`), never the desktop ones.
+    expect(r.adTiles.map(([k]) => k)).toEqual(['Streak', '7 days', '30 days', 'Weekdays logged', 'Weekends logged', 'Best week'])
+  })
+
+  it('Maya’s totals are the meals she has logged', () => {
+    const t = mock.switch.maya
+    const kcal = t.meals.reduce((s, g) => s + num(g.kcal), 0)
+    expect(num(t.macros[0].value)).toBe(kcal)
+    const grams = (letter) => t.meals.reduce((s, g) => s + num(g.line.match(new RegExp(`(\\d+)g ${letter}`))[1]), 0)
+    expect(num(t.macros[1].value)).toBe(grams('P'))
+    expect(num(t.macros[2].value)).toBe(grams('C'))
+    expect(num(t.macros[3].value)).toBe(grams('F'))
+  })
+
+  it('the Clients tab keeps its view chips, search and sort', () => {
+    for (const k of ['spot', 'switch']) {
+      expect(mock[k].chips).toEqual(['Attention', 'Compliance', 'Last logged', 'Check-in'])
+      expect(mock[k].search).toBe('Search clients')
+    }
+    expect(host.querySelectorAll('.lp-k-lens').length).toBeGreaterThan(0)
+  })
+
+  it('the streak marks appear only on the streak strip, and the brand is the Logo', () => {
+    const frames = readFileSync(join(here, 'featureFrames.jsx'), 'utf8')
+    const flow = readFileSync(join(here, 'flowFrames.jsx'), 'utf8')
+    expect(flow).not.toMatch(/streakLeaf|streakTree/)
+    expect(frames.match(/streakLeaf/g)).toHaveLength(1) // the strip's mark list
+    const kit = readFileSync(join(here, 'mockKit.jsx'), 'utf8')
+    expect(kit).toMatch(/className="lp-k-brand"><Logo/)
+    expect(kit).toMatch(/className="lp-k-brand is-desk"><Logo/)
   })
 })

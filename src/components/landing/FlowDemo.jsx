@@ -1,5 +1,6 @@
 import { useId } from 'react'
 import LpIcon from './icons'
+import { IPhone } from './mockKit'
 import {
   Roster, SpotHugo, SpotNudge, SpotRecord, SwitchCheck, SwitchPaste, SwitchResult, SwitchSend,
 } from './flowFrames'
@@ -47,16 +48,14 @@ const FRAMES = {
     SwitchPaste,
     SwitchCheck,
     SwitchSend,
-    ({ m }) => <div className="lp-m-pad is-fill"><SwitchResult m={m} /></div>,
+    SwitchResult,
   ],
 }
 
-// The result beside the phone (>= 1024). `phone`: a second, smaller drawn
-// phone with a caption under it; otherwise a card.
-const RESULTS = {
-  spot: { phone: true, Body: SpotHugo },
-  switch: { phone: false, Body: ({ m }) => <SwitchResult m={m} /> },
-}
+// The result beside the phone (>= 1024): a second, smaller iPhone with a
+// caption under it. Flow A: Hugo's phone. Flow B: Maya's (true-to-UI,
+// 2026-12-04: the old floating card of bars was no screen of the app).
+const RESULTS = { spot: SpotHugo, switch: SwitchResult }
 
 export default function FlowDemo({ kind, flow, mock, labels, holds = HOLDS[kind] }) {
   const n = flow.steps.length
@@ -64,7 +63,7 @@ export default function FlowDemo({ kind, flow, mock, labels, holds = HOLDS[kind]
   const summaryId = useId()
 
   const frames = FRAMES[kind]
-  const { phone: resultIsPhone, Body: Result } = RESULTS[kind]
+  const Result = RESULTS[kind]
   const atResult = s.step === n
   const rows = [...flow.steps, { name: flow.result.label, detail: flow.result.detail, result: true }]
 
@@ -83,9 +82,7 @@ export default function FlowDemo({ kind, flow, mock, labels, holds = HOLDS[kind]
                   onClick={() => select(i)}
                 >
                   <span className="lp-flow-num" aria-hidden="true">
-                    {st.result
-                      ? <LpIcon name="leaf" size={13} />
-                      : s.step > i ? <LpIcon name="check" size={13} /> : i + 1}
+                    {st.result || s.step > i ? <LpIcon name="check" size={13} /> : i + 1}
                   </span>
                   <span className="lp-flow-step-text">
                     <span className="lp-flow-step-name">{st.name}</span>
@@ -100,48 +97,30 @@ export default function FlowDemo({ kind, flow, mock, labels, holds = HOLDS[kind]
       </div>
 
       <div ref={stageRef} className={`lp-flow-stage${s.fading ? ' is-fading' : ''}${atResult ? ' is-at-result' : ''}`}>
-        <div
-          className={`lp-frame lp-dev${reduced ? '' : ' is-control'}`}
-          {...controlProps(labels)}
-        >
-          <div className="lp-dev-screen" aria-hidden="true">
-            <div className="lp-dev-bar"><span>9:41</span></div>
-            {frames.map((Frame, i) => {
-              const cur = s.step === i
-              const hold = atResult && i === n - 1
-              return (
-                <div
-                  key={i}
-                  className={`lp-fr${cur ? ' is-cur' : ''}${hold ? ' is-hold' : ''}${cur || hold ? ' is-live' : ''}${i === n ? ' is-result' : ''}`}
-                >
-                  <Frame m={mock} result={flow.result} />
-                </div>
-              )
-            })}
-          </div>
-        </div>
-        <div className="lp-flow-link" aria-hidden="true"><span /></div>
-        {resultIsPhone ? (
-          <div className={`lp-flow-peer${atResult ? ' is-live' : ''}`} aria-hidden="true">
-            <div className="lp-frame lp-peer">
-              <div className="lp-dev-screen">
-                <div className="lp-dev-bar"><span>9:41</span></div>
-                <div className={`lp-fr${atResult ? ' is-cur is-live' : ''}`}><Result m={mock} /></div>
+        <IPhone className={`lp-dev${reduced ? '' : ' is-control'}`} {...controlProps(labels)}>
+          {frames.map((Frame, i) => {
+            const cur = s.step === i
+            const hold = atResult && i === n - 1
+            return (
+              <div
+                key={i}
+                className={`lp-fr${cur ? ' is-cur' : ''}${hold ? ' is-hold' : ''}${cur || hold ? ' is-live' : ''}${i === n ? ' is-result' : ''}`}
+              >
+                <Frame m={mock} result={flow.result} />
               </div>
-            </div>
-            <p className="lp-flow-peer-cap">
-              <span className="lp-flow-peer-label">{flow.result.label}</span>
-              <span className="lp-flow-peer-detail">{flow.result.detail}</span>
-            </p>
-          </div>
-        ) : (
-          <div className={`lp-flow-card${atResult ? ' is-live' : ''}`} aria-hidden="true">
-            <div className="lp-flow-card-in">
-              <p className="lp-flow-card-label">{flow.result.label}</p>
-              <Result m={mock} result={flow.result} />
-            </div>
-          </div>
-        )}
+            )
+          })}
+        </IPhone>
+        <div className="lp-flow-link" aria-hidden="true"><span /></div>
+        <div className={`lp-flow-peer${atResult ? ' is-live' : ''}`} aria-hidden="true">
+          <IPhone className="lp-peer">
+            <div className={`lp-fr${atResult ? ' is-cur is-live' : ''}`}><Result m={mock} /></div>
+          </IPhone>
+          <p className="lp-flow-peer-cap">
+            <span className="lp-flow-peer-label">{flow.result.label}</span>
+            {flow.result.detail && <span className="lp-flow-peer-detail">{flow.result.detail}</span>}
+          </p>
+        </div>
       </div>
     </div>
   )
