@@ -147,7 +147,9 @@ html:has(.lp), body:has(.lp) { background-color: #070908; }
    Toned and cropped from the originals (2026-12-03; coach and press 2026-12-05,
    recipe in docs/features/landing-photos/plan.md §4, script tone.py; coach and
    press have a desktop 4:3 crop and a phone 4:7 "-tall" crop; press-tall puts
-   the bar, hands and face in its lower half, the part not under feature 03 on phones).
+   the bar, hands and face in its lower half, the part not under feature 03 on phones;
+   coach-tall (481-768) and coach-narrow (<=480, 600x2360) are composites from
+   round 4 that keep both the trainer and the lifter in the gaps around the #how phone).
    The FAQ had one too (bg-lift) until it was dropped: sitting directly above the
    final CTA's photo, the two read as one long seam. Photos alternate with plain
    stretches: hero, #how + What changes, feature 03 + More in Gardnr, founding,
@@ -185,6 +187,21 @@ html:has(.lp), body:has(.lp) { background-color: #070908; }
 .lp-photo-ropes { --lp-photo: url('/landing/bg-ropes.webp'); }
 .lp-photo-ropes::before { background-position: 70% 50%; }
 .lp-photo-deadlift { --lp-photo: url('/landing/bg-deadlift.webp'); }
+/* The final CTA is short (300-400 px), so the shared 40% fade was only 86-118 px.
+   Its photo starts 100 px up in the FAQ's bottom padding, runs 150 px under the
+   footer's top padding and dissolves over the last 480 px, beginning under the
+   heading: about the hero's 330-370 px from full to gone. The section's extra
+   bottom padding (170 px desktop, 190 / 120 px on phones) holds the dissolve. */
+.lp-photo-deadlift::before {
+  top: -100px; bottom: -150px;
+  --lp-photo-mask-y: linear-gradient(to bottom,
+    transparent 0, rgba(0, 0, 0, 0.04) 20px, rgba(0, 0, 0, 0.14) 40px, rgba(0, 0, 0, 0.3) 60px,
+    rgba(0, 0, 0, 0.5) 80px, rgba(0, 0, 0, 0.7) 100px, rgba(0, 0, 0, 0.86) 120px, rgba(0, 0, 0, 0.96) 140px,
+    #000 160px, #000 calc(100% - 480px),
+    rgba(0, 0, 0, 0.96) calc(100% - 420px), rgba(0, 0, 0, 0.86) calc(100% - 360px), rgba(0, 0, 0, 0.7) calc(100% - 300px),
+    rgba(0, 0, 0, 0.5) calc(100% - 240px), rgba(0, 0, 0, 0.3) calc(100% - 180px), rgba(0, 0, 0, 0.14) calc(100% - 120px),
+    rgba(0, 0, 0, 0.04) calc(100% - 60px), transparent 100%);
+}
 /* A: a coach watching a lift, from the top of #how to the end of the "What
    changes" heading. The features intro is its own section so one wrapper can
    hold both; the h2's gap moves into padding so the box ends at feature 01. */
@@ -517,7 +534,7 @@ html:has(.lp), body:has(.lp) { background-color: #070908; }
 .lp-faq-item p { margin: 0; padding: 0 32px 24px 0; color: var(--lp-body); font-size: 0.96rem; line-height: 1.7; }
 
 /* ---------- FINAL CTA ---------- */
-.lp-final { padding: 88px 48px; text-align: center; }
+.lp-final { padding: 88px 48px 170px; text-align: center; }
 .lp-final-inner { max-width: 640px; margin: 0 auto; }
 .lp-final-h2 { font-size: clamp(2.2rem, 4.2vw, 3.4rem); font-weight: 900; letter-spacing: -0.045em; color: var(--lp-text); margin: 0 0 16px; line-height: 1.04; }
 .lp-final-copy { font-size: 1.04rem; color: var(--lp-body); margin: 0 0 32px; line-height: 1.7; letter-spacing: -0.01em; }
@@ -597,7 +614,11 @@ html:has(.lp), body:has(.lp) { background-color: #070908; }
   .lp-section { padding: 60px 20px; }
   .lp-photo-press { margin: 48px 0 -60px; padding-bottom: 60px; }
   .lp-section.lp-features-intro { padding-bottom: 32px; }
-  .lp-photo-coach { --lp-photo: url('/landing/bg-coach-tall.webp'); }
+  /* Coach on phones (round 4): the -tall file is re-composed so the lifter sits
+     left and the trainer right of the #how phone, and it runs a notch stronger
+     than the page's 0.24 so the two read as people, not texture (muted text
+     over it measured >= 5.5:1). */
+  .lp-photo-coach { --lp-photo: url('/landing/bg-coach-tall.webp'); --lp-photo-opacity: 0.4; }
   .lp-photo-press { --lp-photo: url('/landing/bg-press-tall.webp'); }
   .lp-section[id] { scroll-margin-top: 118px; }
   .lp-h2 { margin-bottom: 32px; }
@@ -609,7 +630,7 @@ html:has(.lp), body:has(.lp) { background-color: #070908; }
   .lp-founding { grid-template-columns: 1fr; }
   .lp-founding-col { padding: 22px 22px; }
   .lp-founding-col + .lp-founding-col { border-left: 0; border-top: 1px solid var(--lp-line); }
-  .lp-final { padding: 72px 20px; }
+  .lp-final { padding: 72px 20px 190px; }
   .lp-footer { padding: 44px 20px 32px; }
   .lp-footer-top { grid-template-columns: 1fr 1fr; gap: 32px 24px; }
   .lp-footer-brand { grid-column: 1 / -1; }
@@ -626,6 +647,19 @@ html:has(.lp), body:has(.lp) { background-color: #070908; }
 
 @media (max-width: 480px) {
   .lp-nav { padding: 10px 16px 0; }
+  /* Coach at phone width: the #how phone covers the middle of the box, so a
+     narrow file puts both people in the open band under the cards, and the
+     plateau ends at 70% (a 30%, ~460 px fade-out) so they sit in full photo. */
+  .lp-photo-coach { --lp-photo: url('/landing/bg-coach-narrow.webp'); }
+  .lp-photo-coach::before {
+    --lp-photo-mask-y: linear-gradient(to bottom,
+      transparent 0%, rgba(0, 0, 0, 0.04) 5%, rgba(0, 0, 0, 0.14) 10%, rgba(0, 0, 0, 0.3) 15%,
+      rgba(0, 0, 0, 0.5) 20%, rgba(0, 0, 0, 0.7) 25%, rgba(0, 0, 0, 0.86) 30%, rgba(0, 0, 0, 0.96) 35%,
+      #000 40%, #000 70%, rgba(0, 0, 0, 0.96) 73.75%, rgba(0, 0, 0, 0.86) 77.5%, rgba(0, 0, 0, 0.7) 81.25%,
+      rgba(0, 0, 0, 0.5) 85%, rgba(0, 0, 0, 0.3) 88.75%, rgba(0, 0, 0, 0.14) 92.5%, rgba(0, 0, 0, 0.04) 96.25%,
+      transparent 100%);
+  }
+  .lp-final { padding-bottom: 120px; }
   .lp-nav-right { gap: 10px; }
   .lp-brand { gap: 6px; }
   .lp-brand-name { font-size: 1rem; }

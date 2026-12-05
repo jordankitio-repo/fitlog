@@ -1,5 +1,130 @@
 # Landing photos: build notes (engineer, 2026-12-05)
 
+## Round 4 (two phone tweaks, branch fix/landing-photo-tweaks)
+
+Skills used: `gardnr-design` (design-system.md: the landing is always dark and outside
+tokenization), `image` method via `tone.py`. Desktop (> 768 px) is untouched: every rule is
+inside the 768 / 480 media queries, so no desktop re-shoot.
+
+### 1. Coach photo visible on phones (commit 56866e6)
+The old phone file was a plain 4:7 crop of a 16:9 original: only the trainer fitted, and the
+#how phone sat on top of him. Both phone files are now composites (`tone.py` PLACE, extended):
+- `bg-coach-tall.webp` (481-768, 800x1400, 11.0 KB): source columns 0.255-0.868, full height,
+  placed 387 px down. At 768 the lifter sits left of the phone and the trainer right of it.
+  `tone.py orig-a-coach-lift-rD0poLlu57M.jpg bg-coach-tall.webp 0 0 0 64 800x1400 140 0:1:387:0.255:0.868:0.14:edge`
+- `bg-coach-narrow.webp` (<= 480, new, 600x2360, 10.0 KB): columns 0.28-0.80, placed 1650 px
+  down, so both people sit in the open band under the notice and email cards (the phone covers
+  the middle of the box at 375/390). Top-of-band burn 0.5 darkens the window above their heads.
+  `tone.py orig-a-coach-lift-rD0poLlu57M.jpg bg-coach-narrow.webp 0 0 0 64 600x2360 140 0:1:1650:0.28:0.80:0.14:edge:0.5`
+- Same recipe as before (sat x0.12, levels into 14-140, green cast, q62). Both files are under
+  the 20 KB floor like the old one (mostly dark).
+- CSS: `--lp-photo-opacity: 0.4` on `.lp-photo-coach` at <= 768 (page default 0.24). At
+  <= 480 the coach mask's plateau ends at 70% instead of 60% (fade-out 30% of 1,533 = ~460 px,
+  same smoothstep values), so the pair under the cards is at full photo, not mid-fade.
+- `tone.py`: PLACE takes `Y0:Y1:TOP[:X0:X1[:FEATHER[:edge[:TF]]]]` (column crop, feather
+  fraction, an "edge" fill that stretches the band's own top/bottom rows so there is no seam, and
+  a top burn). Old calls are unchanged: the round 3 `bg-press-tall.webp` command re-renders
+  byte-identical (`cmp`).
+
+### 2. Final CTA fade on phones (commit 68bce84)
+The section is 295-396 px tall on phones, so the shared 40% fade was 86-116 px. At <= 768 the
+deadlift `::before` now runs from 100 px up (FAQ bottom padding) to 150 px under the footer's
+top padding, with a px mask: 160 px fade-in, then a 480 px smoothstep fade-out ending at the box
+bottom. `.lp-final` bottom padding 72 -> 190 px (120 px at <= 480) holds the dissolve. The footer
+has no background, so the tail shows under its hairline at ~0.3 strength and is gone by the
+tagline.
+
+### Measured (npm run build + vite preview :5319, Chromium 1x, reduced motion; preview stopped)
+
+Worst text contrast (plan.md §5 method: text hidden, brightest background pixel per visible
+text box, product surfaces and screen-reader text excluded; destination cues under the #how
+cards included):
+
+| Section | 375 | 390 | 768 | before (375 / 390 / 768) |
+|---|---|---|---|---|
+| Coach (#how + What changes) | 5.75 "Until Hugo logs..." | 5.75 | 5.54 "Until Hugo logs..." | 6.58 / 6.57 / 6.62 |
+| Final CTA | 5.55 "Free while we're in early access" | 5.55 | 5.14 (same) | 5.95 / 5.95 / 5.41 |
+| Footer (photo tail under it) | 5.22 tagline | 5.22 | 5.22 | 5.25 (plain page) |
+| FAQ (photo now starts in its padding) | 5.87 | 5.87 | 6.17 | 6.17 |
+| Hero (unchanged, method check) | 4.55 | 4.62 | 4.75 | same as round 2 |
+
+All >= 4.5:1. The coach and final drop a little because the photo is now actually visible.
+Product mocks (phone, notice and email cards, buttons) stay on their own solid surfaces.
+
+Final CTA fade, measured on the page with the photo replaced by a flat grey (so the number is
+the fade, not the photo's content), rows from 95% to 5% of full strength:
+
+| | 375 | 390 | 768 | 1512 (unchanged) |
+|---|---|---|---|---|
+| Final CTA before | 116 px | 116 px | 86 px | 118 px |
+| Final CTA after | 350 px | 350 px | 349 px | 118 px |
+| Hero, for reference | 360 px | 367 px | 329 px | 367 px |
+
+Brightness step per row with the real photo (photo layer alone, row mean of 255), final CTA:
+largest 1-row step 0.74 / 0.71 / 0.47 (375 / 390 / 768), largest 16-row step 4.35 / 4.29 / 2.25;
+side margin (round 2 method, footer hairline excluded) 1.66 / 2.35 / 0.62 per row, 3.64 / 4.14 /
+1.96 over 16 rows. Hero on the same run: 0.93 / 1.00 / 0.64 per row. No one-row jump; the
+photo layer ends 84-89 px below the footer's top edge, faded to the page colour. On the x3
+brightened shots there is no line, band or seam at the top or bottom of either photo.
+
+Desktop final CTA still fades over ~118 px (40% of a 404 px section). The review approved it and
+the brief said leave desktop alone; flagging it in case the founder wants the same treatment
+above 768 (it would need the same padding change there).
+
+### Round 4b: the same final-CTA fade on desktop (founder request, after approving round 4)
+The px mask, `top: -100px` and `bottom: -150px` moved from the <= 768 block to the base
+`.lp-photo-deadlift::before` rule (same values, so phones are byte-for-byte the same result), and
+desktop `.lp-final` bottom padding went 88 -> 170 px (`.lp-final { padding: 88px 48px 170px }`).
+I tried 170, 200 and 240 px. 170 starts the fade under the heading so the note sits at about 0.9
+strength; with more padding the note sits on full photo and drops to 4.67-4.74 at 1024/1512.
+
+| Width | 1024 | 1280 | 1512 | 1920 |
+|---|---|---|---|---|
+| Final fade before (95%->5%, flat fill) | ~111 px (40% of 380) | ~118 px (40% of 403) | 118 px measured | ~118 px |
+| Final fade after | 350 px | 350 px | 349 px | 349 px |
+| Hero, same run | 326 px | 365 px | 367 px | 367 px |
+| Photo layer, largest step per row / per 16 rows | 0.32 / 2.27 | 0.32 / 1.96 | 0.25 / 1.79 (was 0.34 / 3.52) | 0.19 / 1.74 |
+| Side margin (40 px), per row / per 16 rows | 0.54 / 1.50 | 0.45 / 2.40 | 0.55 / 1.96 | 0.37 / 1.60 |
+| Final CTA worst contrast ("Free while we're in early access") | 5.29 | 5.21 | 5.22 (was 5.43) | 5.34 |
+| Footer worst ("Get started", photo tail under it) | 5.16 | 5.16 | 5.16 | 5.16 |
+| FAQ worst (photo starts in its padding) | 6.17 | 6.17 | 6.17 | 6.17 |
+
+Phones re-measured after the move: unchanged (final 5.55 / 5.55 / 5.14, footer 5.22, FAQ 5.87 /
+5.87 / 6.17 at 375 / 390 / 768; fade 350 / 350 / 349 px). The photo runs about 150 px under the
+footer's top padding at about 0.3 strength and is gone before the footer columns' text. On the
+x3 brightened shots there is no line, band or seam. The earlier note that desktop was left at
+~118 px is superseded by this section.
+Screenshots: `r4-final-{1024,1280,1512,1920}.png` + `-bright.png`. Tests: `Test Files  74 passed (74)`,
+`Tests  1062 passed | 2 skipped (1064)`, single run. Build passes (`precache  83 entries (2475.08 KiB)`).
+Preview on :5319 stopped.
+
+### Screenshots (`screenshots/`, gitignored, local)
+- Coach: `r4-coach-{375,390,768}.png`, plus `r4-coach-600.png` (in-between width, tall file)
+- Final CTA: `r4-final-{375,390,768}.png`
+- x3 brightened copies of each: `r4-*-bright.png`
+
+### Tests and build
+- `npm test -- --run`: `Test Files  74 passed (74)`, `Tests  1062 passed | 2 skipped (1064)`.
+  Single run, nothing failed then passed.
+- `npm run build`: passes (`precache  83 entries (2475.08 KiB)`).
+
+### Deviations
+- A third coach file (`bg-coach-narrow.webp`, <= 480) instead of only re-cropping the tall one:
+  at 375/390 the tall file shows only its middle 45%, which can't hold both people beside the
+  phone. Each device still downloads one coach file.
+- The coach mask at <= 480 and the final CTA mask at <= 768 depart from the shared 40% mask
+  (plateau to 70%; px-based 480 px fade-out). Both fades stay ~350-460 px long.
+
+### Go-live checklist (from plan.md §8)
+- [ ] Design review matrix 375 / 768 / 1280 / 1512 / 1920, dark only, reduced motion on and off (round 4 shots: `r4-*`, phones only; desktop unchanged).
+- [ ] Every photo box within ±15% of plan.md §2 (coach unchanged; final CTA box grew on phones by design).
+- [ ] No seam on a full-height screenshot, numbers in the §4b ranges (engineer: none seen, numbers above).
+- [ ] Every text node in all five photo sections ≥ 4.5:1 (engineer measured: yes, table above).
+- [ ] Features 01-02 and both #switch phones have no photo behind them.
+- [ ] Only one of each `-tall` / `-narrow` / desktop set downloads per device.
+- [ ] No `bg-cook` / `bg-walk` file or credit left (unchanged: none).
+- [ ] Founder says go live. Nothing pushed, merged or deployed.
+
 ## Round 3 (design review F1 + F2)
 
 Skills used: `gardnr-design` (design-system.md; landing is always dark, outside
