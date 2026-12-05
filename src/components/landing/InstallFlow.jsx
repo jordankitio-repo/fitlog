@@ -4,9 +4,10 @@ import KeepCompounds from './keepCompounds'
 import { IPhone } from './mockKit'
 import { useFlowPlayer } from './useFlowPlayer'
 
-// The web-app page's install demo (job #10, ux.md §4). A step list beside two
-// iPhones: Safari acting each step, a connector, the Home Screen where the
-// Gardnr icon lands and opens to sign-in. Four steps plus a result, looping.
+// The web-app page's install demo (job #10, ux.md §4). A step list beside one
+// iPhone at every width (founder, 2026-12-05): Safari acts steps 1-3, then at
+// Add the Home Screen fades in over it, the Gardnr icon lands and opens to
+// sign-in. Four steps plus a result, looping.
 //
 // Same engine and behaviour as DuoFlow (useFlowPlayer): one timer at a time,
 // starts at 35% in view, pauses off screen and on a hidden tab, the stage is
@@ -16,9 +17,6 @@ import { useFlowPlayer } from './useFlowPlayer'
 // Beats are CSS keyed on is-s<step> (installFlow.css). The class waits for
 // `started`, so nothing plays before the visitor sees it, and a loop back to
 // step 1 snaps to the start behind the loop fade.
-
-// Which phone acts on each step (the other sits at 0.72, ux.md §4.2).
-const ACT = ['a', 'a', 'a', 'b', 'both']
 
 export default function InstallFlow({ flow, mock, labels, holds, Safari, Home }) {
   const n = flow.steps.length
@@ -65,13 +63,10 @@ export default function InstallFlow({ flow, mock, labels, holds, Safari, Home })
         <div
           ref={stageRef}
           className={`lp-w-stage${reduced ? '' : ' is-control'}${s.fading ? ' is-fading' : ''}${started ? ` is-go is-s${step}` : ''}`}
-          data-act={reduced ? 'both' : ACT[step]}
           data-step={step}
           {...controlProps(labels)}
         >
-          <IPhone className="lp-w-phone lp-w-pa"><Safari m={mock} /></IPhone>
-          <div className="lp-w-link" aria-hidden="true"><span /></div>
-          <IPhone className="lp-w-phone lp-w-pb"><Home m={mock} /></IPhone>
+          <IPhone className="lp-w-phone"><Safari m={mock} /><Home m={mock} /></IPhone>
         </div>
       </div>
       <p id={summaryId} className="lp-sr">{flow.srSummary}</p>

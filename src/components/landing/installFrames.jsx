@@ -84,10 +84,10 @@ function Row({ r }) {
   )
 }
 
-// iPhone A: Safari with Sam's Gardnr open, then the page menu, the share
-// sheet (as it opens, then after View More) and the Add to Home Screen sheet
-// over it. Under 600 px iPhone B sits on top of A and fades in at Add, so the
-// visitor watches one iPhone (spec AC 26; installFlow.css).
+// Safari with Sam's Gardnr open, then the page menu, the share sheet (as it
+// opens, then after View More) and the Add to Home Screen sheet over it. The
+// Home Screen (HomePhone) sits on top in the same iPhone and fades in at Add
+// (installFlow.css).
 export function SafariPhone({ m }) {
   return (
     <div className="lp-w-scr">
@@ -104,7 +104,8 @@ export function SafariPhone({ m }) {
       </div>
       <div className="lp-w-peek">
         <div className="lp-w-peekhead">
-          <span className="lp-w-thumb" />
+          {/* The site tile iOS shows in the share sheet: the shipped apple-touch-icon. */}
+          <AppIcon m={m} size={64} className="lp-w-thumb" />
           <span className="lp-w-peekt">
             <b>{m.peekTitle}</b>
             <span>{m.peekSite}</span>
@@ -167,7 +168,7 @@ function SignIn({ m }) {
   )
 }
 
-// iPhone B: one Home Screen page with only Gardnr on it once it lands (no
+// The Home Screen layer: one page with only Gardnr on it once it lands (no
 // other app drawn: that would be Apple's or another company's artwork), the
 // Search pill and an empty dock. The wallpaper is a plain dark gradient.
 export function HomePhone({ m }) {

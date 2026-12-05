@@ -157,3 +157,58 @@ Web-app, re-shot as viewport shots with the demo parked under the nav: `web-app-
 - [ ] Marketing confirms or replaces the step 2/3 captions and the iPhone note.
 - [ ] PM: View More label at 8.73 px (deviation 12); 375 x 812 caption ~33 px below the fold.
 - [ ] Real-phone pass adds: the iOS 27 share sheet as it opens and View More, compared with the demo.
+
+## One phone at every width (founder, 2026-12-05)
+
+Founder on the live page: "do we need another phone on the side to show that the app was installed? one phone is fine." **This supersedes the two-phone layout in ux.md §2 (STAGE row), §4.1 (>= 600 rows), §4.2 (the connector and the 0.72 acting-device dim) and the >= 600 reduced-motion frame in §9.** The under-600 behaviour (ux.md §4.1 "< 600", §4.3 "Under 600") is now the behaviour at every width.
+
+### What changed
+
+- **One iPhone, two layers** (`InstallFlow.jsx`): `<IPhone>` holds `SafariPhone` and, on top, `HomePhone` (`.lp-w-home`, `z-index: 4`: above Safari's sheets at 3, under the island and home indicator at 30; the opened app's 28 stays inside it). The Home Screen is `opacity: 0` until step 4, fades in at 600 ms (300 ms) as Add closes the sheet, the icon lands at 1,300 ms, and the result opens sign-in at 550 ms. Step sequence, holds (`HOLDS.install`) and beat timings are unchanged. Removed: the second `IPhone`, `.lp-w-link` and its `lpWDraw` keyframes, `data-act` and the `ACT` table, and the whole under-600 overlay block (now the base rule).
+- **Sizes.** >= 1024: step list 280 beside the phone, 48 gap, the group centred; phone at the feature pages' duo scale **232 x 484** (stage 488). 600-1023: phone above the stepper and caption at the landing flows' scale **300 x 632** (`--ps 0.71756`, as `.lp-dev`). < 600: **280 x 588** as before (729 px with stepper and caption at 390).
+- **Reduced motion** at every width: one iPhone on the Home Screen with the Gardnr icon landed (`.lp-w-open` held at 0). Picking step 1-3 under reduced motion now shows Safari (the Home Screen layer shows on steps 4 and the result only); before, under 600 it stayed on the Home Screen.
+- Tap-to-pause, in-view autoplay, the motion guards (opacity/transform only) and the a11y tree are unchanged.
+
+### Deviation
+
+14. **The phone beside the list is 232 wide, not the landing flows' 300.** At 1512 x 982 the stage starts at y = 483 (hero copy unchanged). A 300 x 632 phone would end at 1,115, 133 px below the fold, which breaks the spec's one-screen budget. The 232 x 484 phone ends at 971, so the hero and the whole demo fit. 300 is used where the list sits under the phone (600-1023), since one-screen fit is not budgeted there.
+
+### Measured (Playwright, `npx vite preview --port 5315`, stopped after the run)
+
+| Width | Phone | Stage top / bottom | iPhones in stage | scrollWidth == clientWidth |
+|---|---|---|---|---|
+| 1512 x 982 | 232 x 484 | 483 / 971 | 1 | yes |
+| 1024 x 768 | 232 x 484 | 411 / 899 | 1 | yes |
+| 768 x 1024 | 300 x 629 | 500 / 1,132 | 1 | yes |
+| 390 x 844 | 280 x 588 | 565 / 1,154 | 1 | yes |
+| 375 x 812 | 280 x 588 | 565 / 1,154 | 1 | yes |
+
+At 1512 the list (476-756) and the phone (804-1036) are centred as a group on the 756 midline.
+
+### Tests and build
+
+Tests: `InstallFlow.test.jsx` now asserts one iPhone, one island and one home indicator, the Safari and Home Screen layers inside it, no `.lp-w-link` and no `data-act`; the sequencing test drops the acting-phone checks. `FeaturePage.test.jsx` expects one aria-hidden screen. `installFlowLayers.test.js` adds: the Home Screen layer sits above Safari's sheet and peek and below the island and home indicator; the CSS has no `lp-w-link`, `lp-w-pa/pb` or `data-act`.
+
+```
+npm test -- --run
+ Test Files  74 passed (74)
+      Tests  1062 passed | 2 skipped (1064)
+```
+No flaky test (passed first time on both runs).
+
+```
+npm run build
+dist/assets/FeaturePage-*.css   36.41 kB │ gzip:  7.92 kB   (main: 37.10 / 8.00)
+dist/assets/FeaturePage-*.js    61.78 kB │ gzip: 16.05 kB   (main: 62.00 / 16.09)
+✓ built
+```
+gzip -9 bytes: CSS 7,905 → 7,828 (−77), JS 15,919 → 15,882 (−37). The chunk shrank. The entry chunk only changed its hash.
+
+### Screenshots (local only, `docs/features/*/screenshots/` is excluded)
+
+`docs/features/web-app-page/screenshots/one-phone-{share,add,landed,result}-{1512,1024,768,390}.png` (steps 2, 3, 4 and the result, picked from the step list) and `one-phone-reduced-1512.png`. 1512 shots are the top of the page (the fold check); the others are scrolled to the demo.
+
+### Go-live checklist (additions)
+
+- [ ] Designer: fold this into ux.md §2/§4.1/§4.2/§9 (team-log).
+- [ ] Real-phone pass: the Home Screen fade over Safari at Add on a real iPhone-width browser.

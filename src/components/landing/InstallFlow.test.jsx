@@ -49,15 +49,20 @@ describe('install sequencing', () => {
   const stage = () => host.querySelector('.lp-w-stage')
   const advance = (ms) => act(() => { vi.advanceTimersByTime(ms) })
 
-  it('two whole iPhones and a connector, all hidden from assistive tech; the real icon, never a leaf', () => {
+  it('one whole iPhone at every width (Safari, then the Home Screen over it), no connector, hidden from assistive tech; the real icon, never a leaf', () => {
     act(() => root.render(el()))
-    expect(stage().querySelectorAll('.lp-iphone')).toHaveLength(2)
-    expect(stage().querySelectorAll('.lp-ios-island')).toHaveLength(2)
-    expect(stage().querySelectorAll('.lp-ios-home')).toHaveLength(2)
+    expect(stage().querySelectorAll('.lp-iphone')).toHaveLength(1)
+    expect(stage().querySelectorAll('.lp-ios-island')).toHaveLength(1)
+    expect(stage().querySelectorAll('.lp-ios-home')).toHaveLength(1)
+    const screen = stage().querySelector('.lp-iphone .lp-ios')
+    expect(screen.querySelector(':scope > .lp-w-scr:not(.lp-w-home)')).not.toBeNull()
+    expect(screen.querySelector(':scope > .lp-w-home')).not.toBeNull()
+    expect(stage().querySelector('.lp-w-link')).toBeNull()
+    expect(stage().hasAttribute('data-act')).toBe(false)
+    expect(stage().querySelector('.lp-dev-screen').getAttribute('aria-hidden')).toBe('true')
     // A status bar on every screen: Safari's (in the app screen), the Home
     // Screen's and the opened app's.
     expect(stage().querySelectorAll('.lp-ios-status').length).toBeGreaterThanOrEqual(3)
-    expect(stage().querySelector('.lp-w-link').getAttribute('aria-hidden')).toBe('true')
     const imgs = [...stage().querySelectorAll('img')].map((i) => i.getAttribute('src'))
     expect(imgs).toContain('/apple-touch-icon.png')
     for (const src of imgs) expect(['/apple-touch-icon.png', '/logo-icon.svg']).toContain(src)
@@ -76,21 +81,23 @@ describe('install sequencing', () => {
     expect(peek).not.toBeNull()
     expect(peek.querySelector('.is-hit').textContent).toBe('View More')
     expect(peek.textContent).toContain('Options')
-    expect(peek.querySelectorAll('img')).toHaveLength(0)
+    // No other app's icon is drawn; the only image is Gardnr's own site tile
+    // (the shipped apple-touch-icon), as iOS shows it in the share sheet.
+    const peekImgs = [...peek.querySelectorAll('img')]
+    expect(peekImgs).toHaveLength(1)
+    expect(peekImgs[0].getAttribute('src')).toBe('/apple-touch-icon.png')
+    expect(peekImgs[0].classList.contains('lp-w-thumb')).toBe(true)
     expect(stage().querySelector('.lp-w-share .is-hit').textContent).toBe('Add to Home Screen')
   })
 
-  it('nothing is keyed before it starts; then each step puts is-s<k> on the stage, and the acting phone flips to the Home Screen at Add', () => {
+  it('nothing is keyed before it starts; then each step puts is-s<k> on the stage', () => {
     act(() => root.render(el()))
     expect(stage().className).not.toMatch(/is-s\d/)
-    expect(stage().dataset.act).toBe('a')
     io(true)
     expect(stage().classList.contains('is-s0')).toBe(true)
-    const acts = ['a', 'a', 'a', 'b', 'both']
     for (let i = 0; i < 4; i++) {
       advance(holds[i])
       expect(stage().classList.contains(`is-s${i + 1}`)).toBe(true)
-      expect(stage().dataset.act).toBe(acts[i + 1])
     }
     advance(holds[4])
     expect(stage().classList.contains('is-fading')).toBe(true)
@@ -98,12 +105,11 @@ describe('install sequencing', () => {
     expect(stage().classList.contains('is-s0')).toBe(true)
   })
 
-  it('reduced motion: the result frame (is-static, is-s4), both phones bright, no control', () => {
+  it('reduced motion: the result frame (is-static, is-s4), no control', () => {
     reduced = true
     act(() => root.render(el()))
     expect(host.querySelector('.lp-w').classList.contains('is-static')).toBe(true)
     expect(stage().classList.contains('is-s4')).toBe(true)
-    expect(stage().dataset.act).toBe('both')
     expect(stage().getAttribute('role')).toBeNull()
     expect(host.querySelectorAll('.lp-w-steps .is-done, .lp-w-steps .is-result.is-active')).toHaveLength(5)
   })

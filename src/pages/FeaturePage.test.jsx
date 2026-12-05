@@ -199,7 +199,7 @@ describe('/features/web-app', () => {
     await open('/features/web-app')
     const stage = host.querySelector('.lp-w-stage')
     expect(stage.getAttribute('role')).toBe('button')
-    expect(stage.querySelectorAll('.lp-dev-screen[aria-hidden="true"]')).toHaveLength(2)
+    expect(stage.querySelectorAll('.lp-dev-screen[aria-hidden="true"]')).toHaveLength(1)
     expect(stage.querySelectorAll('button, a, input, [tabindex]')).toHaveLength(0)
     const summary = document.getElementById(host.querySelector('.lp-w-steps').getAttribute('aria-describedby'))
     expect(summary.textContent).toBe(page.flow.srSummary)

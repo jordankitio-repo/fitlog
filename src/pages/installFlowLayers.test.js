@@ -20,4 +20,14 @@ describe('install demo layers', () => {
     expect(open).toBeLessThan(z(kit, '.lp-ios-island'))
     expect(open).toBeLessThan(z(kit, '.lp-ios-home'))
   })
+  it('lays the Home Screen over Safari’s sheets, still under the island and home indicator', () => {
+    const home = z(flow, '.lp-w-home')
+    expect(home).toBeGreaterThan(z(flow, '.lp-w-sheet'))
+    expect(home).toBeGreaterThan(z(flow, '.lp-w-peek'))
+    expect(home).toBeLessThan(z(kit, '.lp-ios-island'))
+    expect(home).toBeLessThan(z(kit, '.lp-ios-home'))
+  })
+  it('has one iPhone at every width: no second phone, connector or acting-phone dim', () => {
+    expect(flow).not.toMatch(/lp-w-link|lp-w-p[ab]\b|data-act/)
+  })
 })

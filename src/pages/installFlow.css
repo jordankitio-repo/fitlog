@@ -1,7 +1,7 @@
 /* ============================================================
    Web app page  ·  /features/web-app  (job #10, ux.md §2-6)
    Loaded with the FeaturePage chunk only. Landing --lp-* tokens (always
-   dark); inside the iPhones, the app's dark values (--k-*, mockKit.css)
+   dark); inside the iPhone, the app's dark values (--k-*, mockKit.css)
    and iOS 27.1's own system colours, as captured (reference/). Only
    opacity and transform animate; every box is a fixed size from first
    paint. Beats are keyed on .is-s<step> (InstallFlow.jsx).
@@ -20,7 +20,7 @@
 
 /* ---------- The install demo ---------- */
 .lp-w { margin-top: 24px; }
-.lp-w-grid { display: grid; grid-template-columns: 280px 536px; column-gap: 48px; justify-content: center; align-items: center; }
+.lp-w-grid { display: grid; grid-template-columns: 280px 232px; column-gap: 48px; justify-content: center; align-items: center; }
 .lp-w-side { display: grid; gap: 16px; }
 .lp-w-steps { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
 .lp-w .lp-flow-step.is-result { display: block; }
@@ -30,7 +30,7 @@
 .lp-w-cap-name { display: none; }
 
 .lp-w-stage {
-  display: grid; grid-template-columns: 232px 72px 232px; align-items: center; height: 488px; border-radius: 20px;
+  display: grid; grid-template-columns: 232px; align-items: center; height: 488px; border-radius: 20px;
   transition: opacity 350ms var(--lp-ease), transform 120ms var(--lp-ease); -webkit-tap-highlight-color: transparent;
 }
 .lp-w-stage.is-fading { opacity: 0.35; }
@@ -38,15 +38,12 @@
 .lp-w-stage.is-control:focus-visible { outline: 2px solid var(--lp-accent); outline-offset: 6px; }
 @media (hover: hover) { .lp-w-stage.is-control { cursor: pointer; } }
 
-/* Both iPhones at the feature pages' duo scale: 232 x 484. */
-.lp-w-phone.lp-iphone { --ps: 0.54962; --pb: 8px; transition: opacity 250ms var(--lp-ease); }
-.lp-w-stage[data-act='a'] .lp-w-pb { opacity: 0.72; }
-.lp-w-stage[data-act='b'] .lp-w-pa { opacity: 0.72; transition-delay: 900ms; }
+/* One iPhone at every width (founder, 2026-12-05). Beside the list (>= 1024)
+   at the feature pages' duo scale, 232 x 484, so hero + demo fit 1512 x 982
+   (stage top 483 + 488); the landing flows' 300 x 632 would end at 1,115. */
+.lp-w-phone.lp-iphone { --ps: 0.54962; --pb: 8px; }
 
-.lp-w-link { position: relative; width: 100%; height: 2px; background: var(--lp-line-strong); }
-.lp-w-link span { position: absolute; inset: 0; background: var(--lp-accent); opacity: 0; transform: scale(0); transform-origin: left; }
-
-/* ---------- Inside iPhone A: Safari, iOS 27.1 ---------- */
+/* ---------- Inside the iPhone: Safari, iOS 27.1 ---------- */
 .lp-w-scr {
   --w-sys: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Helvetica Neue', sans-serif;
   --w-blue: #0a84ff; --w-sheet: #1c1c1e; --w-group: #2c2c2e; --w-sep: rgba(84, 84, 88, 0.6); --w-label2: rgba(235, 235, 245, 0.6);
@@ -132,8 +129,10 @@
 .lp-w-toggle i::after { content: ''; position: absolute; right: 2px; top: 2px; width: 36px; height: 24px; border-radius: 12px; background: #fff; }
 .lp-w-foot { padding: 0 16px; font-size: 13px; line-height: 1.45; color: var(--w-label2); }
 
-/* ---------- Inside iPhone B: the Home Screen ---------- */
-.lp-w-home { background: radial-gradient(120% 80% at 30% 8%, #2b302d 0%, #141716 55%, #070808 100%); font-family: var(--w-sys); color: #fff; }
+/* ---------- The Home Screen, over Safari in the same iPhone ----------
+   Its own stacking context above Safari's sheets (z 3) and under the island
+   and home indicator (z 30); hidden until Add closes the sheet. */
+.lp-w-home { z-index: 4; opacity: 0; background: radial-gradient(120% 80% at 30% 8%, #2b302d 0%, #141716 55%, #070808 100%); font-family: var(--w-sys); color: #fff; }
 .lp-w-app { position: absolute; left: 30px; top: 89px; width: 62px; display: grid; justify-items: center; gap: 6px; opacity: 0; transform: scale(0.6); }
 .lp-w-app > span { font-size: 12px; font-weight: 500; white-space: nowrap; }
 .lp-w-search {
@@ -166,7 +165,6 @@
 @keyframes lpWDim { 0%, 100% { opacity: 1; } 50% { opacity: 0.4; } }
 @keyframes lpWLand { from { opacity: 0; transform: scale(0.6); } to { opacity: 1; transform: none; } }
 @keyframes lpWTap { 0%, 100% { transform: none; } 50% { transform: scale(0.92); } }
-@keyframes lpWDraw { from { opacity: 1; transform: scale(0); } to { opacity: 1; transform: none; } }
 @keyframes lpWOpen {
   from { opacity: 0; transform: translate(30px, 89px) scale(0.158, 0.0728); }
   35% { opacity: 1; }
@@ -187,27 +185,24 @@
 .is-s2 .lp-w-share { animation: lpWGrow 420ms var(--lp-ease) 600ms both, lpWDown 300ms ease-in 1750ms forwards; }
 .is-s2 .lp-w-share .is-hit::before { animation: lpWHit 400ms ease 1250ms both; }
 .is-s2 .lp-w-add { animation: lpWUp 380ms var(--lp-ease) 1900ms both; }
-/* 4 Add: pressed, the sheet goes, the line draws, the icon lands. */
+/* 4 Add: pressed, the sheet goes, the Home Screen fades in, the icon lands. */
 .is-s3 .lp-w-addbtn { animation: lpWDim 250ms ease 250ms; }
 .is-s3 .lp-w-add { animation: lpWDown 300ms ease-in 550ms both; }
 .is-s3 .lp-w-scrim { animation: lpWOut 300ms ease 550ms both; }
-.is-s3 .lp-w-link span { animation: lpWDraw 500ms var(--lp-ease) 800ms both; }
+.is-s3 .lp-w-home { animation: lpWIn 300ms ease 600ms both; }
 .is-s3 .lp-w-app { animation: lpWLand 300ms var(--lp-ease) 1300ms both; }
 /* Result: the icon is tapped and the app opens full screen to sign-in. */
-.is-s4 .lp-w-link span { opacity: 1; transform: none; }
+.is-s4 .lp-w-home { opacity: 1; }
 .is-s4 .lp-w-app { opacity: 1; transform: none; animation: lpWTap 200ms ease 300ms; }
 .is-s4 .lp-w-open { animation: lpWOpen 420ms var(--lp-ease) 550ms both; }
 
 /* Reduced motion (read once at mount): nothing moves; each step shows its
-   end frame. The result shows the Add sheet on A (the icon and the name) and
-   the opened sign-in on B, the connector drawn (ux.md §9). */
+   end frame. The result is the Home Screen with the icon landed (AC 23). */
 .lp-w.is-static *, .lp-w.is-static *::before, .lp-w.is-static *::after { transition: none !important; animation: none !important; }
 .lp-w.is-static :is(.is-s1, .is-s2, .is-s4) .lp-w-scrim { opacity: 1; }
 .lp-w.is-static .is-s1 .lp-w-peek { transform: none; }
 .lp-w.is-static :is(.is-s2, .is-s4) .lp-w-add { transform: none; }
-.lp-w.is-static :is(.is-s3, .is-s4) .lp-w-app { opacity: 1; transform: none; }
-.lp-w.is-static :is(.is-s3, .is-s4) .lp-w-link span { opacity: 1; transform: none; }
-.lp-w.is-static .is-s4 .lp-w-open { opacity: 1; transform: none; }
+.lp-w.is-static :is(.is-s3, .is-s4) :is(.lp-w-home, .lp-w-app) { opacity: 1; transform: none; }
 
 /* ---------- Install it on your device, and the four facts ---------- */
 .lp-w-sec[id] { scroll-margin-top: 80px; }
@@ -226,10 +221,13 @@
 .lp-w-facts p { margin: 0; font-size: 0.95rem; line-height: 1.6; color: var(--lp-body); }
 
 /* ---------- Widths ---------- */
-/* Below 1024: the phones, then the stepper (44px circles on a hairline)
+/* Below 1024: the phone, then the stepper (44px circles on a hairline)
    and a fixed caption box under them. */
 @media (max-width: 1023px) {
-  .lp-w-grid { grid-template-columns: minmax(0, 536px); }
+  .lp-w-grid { grid-template-columns: minmax(0, 300px); }
+  /* The list is under the phone here: the landing flows' 300 x 632. */
+  .lp-w-stage { grid-template-columns: 300px; height: 632px; }
+  .lp-w-phone.lp-iphone { --ps: 0.71756; --pb: 9px; }
   .lp-w-side { order: 2; gap: 0; }
   .lp-w-steps { position: relative; margin-top: 20px; display: flex; justify-content: space-between; gap: 0; }
   .lp-w-steps::before { content: ''; position: absolute; left: 22px; right: 22px; top: 50%; height: 1px; background: var(--lp-line); }
@@ -248,20 +246,12 @@
   .lp-w-facts li { padding: 20px 0; }
   .lp-w-facts li + li { border-top: 1px solid var(--lp-line); }
 }
-/* Under 600: one iPhone (spec AC 26, ux.md §4.1). B sits on top of A, 280
-   wide, hidden until Add closes the sheet onto the Home Screen; no
-   connector. 589 + stepper 60 + caption 80 = 729 (<= 737 at 390 x 844).
-   Reduced motion shows the Home Screen with the icon landed (AC 23). */
+/* Under 600: the iPhone at 280 wide. 589 + stepper 60 + caption 80 = 729
+   (<= 737 at 390 x 844). */
 @media (max-width: 599px) {
+  .lp-w-grid { grid-template-columns: minmax(0, 280px); }
   .lp-w-stage { grid-template-columns: 280px; justify-content: center; height: 589px; }
-  .lp-w-phone.lp-iphone { --ps: 0.67176; }
-  .lp-w-stage .lp-w-phone { grid-area: 1 / 1; }
-  .lp-w-link { display: none; }
-  .lp-w-stage[data-act] .lp-w-pb { opacity: 0; }
-  .lp-w-stage.is-s3[data-act] .lp-w-pb { animation: lpWIn 300ms ease 600ms both; }
-  .lp-w-stage.is-s4[data-act] .lp-w-pb { opacity: 1; }
-  .lp-w.is-static .lp-w-stage[data-act] .lp-w-pb { opacity: 1; }
-  .lp-w.is-static .is-s4 .lp-w-open { opacity: 0; }
+  .lp-w-phone.lp-iphone { --ps: 0.67176; --pb: 8px; }
   .lp-w-steps { margin-top: 16px; }
   .lp-w-cap { height: 72px; margin-top: 8px; }
   .lp-w-cap-text { -webkit-line-clamp: 2; }
