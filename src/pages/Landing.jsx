@@ -40,6 +40,33 @@ function MoreRow({ item }) {
   )
 }
 
+// One feature row: copy beside a real screen (or a live demo) on its own frame.
+function FeatureRow({ f, i }) {
+  return (
+    <article id={f.anchor} className="lp-feature" aria-labelledby={`${f.anchor}-h`}>
+      <div className="lp-feature-copy">
+        <span className="lp-mono-label lp-feature-num">{String(i + 1).padStart(2, '0')}</span>
+        <h3 id={`${f.anchor}-h`} className="lp-feature-title" tabIndex={-1}>{f.title}</h3>
+        <p className="lp-feature-text">{f.copy}</p>
+      </div>
+      <figure className={`lp-feature-shot${f.tall ? ' is-tall' : ''}`}>
+        <div className="lp-frame">
+          {f.live === 'compliance' && <ComplianceFill label={f.alt} />}
+          {f.live === 'report' && <ReportDraft demo={f.demo} label={f.alt} />}
+          {!f.live && (
+            <picture>
+              {f.imgPhone && (
+                <source media="(max-width: 768px)" srcSet={f.imgPhone} width={f.phoneWidth} height={f.phoneHeight} />
+              )}
+              <img src={f.img} alt={f.alt} width={f.width} height={f.height} loading="lazy" decoding="async" />
+            </picture>
+          )}
+        </div>
+      </figure>
+    </article>
+  )
+}
+
 // A flow section's heading block.
 function FlowHead({ flow }) {
   return (
@@ -429,47 +456,42 @@ export default function Landing() {
         </div>
       </section>
 
-      {/* FLOW A: spot, see why, act. The whole loop on the coach's phone. */}
-      <section id={flows.spot.id} className="lp-section" aria-labelledby={`${flows.spot.id}-h`}>
-        <div className="lp-section-inner">
-          <FlowHead flow={flows.spot} />
-          <FlowDemo kind="spot" flow={flows.spot} mock={mock.spot} labels={flowLabels} />
-        </div>
-      </section>
+      {/* Photo A (coach watching a lift) runs behind FLOW A and the features
+          intro: one tall stretch like the hero's. The phone and the cards sit on
+          their own solid surfaces on top. */}
+      <div className="lp-photo lp-photo-coach">
+        {/* FLOW A: spot, see why, act. The whole loop on the coach's phone. */}
+        <section id={flows.spot.id} className="lp-section" aria-labelledby={`${flows.spot.id}-h`}>
+          <div className="lp-section-inner">
+            <FlowHead flow={flows.spot} />
+            <FlowDemo kind="spot" flow={flows.spot} mock={mock.spot} labels={flowLabels} />
+          </div>
+        </section>
+
+        {/* FEATURES intro: the nav's #features target. */}
+        <section id="features" className="lp-section lp-features-intro">
+          <div className="lp-section-inner">
+            <p className="lp-mono-label">{instruments.eyebrow}</p>
+            <h2 className="lp-h2">{instruments.h2}</h2>
+          </div>
+        </section>
+      </div>
 
       {/* FEATURES: three things a spreadsheet can't do, each with a real screen */}
-      <section id="features" className="lp-section">
+      <section className="lp-section lp-features-body">
         <div className="lp-section-inner">
-          <p className="lp-mono-label">{instruments.eyebrow}</p>
-          <h2 className="lp-h2">{instruments.h2}</h2>
           <div className="lp-features">
-            {instruments.items.map((f, i) => (
-              <article key={f.title} id={f.anchor} className="lp-feature" aria-labelledby={`${f.anchor}-h`}>
-                <div className="lp-feature-copy">
-                  <span className="lp-mono-label lp-feature-num">{String(i + 1).padStart(2, '0')}</span>
-                  <h3 id={`${f.anchor}-h`} className="lp-feature-title" tabIndex={-1}>{f.title}</h3>
-                  <p className="lp-feature-text">{f.copy}</p>
-                </div>
-                <figure className={`lp-feature-shot${f.tall ? ' is-tall' : ''}`}>
-                  <div className="lp-frame">
-                    {f.live === 'compliance' && <ComplianceFill label={f.alt} />}
-                    {f.live === 'report' && <ReportDraft demo={f.demo} label={f.alt} />}
-                    {!f.live && (
-                      <picture>
-                        {f.imgPhone && (
-                          <source media="(max-width: 768px)" srcSet={f.imgPhone} width={f.phoneWidth} height={f.phoneHeight} />
-                        )}
-                        <img src={f.img} alt={f.alt} width={f.width} height={f.height} loading="lazy" decoding="async" />
-                      </picture>
-                    )}
-                  </div>
-                </figure>
-              </article>
-            ))}
+            {instruments.items.slice(0, 2).map((f, i) => <FeatureRow key={f.title} f={f} i={i} />)}
           </div>
-          <h3 className="lp-more-h3">{more.h3}</h3>
-          <div className="lp-more">
-            {more.items.map((item) => <MoreRow key={item.id} item={item} />)}
+          {/* Photo B (overhead press): feature 03 and "More in Gardnr", down to #switch. */}
+          <div className="lp-photo lp-photo-press">
+            <div className="lp-features">
+              {instruments.items.slice(2).map((f, i) => <FeatureRow key={f.title} f={f} i={i + 2} />)}
+            </div>
+            <h3 className="lp-more-h3">{more.h3}</h3>
+            <div className="lp-more">
+              {more.items.map((item) => <MoreRow key={item.id} item={item} />)}
+            </div>
           </div>
         </div>
       </section>

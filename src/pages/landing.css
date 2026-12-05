@@ -23,7 +23,8 @@
   --lp-line-strong: rgba(232, 245, 236, 0.13);
   --lp-text: #f2f4f3;
   --lp-body: #a7aca9;
-  --lp-muted: #7f8481;
+  --lp-muted-base: #7f8481;
+  --lp-muted: var(--lp-muted-base);
   --lp-accent: #22c55e;
   /* Status grades, the same values as the app's --color-error/-warning/-success
      (dark theme), so the illustration grades like the product does. */
@@ -129,38 +130,77 @@ button.lp-cta { font-family: inherit; box-shadow: none; outline-offset: 3px; }
 html:has(.lp), body:has(.lp) { background-color: #070908; }
 
 /* ---------- BACKGROUND PHOTOS ---------- */
-/* Three real training photos, toned almost to black-and-white with a faint green
-   cast, run at low opacity and faded out at the top and bottom of their section
-   so they read as atmosphere, never as content. Never behind the product
-   screenshots or the animation. The ::before bleeds to the full viewport width
-   even inside a max-width section (.lp has overflow-x: clip).
+/* Real training photos (healthy people, effort and progress in the gym), toned
+   almost to black-and-white with a faint green cast, run at low opacity and
+   dissolved into the page on every side, so they read as atmosphere, never as
+   content. Each one covers a tall stretch, about the hero's height (1,100-1,700
+   px), with the product screens on their own solid surfaces on top. The ::before
+   bleeds to the full viewport width even inside a max-width section (.lp has
+   overflow-x: clip).
 
    Sources (free licences, commercial use allowed, no attribution required):
-     bg-runner    Jorgen Hendriksen, Unsplash  https://unsplash.com/photos/TVTwrKyM0ik
-     bg-ropes     Tima Miroshnichenko, Pexels  https://www.pexels.com/photo/6388387/
-     bg-deadlift  Victor Freitas, Unsplash     https://unsplash.com/photos/vqDAUejnwKw
-   Toned and cropped from the originals (2026-12-03).
-   The FAQ had one too (bg-lift) until it was dropped the same day: sitting
-   directly above the final CTA's photo, the two read as one long seam. Photos
-   now alternate with plain sections: hero, founding, final CTA. */
-.lp-photo { position: relative; isolation: isolate; }
+     bg-runner    Jorgen Hendriksen, Unsplash        https://unsplash.com/photos/TVTwrKyM0ik
+     bg-coach     Vitaly Gariev, Unsplash            https://unsplash.com/photos/rD0poLlu57M
+     bg-press     Rodrigo Rodrigues (WOLF ART), Unsplash  https://unsplash.com/photos/4E26mni4-iA
+     bg-ropes     Tima Miroshnichenko, Pexels        https://www.pexels.com/photo/6388387/
+     bg-deadlift  Victor Freitas, Unsplash           https://unsplash.com/photos/vqDAUejnwKw
+   Toned and cropped from the originals (2026-12-03; coach and press 2026-12-05,
+   recipe in docs/features/landing-photos/plan.md §4, script tone.py; coach and
+   press have a desktop 4:3 crop and a phone 4:7 "-tall" crop; press-tall puts
+   the bar, hands and face in its lower half, the part not under feature 03 on phones).
+   The FAQ had one too (bg-lift) until it was dropped: sitting directly above the
+   final CTA's photo, the two read as one long seam. Photos alternate with plain
+   stretches: hero, #how + What changes, feature 03 + More in Gardnr, founding,
+   final CTA. Features 01-02 and the #switch phones stay on clean dark. */
+.lp-photo {
+  position: relative; isolation: isolate;
+  /* Dim labels step up one notch over a photo so they stay >= 4.5:1
+     (plan.md §5); the product surfaces on top keep the page value. */
+  --lp-muted: #959a97;
+}
+.lp-photo :is(.lp-frame, .lp-dev) { --lp-muted: var(--lp-muted-base); }
 .lp-photo::before {
   content: ''; position: absolute; top: 0; bottom: 0; left: 50%; width: 100vw; transform: translateX(-50%);
   z-index: -1; pointer-events: none;
   background: var(--lp-photo) center / cover no-repeat;
   opacity: var(--lp-photo-opacity, 0.24);
-  /* Long, eased fades top and bottom: the photo has no visible edge. */
-  --lp-photo-mask: linear-gradient(to bottom,
-    transparent 0%, rgba(0, 0, 0, 0.25) 10%, rgba(0, 0, 0, 0.7) 22%, #000 34%,
-    #000 64%, rgba(0, 0, 0, 0.7) 78%, rgba(0, 0, 0, 0.25) 90%, transparent 100%);
-  -webkit-mask-image: var(--lp-photo-mask);
-          mask-image: var(--lp-photo-mask);
+  /* The bleed: a smoothstep fade over 40% at the top and bottom, intersected
+     with a soft side falloff, so the photo has no edge, line or seam anywhere. */
+  --lp-photo-mask-y: linear-gradient(to bottom,
+    transparent 0%, rgba(0, 0, 0, 0.04) 5%, rgba(0, 0, 0, 0.14) 10%, rgba(0, 0, 0, 0.3) 15%,
+    rgba(0, 0, 0, 0.5) 20%, rgba(0, 0, 0, 0.7) 25%, rgba(0, 0, 0, 0.86) 30%, rgba(0, 0, 0, 0.96) 35%,
+    #000 40%, #000 60%, rgba(0, 0, 0, 0.96) 65%, rgba(0, 0, 0, 0.86) 70%, rgba(0, 0, 0, 0.7) 75%,
+    rgba(0, 0, 0, 0.5) 80%, rgba(0, 0, 0, 0.3) 85%, rgba(0, 0, 0, 0.14) 90%, rgba(0, 0, 0, 0.04) 95%,
+    transparent 100%);
+  --lp-photo-mask-x: linear-gradient(to right,
+    rgba(0, 0, 0, 0.25) 0%, rgba(0, 0, 0, 0.75) 9%, #000 20%, #000 80%,
+    rgba(0, 0, 0, 0.75) 91%, rgba(0, 0, 0, 0.25) 100%);
+  -webkit-mask-image: var(--lp-photo-mask-y), var(--lp-photo-mask-x);
+  -webkit-mask-composite: source-in;
+          mask-image: var(--lp-photo-mask-y), var(--lp-photo-mask-x);
+          mask-composite: intersect;
 }
 .lp-photo-runner { --lp-photo: url('/landing/bg-runner.webp'); }
 .lp-photo-runner::before { background-position: 35% 40%; }
 .lp-photo-ropes { --lp-photo: url('/landing/bg-ropes.webp'); }
 .lp-photo-ropes::before { background-position: 70% 50%; }
 .lp-photo-deadlift { --lp-photo: url('/landing/bg-deadlift.webp'); }
+/* A: a coach watching a lift, from the top of #how to the end of the "What
+   changes" heading. The features intro is its own section so one wrapper can
+   hold both; the h2's gap moves into padding so the box ends at feature 01. */
+.lp-photo-coach { --lp-photo: url('/landing/bg-coach.webp'); }
+.lp-section.lp-features-intro { padding-bottom: 48px; }
+.lp-features-intro .lp-h2 { margin-bottom: 0; }
+.lp-section.lp-features-body { padding-top: 0; }
+/* B: an overhead press (mirrored, she stands right of the text), from just above
+   feature 03 down to the top of #switch. The wrapper takes the section's bottom
+   padding so the photo runs to the section's end; the fade starts in the gap
+   above feature 03. */
+.lp-photo-press {
+  --lp-photo: url('/landing/bg-press.webp');
+  margin: 56px 0 -80px; padding-bottom: 80px;
+}
+.lp-photo-press::before { top: -60px; }
 
 /* ---------- NAV ---------- */
 .lp-nav {
@@ -525,6 +565,7 @@ html:has(.lp), body:has(.lp) { background-color: #070908; }
   .lp-hero { gap: 48px; padding: 72px 40px 72px; }
   .lp-subhead { max-width: 560px; }
   .lp-section { padding: 72px 40px; }
+  .lp-photo-press { margin-bottom: -72px; padding-bottom: 72px; }
   .lp-feature, .lp-feature:nth-child(even) { grid-template-columns: 1fr; gap: 28px; }
   .lp-feature:nth-child(even) .lp-feature-copy { order: 0; }
   .lp-feature-copy { max-width: 600px; }
@@ -554,6 +595,10 @@ html:has(.lp), body:has(.lp) { background-color: #070908; }
   .lp-hero-coach img { border-radius: 26px; }
   .lp-hero-client { display: none; }
   .lp-section { padding: 60px 20px; }
+  .lp-photo-press { margin: 48px 0 -60px; padding-bottom: 60px; }
+  .lp-section.lp-features-intro { padding-bottom: 32px; }
+  .lp-photo-coach { --lp-photo: url('/landing/bg-coach-tall.webp'); }
+  .lp-photo-press { --lp-photo: url('/landing/bg-press-tall.webp'); }
   .lp-section[id] { scroll-margin-top: 118px; }
   .lp-h2 { margin-bottom: 32px; }
   .lp-h2-tight { margin-bottom: 14px; }
@@ -723,7 +768,9 @@ html.lp-scroll-lock { overflow: hidden; }
 .lp-flow-steps { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
 .lp-flow-step-btn {
   display: grid; grid-template-columns: 24px minmax(0, 1fr); column-gap: 14px; align-items: start;
-  width: 100%; height: 76px; padding: 12px; border: 0; border-radius: 10px;
+  /* 92: 12 + title + 4 + two 1.4-line details + 12; at 76 a two-line
+     detail ran into the bottom edge of the active tint. */
+  width: 100%; height: 92px; padding: 12px; border: 0; border-radius: 10px;
   background: transparent; color: inherit; font-family: inherit; text-align: left; cursor: pointer;
   position: relative; isolation: isolate;
 }
@@ -779,8 +826,8 @@ html.lp-scroll-lock { overflow: hidden; }
    cut (1024-1199); it narrows toward 240 only below that. */
 @media (max-width: 1199px) {
   .lp-flow { grid-template-columns: minmax(240px, 320px) 300px; column-gap: 32px; justify-content: center; align-items: start; }
-  /* Centred on the phone (632), not on the taller stage: 3 x 76 + 2 x 4. */
-  .lp-flow-side { margin-top: 198px; }
+  /* Centred on the phone (632), not on the taller stage: 3 x 92 + 2 x 4 = 284. */
+  .lp-flow-side { margin-top: 174px; }
   .lp-flow-stage { grid-template-columns: 300px; grid-template-rows: 632px auto; align-items: start; height: calc(632px + 40px + var(--dest-h)); }
   .lp-flow-stage > .lp-dev { align-self: center; }
 }
