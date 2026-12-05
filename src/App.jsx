@@ -337,8 +337,9 @@ function AppRoutes({ session, profile, subscription, soloSubscription, hasSoloPr
           one that made "what did my coach say?" a question with two answers.
           The coach keeps their own bubble on ClientView, where it is the only
           channel for that one client. */}
-      {/* In-app "new version available" prompt for PWA users. */}
-      <PWAUpdatePrompt />
+      {/* New deploys: a "new version available" prompt when signed in, taken
+          silently when signed out (see PWAUpdatePrompt). */}
+      <PWAUpdatePrompt signedIn={Boolean(session)} />
     </>
   )
 }
@@ -545,6 +546,9 @@ function App() {
             <Route path="/health-data-privacy" element={<ConsumerHealthData />} />
           </Routes>
         </Suspense>
+        {/* Legal pages are cached by the service worker too, so they need the
+            update handling. Unknown session counts as signed in (prompt). */}
+        <PWAUpdatePrompt signedIn={loading || Boolean(session)} />
       </BrowserRouter>
     )
   }

@@ -168,3 +168,20 @@ Lighthouse could not be downloaded (unapproved package), so the founder approved
 | this branch | 1.95 s | 2.82 s | 78 ms | 0.000 |
 
 CLS stays 0. LCP is within 0.04 s; blocking time rises 45 ms (the flow step engine), still far under Lighthouse's 200 ms "good" line. Not a Lighthouse score, but the inputs the score is built from barely move.
+
+## Post-launch fix (2026-12-04)
+
+Branch `fix/landing-sw-update`. Found on the iOS simulator: Safari that had visited gardnr.fit before kept showing the previous landing (no Features menu) until Safari was killed.
+
+**Cause.** `vite.config.js` registers the service worker with `registerType: 'prompt'` and no `skipWaiting`, and workbox serves the precached `/index.html` for every navigation (`navigateFallback`). A new deploy therefore installs as a *waiting* worker and never takes over until every tab on the origin closes; reloading just serves the old precached shell again. The only way forward was the "new version available" banner (`src/components/PWAUpdatePrompt.jsx`, mounted in `AppRoutes`, `src/App.jsx:341`). It does mount on `/` for signed-out visitors (Playwright on the old build showed it about 10 s after load, once the 76-file precache had downloaded), but it appears late, is easy to miss or dismiss, and a marketing visitor should never need it. It was not mounted at all on the legal pages (`PUBLIC_ROUTES` branch, `src/App.jsx:537`), which the worker also serves from cache.
+
+**Fix.** `src/utils/swUpdate.js` (`decideSwUpdate`, unit-tested): signed in, or the native app, gets the banner as before; signed out takes the new build silently: it activates the waiting worker and reloads once. If a signed-out visitor has typed into a field (`/join`, `/login`) the reload waits for their next route change. A sessionStorage timestamp limits auto-reloads to one a minute; inside that window it shows the banner instead, so a worker that fails to take over cannot loop (and a 5 s fallback shows the banner if the reload never happens). `PWAUpdatePrompt` takes `signedIn` and is also mounted on the legal pages (unknown session there counts as signed in). The existing update checks (on load, every 30 min, on focus/visibility/online) are unchanged. The native app bundles its web files and does not use the worker; it is excluded explicitly anyway.
+
+**Verified** (Playwright Chromium, `vite preview --port 5330`, persistent profile, phone viewport): load build A, rebuild as B, revisit. Before the fix: page stays on A, banner shows, a second visit still serves A. After the fix: the page reloads itself once onto B within the 12 s window, no banner, no further reloads. Preview stopped afterwards. Not checked in a browser: the signed-in banner (needs a session; covered by the unit tests) and the deferred-after-typing path. Real-phone Safari check is added to the founder's end-of-work pass.
+
+**Flow A, the empty Calories row.** Intended, not a rendering gap. ux.md (Frame A2) specifies "Cells fill left to right, 40ms apart, from 0.4s into the frame", and `landing.css` `.lp-m-day` does exactly that (opacity 0 / scale 0.8 to 1, `transition-delay: calc(400ms + var(--i) * 40ms)`), so the label sits over an empty row for about 0.15 s after the 250 ms frame fade, and the last cell lands about 1.2 s in. All 14 cells render on every loop (the transition is driven by the `is-live` class toggle). No change made.
+
+Tests: `npm test -- --run`: 66 files, 889 tests passed. `npm run build`: built, precache 76 entries.
+
+Go-live checklist addition:
+- [ ] Real-phone check: Safari that has visited gardnr.fit before picks up the new landing on its own after this deploys (the first visit after deploy still runs the old code, which has no auto-update; the fix applies from the deploy after this one, or on the next visit once this build is cached).

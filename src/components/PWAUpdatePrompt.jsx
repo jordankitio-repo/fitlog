@@ -1,15 +1,66 @@
+import { useEffect, useRef, useState } from 'react'
+import { useLocation } from 'react-router-dom'
 import { useRegisterSW } from 'virtual:pwa-register/react'
+import { isNativeApp } from '../utils/platform'
+import { decideSwUpdate, markAutoReload, readLastAutoReload } from '../utils/swUpdate'
 
-// Shows an in-app "new version available" banner for PWA users (there's no
-// browser refresh button in a standalone PWA). Clicking Update activates the
-// waiting service worker and reloads onto the latest deploy. Also polls for
-// updates hourly and whenever the app regains focus, so a long-open install
-// actually notices a new release.
-export default function PWAUpdatePrompt() {
-  const {
-    needRefresh: [needRefresh, setNeedRefresh],
-    updateServiceWorker,
-  } = useRegisterSW({
+function sessionStore() {
+  try { return window.sessionStorage } catch { return null }
+}
+
+// Handles a new deploy reaching this browser through the service worker.
+//
+// Signed in: an in-app "new version available" banner (there's no browser
+// refresh button in a standalone PWA). Clicking Update activates the waiting
+// service worker and reloads onto the latest deploy.
+//
+// Signed out (landing, /login, /join, legal pages): the new build is taken
+// silently, straight away, or on the next route change if they have typed into
+// a form. Without this a returning visitor kept the previous landing until every
+// Safari tab was closed. The rules live in utils/swUpdate.js.
+//
+// Also polls for updates hourly and whenever the app regains focus, so a
+// long-open page actually notices a new release.
+export default function PWAUpdatePrompt({ signedIn = true }) {
+  const { pathname } = useLocation()
+  const [showPrompt, setShowPrompt] = useState(false)
+  // useRegisterSW captures its callbacks once, on first render, so anything
+  // they read that can change lives in a ref.
+  const signedInRef = useRef(signedIn)
+  const hasTypedRef = useRef(false)
+  const deferredRef = useRef(false)
+  const updateRef = useRef(null)
+
+  useEffect(() => { signedInRef.current = signedIn }, [signedIn])
+
+  useEffect(() => {
+    const onInput = () => { hasTypedRef.current = true }
+    document.addEventListener('input', onInput, true)
+    return () => document.removeEventListener('input', onInput, true)
+  }, [])
+
+  const act = (hasTyped) => {
+    const decision = decideSwUpdate({
+      signedIn: signedInRef.current,
+      needRefresh: true,
+      isNative: isNativeApp(),
+      hasTyped,
+      lastAutoReloadAt: readLastAutoReload(sessionStore()),
+    })
+    deferredRef.current = decision === 'defer'
+    if (decision === 'prompt') setShowPrompt(true)
+    if (decision === 'reload') {
+      markAutoReload(sessionStore())
+      // Activates the waiting worker; its 'controlling' event reloads the page.
+      updateRef.current?.(true)
+      // If the worker never takes over, nothing reloads: offer the banner so
+      // the visitor is not left on the old build with no way forward.
+      setTimeout(() => setShowPrompt(true), 5000)
+    }
+  }
+
+  const { updateServiceWorker } = useRegisterSW({
+    onNeedRefresh() { act(hasTypedRef.current) },
     onRegisteredSW(swUrl, registration) {
       if (!registration) return
       const check = () => { registration.update().catch(() => {}) }
@@ -24,8 +75,15 @@ export default function PWAUpdatePrompt() {
       window.addEventListener('online', check)
     },
   })
+  useEffect(() => { updateRef.current = updateServiceWorker }, [updateServiceWorker])
 
-  if (!needRefresh) return null
+  // A deferred update (they had typed) is taken on the next route change: by
+  // then they have left the form. Signed in by then, they get the banner.
+  useEffect(() => {
+    if (deferredRef.current) act(false)
+  }, [pathname])
+
+  if (!showPrompt) return null
 
   return (
     <div
@@ -53,7 +111,7 @@ export default function PWAUpdatePrompt() {
         Update
       </button>
       <button
-        onClick={() => setNeedRefresh(false)}
+        onClick={() => setShowPrompt(false)}
         aria-label="Dismiss"
         style={{
           background: 'transparent', color: 'var(--color-muted)', border: 'none',
