@@ -129,7 +129,7 @@ export default function EnergyBalanceRead({ calorieSeries, weightSeries, calorie
             <Row
               label="Trajectory"
               value={<TrajectoryDeltas r={r} num={num} inUnit={inUnit} rateUnit={rateUnit} />}
-              tip="This window against the one before it. Direction only — small moves are usually logging noise."
+              tip="This window against the one before it. Direction only. Small moves are usually logging noise."
             />
           )}
         </div>

@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react'
 import { supabase } from '../supabase'
 import Button from './Button'
+import Icon from './ui/Icon'
 
 export default function SoloUpgrade({ feature = 'this feature', compact = false }) {
   const [loading, setLoading] = useState(false)
@@ -74,7 +75,7 @@ export default function SoloUpgrade({ feature = 'this feature', compact = false 
         border: '1px solid var(--color-border)',
         borderRadius: 'var(--radius)',
       }}>
-        <span style={{ fontSize: 'var(--text-base)' }}>🔒</span>
+        <Icon name="lock" style={{ fontSize: 'var(--text-base)', color: 'var(--color-muted)' }} aria-hidden="true" />
         <div style={{ flex: 1 }}>
           <p style={{ margin: 0, fontSize: 'var(--text-xs)', fontWeight: 600, color: 'var(--color-text)' }}>
             Solo Premium
@@ -99,7 +100,7 @@ export default function SoloUpgrade({ feature = 'this feature', compact = false 
       padding: '24px',
       textAlign: 'center',
     }}>
-      <p style={{ fontSize: 'var(--text-lg)', marginBottom: 8 }}>🔒</p>
+      <p style={{ fontSize: 'var(--text-lg)', marginBottom: 8, color: 'var(--color-muted)' }}><Icon name="lock" aria-hidden="true" /></p>
       <p style={{
         fontWeight: 600,
         color: 'var(--color-text)',

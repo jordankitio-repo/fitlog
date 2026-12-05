@@ -16,7 +16,7 @@ export const MAX_QUESTIONS = 12
 // The legacy 4-field check-in expressed as questions: the "Start from default"
 // set, and the semantic of the no-config fallback.
 export const DEFAULT_QUESTIONS = [
-  { prompt: 'Adherence — how well did you follow the plan?', type: 'rating', config: { max: 10 }, required: true },
+  { prompt: 'Adherence: how well did you follow the plan?', type: 'rating', config: { max: 10 }, required: true },
   { prompt: 'Energy levels this period', type: 'rating', config: { max: 10 }, required: true },
   { prompt: 'Any obstacles or challenges?', type: 'text', config: {}, required: false },
   { prompt: 'Notes for your coach', type: 'text', config: {}, required: false },

@@ -75,6 +75,7 @@
 export const meta = {
   // Shown as the bold title on link previews and search results. Keep the
   // ' — ' separator: Landing.jsx takes the brand name from the part before it.
+  // eslint-disable-next-line no-restricted-syntax -- a page-title separator, not a clause joiner; pageHead.js and LandingChrome split the brand name on it
   title: 'Gardnr — Client tracking for nutrition coaches',
   // Kept under ~160 chars so it isn't truncated in search results.
   description:
