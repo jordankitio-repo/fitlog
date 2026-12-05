@@ -18,7 +18,12 @@ const { GUIDE, CODE_SIGNIN_LABEL } = await import('../utils/setupGuideCopy')
 let host, root, nav
 function Grab() { nav = useNavigate(); return null }
 
-beforeAll(() => {
+beforeAll(async () => {
+  // FeatureRoute lazy-loads FeaturePage. Import it here so the first test does
+  // not pay for transforming the whole page tree inside open()'s 3s poll: on a
+  // busy machine that one-off import alone took ~1.3s of the first test's
+  // ~1.8s (flaky-tests 2026-12-05). React.lazy then resolves from the cache.
+  await import('./FeaturePage')
   // index.html's head tags, as the served page has them.
   document.head.innerHTML = `
     <title>${meta.title}</title>

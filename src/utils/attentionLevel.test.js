@@ -1,5 +1,13 @@
-import { describe, it, expect } from 'vitest'
+import { describe, it, expect, afterAll, vi } from 'vitest'
 import { attentionLevel, compareByAttention, summarizeRoster, gradeCompliance, gradeLogging, gradeCheckin } from './attentionLevel'
+
+// Pin the wall clock (Date only; timers stay real) to a fixed local noon.
+// These tests build "today", "N days ago" and "joined just now" from the
+// clock in several places, some at collection time, so a run that crossed
+// midnight between two reads compared two different days (flaky-tests
+// 2026-12-05). Set at module scope so the describe-level reads see it too.
+vi.useFakeTimers({ toFake: ['Date'], now: new Date(2026, 6, 15, 12) })
+afterAll(() => { vi.useRealTimers() })
 
 // Minimal stats factory — only the fields attentionLevel reads.
 function stats(over = {}) {

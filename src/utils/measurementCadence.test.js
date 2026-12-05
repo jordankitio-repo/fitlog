@@ -1,10 +1,14 @@
 import { describe, it, expect } from 'vitest'
 import { measurementCadenceDays, measurementStatus } from './measurementCadence'
+import { toLocalDateString } from './dateHelpers'
 
 const today = new Date('2026-07-18T12:00:00')
+// A local calendar date, like the app stores. toISOString() would give the UTC
+// date, which east of UTC+12 (TZ=Pacific/Kiritimati) is the day before local
+// noon and made "9 days ago" read as 10.
 const daysAgo = (n) => {
   const d = new Date(today); d.setDate(d.getDate() - n)
-  return d.toISOString().slice(0, 10)
+  return toLocalDateString(d)
 }
 
 describe('measurementCadenceDays', () => {
