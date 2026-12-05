@@ -34,3 +34,13 @@ supabase/.temp
 
 # Coach outreach list (third-party contact data). Never commit.
 /outreach/
+
+# Local-only review artefacts (never publish: the repo is public)
+docs/features/*/screenshots/
+docs/features/*/compare/
+docs/features/*/reference/*.png
+docs/features/*/reference/*.jpg
+docs/features/*/candidates/
+docs/features/*/mocks/
+videos/
+.claude/agents/
