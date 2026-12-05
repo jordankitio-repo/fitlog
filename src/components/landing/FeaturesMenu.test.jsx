@@ -129,8 +129,10 @@ it('renders 9 live items in 4 groups (Spot 2, See why 3, Act 2, Switch 2); Sugge
   expect(sections.map((s) => s.querySelectorAll('a').length)).toEqual([2, 3, 2, 2])
   expect(links()).toHaveLength(9)
   expect(panel().textContent).not.toMatch(/Suggested meals/i)
+  // Job #9: four items link to their feature page; the other five keep anchors.
   expect(links().map((a) => a.getAttribute('href'))).toEqual([
-    '#f-attention', '#f-checkins', '#f-grading', '#f-report', '#f-trends', '#how', '#f-prep', '#switch', '#f-history',
+    '/features/who-needs-you-today', '/features/check-ins', '#f-grading', '/features/weekly-report',
+    '#f-trends', '#how', '#f-prep', '/features/switch', '#f-history',
   ])
 })
 
@@ -146,19 +148,19 @@ it('each item has a hidden icon, a name, and its one line as the description', (
 
 it('choosing an item closes it, puts the hash in the URL and focuses the target heading', () => {
   const target = document.createElement('article')
-  target.id = 'f-checkins'
-  target.innerHTML = '<h3>Check-ins in one queue</h3>'
+  target.id = 'f-grading'
+  target.innerHTML = '<h3>Daily grading</h3>'
   target.scrollIntoView = vi.fn()
   document.body.appendChild(target)
   const onPick = vi.fn()
   mount({ onPick })
   act(() => btn().click())
-  act(() => links()[1].click())
+  act(() => links()[2].click())
   expect(btn().getAttribute('aria-expanded')).toBe('false')
-  expect(window.location.hash).toBe('#f-checkins')
+  expect(window.location.hash).toBe('#f-grading')
   expect(target.scrollIntoView).toHaveBeenCalled()
   expect(document.activeElement).toBe(target.querySelector('h3'))
-  expect(onPick).toHaveBeenCalledWith('checkins')
+  expect(onPick).toHaveBeenCalledWith('grading')
 })
 
 it('reports one open per open', () => {
@@ -168,4 +170,64 @@ it('reports one open per open', () => {
   act(() => btn().click())
   act(() => btn().click())
   expect(onOpen).toHaveBeenCalledTimes(2)
+})
+
+// ── Job #9: feature page links ─────────────────────────────────────────────
+const click = (el, init = {}) => {
+  const ev = new MouseEvent('click', { bubbles: true, cancelable: true, button: 0, ...init })
+  act(() => { el.dispatchEvent(ev) })
+  return ev
+}
+
+it('a feature page item navigates in the app (no reload) and closes the menu', () => {
+  const navigate = vi.fn()
+  const onPick = vi.fn()
+  mount({ navigate, onPick })
+  act(() => btn().click())
+  const ev = click(links()[1])
+  expect(ev.defaultPrevented).toBe(true)
+  expect(navigate).toHaveBeenCalledWith('/features/check-ins')
+  expect(onPick).toHaveBeenCalledWith('checkins')
+  expect(btn().getAttribute('aria-expanded')).toBe('false')
+})
+
+it('a modified click (new tab) is left to the browser', () => {
+  const navigate = vi.fn()
+  mount({ navigate })
+  act(() => btn().click())
+  const ev = click(links()[0], { metaKey: true })
+  expect(ev.defaultPrevented).toBe(false)
+  expect(navigate).not.toHaveBeenCalled()
+})
+
+it('off the landing, anchors become /#anchor and navigate home; page links stay', () => {
+  const navigate = vi.fn()
+  mount({ navigate, onLanding: false, currentHref: '/features/check-ins' })
+  act(() => btn().click())
+  expect(links().map((a) => a.getAttribute('href'))).toEqual([
+    '/features/who-needs-you-today', '/features/check-ins', '/#f-grading', '/features/weekly-report',
+    '/#f-trends', '/#how', '/#f-prep', '/features/switch', '/#f-history',
+  ])
+  const ev = click(links()[2])
+  expect(ev.defaultPrevented).toBe(true)
+  expect(navigate).toHaveBeenCalledWith('/#f-grading')
+})
+
+it('marks the page the visitor is on with aria-current="page", and only that one', () => {
+  mount({ onLanding: false, currentHref: '/features/check-ins' })
+  act(() => btn().click())
+  const current = links().filter((a) => a.getAttribute('aria-current') === 'page')
+  expect(current.map((a) => a.getAttribute('href'))).toEqual(['/features/check-ins'])
+})
+
+it('choosing the page already open goes back to the top instead of navigating', () => {
+  const navigate = vi.fn()
+  window.history.pushState(null, '', '/features/switch')
+  window.scrollTo = vi.fn()
+  mount({ navigate, onLanding: false, currentHref: '/features/switch' })
+  act(() => btn().click())
+  click(links()[7])
+  expect(navigate).not.toHaveBeenCalled()
+  expect(window.scrollTo).toHaveBeenCalledWith(0, 0)
+  window.history.pushState(null, '', '/')
 })

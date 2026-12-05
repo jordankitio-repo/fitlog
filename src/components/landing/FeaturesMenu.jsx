@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import LpIcon from './icons'
+import { focusTarget, menuHref } from './menuLinks'
 
 // The "Features" menu in the landing top bar (ux.md §1, spec.md AC 1-10).
 //
@@ -15,6 +16,11 @@ import LpIcon from './icons'
 //  - Outside click (or the scrim on a phone) closes it without moving focus.
 //  - Choosing an item closes it, scrolls to the target (instant under reduced
 //    motion), puts the hash in the URL and moves focus to the target heading.
+//  - Job #9: an item may link to a feature page (/features/<slug>). Off the
+//    landing (onLanding false) the anchor items render as /#<anchor>. Both
+//    kinds navigate in the app through the `navigate` prop (kept a prop so
+//    the menu has no router dependency); real hrefs stay, so middle-click and
+//    copy link work. The page the visitor is on carries aria-current="page".
 //  - The panel is a fixed size at each width; it never grows with its items.
 //    Phones get a full-width list of icon + name with page scroll locked.
 //  - Crossing the 768 or 1100 breakpoint while open closes it.
@@ -26,13 +32,9 @@ function matches(q) {
   return typeof window !== 'undefined' && Boolean(window.matchMedia?.(q).matches)
 }
 
-// Where a jump lands focus: the target's own heading if it has one.
-function focusTarget(el) {
-  if (!el) return null
-  return el.matches?.('h1,h2,h3') ? el : el.querySelector('h2, h3') || el
-}
+const modified = (e) => e.defaultPrevented || e.button > 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey
 
-export default function FeaturesMenu({ label, groups, panelId, onOpen, onPick }) {
+export default function FeaturesMenu({ label, groups, panelId, onOpen, onPick, onLanding = true, navigate, currentHref }) {
   const [open, setOpen] = useState(false)
   const [pos, setPos] = useState(null)
   const wrap = useRef(null)
@@ -124,12 +126,26 @@ export default function FeaturesMenu({ label, groups, panelId, onOpen, onPick })
   }
 
   function pick(e, item) {
-    const target = document.getElementById(item.href.slice(1))
+    const href = menuHref(item.href, onLanding)
     onPick?.(item.id)
     close(false)
+    if (modified(e)) return
+    if (!href.startsWith('#')) {
+      if (!navigate) return
+      e.preventDefault()
+      if (href === window.location.pathname) {
+        // Already here: back to the top and the page heading.
+        window.scrollTo?.(0, 0)
+        document.querySelector('h1')?.focus({ preventScroll: true })
+      } else {
+        navigate(href)
+      }
+      return
+    }
+    const target = document.getElementById(href.slice(1))
     if (!target) return
     e.preventDefault()
-    try { window.history.pushState(null, '', item.href) } catch { /* sandboxed */ }
+    try { window.history.pushState(null, '', href) } catch { /* sandboxed */ }
     target.scrollIntoView?.({ behavior: matches('(prefers-reduced-motion: reduce)') ? 'auto' : 'smooth', block: 'start' })
     const heading = focusTarget(target)
     if (!heading.hasAttribute('tabindex')) heading.setAttribute('tabindex', '-1')
@@ -168,8 +184,9 @@ export default function FeaturesMenu({ label, groups, panelId, onOpen, onPick })
               {g.items.map((it) => (
                 <li key={it.id}>
                   <a
-                    href={it.href}
+                    href={menuHref(it.href, onLanding)}
                     className="lp-fm-item"
+                    aria-current={currentHref && it.href === currentHref ? 'page' : undefined}
                     aria-describedby={`${panelId}-${it.id}-line`}
                     onClick={(e) => pick(e, it)}
                   >

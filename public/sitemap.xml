@@ -1,6 +1,10 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url><loc>https://www.gardnr.fit/</loc></url>
+  <url><loc>https://www.gardnr.fit/features/who-needs-you-today</loc></url>
+  <url><loc>https://www.gardnr.fit/features/check-ins</loc></url>
+  <url><loc>https://www.gardnr.fit/features/weekly-report</loc></url>
+  <url><loc>https://www.gardnr.fit/features/switch</loc></url>
   <url><loc>https://www.gardnr.fit/terms</loc></url>
   <url><loc>https://www.gardnr.fit/privacy</loc></url>
   <url><loc>https://www.gardnr.fit/health-data-privacy</loc></url>

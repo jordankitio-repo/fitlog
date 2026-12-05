@@ -4,9 +4,10 @@ import { act } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import FlowDemo from './FlowDemo'
 import { HOLDS } from './flowEngine'
+import { runFlowGuards } from './flowGuards'
 import { flows, mock } from '../../pages/landingContent'
 
-const labels = { pause: flows.pause, play: flows.play, sample: flows.sample }
+const labels = { pause: flows.pause, play: flows.play }
 let host, root, observers, reduced
 
 class FakeIO {
@@ -41,7 +42,41 @@ const current = () => [...host.querySelectorAll('.lp-flow-step-btn')].findIndex(
 const curFrame = () => [...host.querySelectorAll('.lp-fr')].findIndex((f) => f.classList.contains('is-cur'))
 const advance = (ms) => act(() => { vi.advanceTimersByTime(ms) })
 const surface = () => host.querySelector('.lp-dev')
+// The result beside the phone: Hugo's phone for Flow A, a card for Flow B.
+const resultEl = () => host.querySelector('.lp-flow-card, .lp-flow-peer')
 const key = (type, k) => act(() => { surface().dispatchEvent(new KeyboardEvent(type, { key: k, bubbles: true, cancelable: true })) })
+
+describe('flow spot: the result is Hugo\u2019s phone', () => {
+  it('draws his app with the coach\u2019s reminder and the nudge email banner, hidden from assistive tech', () => {
+    mount('spot')
+    expect(host.querySelector('.lp-flow-card')).toBeNull()
+    const peer = host.querySelector('.lp-flow-peer')
+    expect(peer.getAttribute('aria-hidden')).toBe('true')
+    // Exactly the app's strings (NotificationCenter.jsx:210, nudgeEmail.ts:57).
+    expect(peer.querySelector('.lp-m-alert-title').textContent).toBe('Alex sent a reminder')
+    expect(peer.querySelector('.lp-m-alert-sub').textContent).toBe('Log your meals today')
+    expect(peer.querySelector('.lp-m-banner-top').textContent).toContain('Gardnr')
+    expect(peer.querySelector('.lp-m-banner-sub').textContent).toBe('Time to log your day')
+    // The "if" lives in the caption, never on the banner.
+    expect(peer.querySelector('.lp-m-banner').textContent).not.toMatch(/\bif\b/i)
+    expect(peer.querySelector('.lp-flow-peer-cap').textContent).toContain(flows.spot.result.detail)
+    // No more floating "Nudge sent" card with In the app / Email boxes.
+    expect(host.querySelector('.lp-m-msg')).toBeNull()
+    // Below 1024 the one phone shows the same screen as its result frame.
+    expect(host.querySelectorAll('.lp-fr')[3].querySelector('.lp-m-hugo')).not.toBeNull()
+  })
+
+  it('the second phone is dim and empty until the result, then live', () => {
+    mount('spot')
+    observers[0].fire(true)
+    const peer = () => host.querySelector('.lp-flow-peer')
+    expect(peer().classList.contains('is-live')).toBe(false)
+    expect(peer().querySelector('.lp-fr').classList.contains('is-live')).toBe(false)
+    act(() => host.querySelectorAll('.lp-flow-step-btn')[3].click())
+    expect(peer().classList.contains('is-live')).toBe(true)
+    expect(peer().querySelector('.lp-fr').classList.contains('is-live')).toBe(true)
+  })
+})
 
 describe.each(['spot', 'switch'])('flow %s', (kind) => {
   it('renders an ordered list of 3 steps plus the result, a hidden screen and one summary', () => {
@@ -49,12 +84,13 @@ describe.each(['spot', 'switch'])('flow %s', (kind) => {
     const ol = host.querySelector('ol.lp-flow-steps')
     expect(ol.querySelectorAll('li')).toHaveLength(4)
     expect(host.querySelector('.lp-dev-screen').getAttribute('aria-hidden')).toBe('true')
-    expect(host.querySelector('.lp-flow-card').getAttribute('aria-hidden')).toBe('true')
+    expect(resultEl().getAttribute('aria-hidden')).toBe('true')
     expect(host.querySelector('.lp-flow-link').getAttribute('aria-hidden')).toBe('true')
     const summary = document.getElementById(ol.getAttribute('aria-describedby'))
     expect(summary.className).toBe('lp-sr')
     expect(summary.textContent.length).toBeLessThanOrEqual(300)
-    expect(host.textContent).toContain(flows.sample)
+    // No visible "Sample data" tag (founder, 2026-12-04); the footer says it once.
+    expect(host.querySelector('.lp-dev-tag')).toBeNull()
   })
 
   it('waits until in view, then steps through with the matching frame, and loops', () => {
@@ -71,7 +107,7 @@ describe.each(['spot', 'switch'])('flow %s', (kind) => {
     advance(holds[1])
     advance(holds[2])
     expect(current()).toBe(3)
-    expect(host.querySelector('.lp-flow-card').classList.contains('is-live')).toBe(true)
+    expect(resultEl().classList.contains('is-live')).toBe(true)
     expect(host.querySelector('.lp-fr.is-hold')).toBe(host.querySelectorAll('.lp-fr')[2])
     advance(holds[3])
     expect(host.querySelector('.lp-flow-stage').classList.contains('is-fading')).toBe(true)
@@ -177,10 +213,15 @@ describe.each(['spot', 'switch'])('flow %s', (kind) => {
     expect(surface().hasAttribute('tabindex')).toBe(false)
     expect(surface().getAttribute('aria-hidden')).toBe('true')
     expect(host.querySelector('.lp-flow').classList.contains('is-static')).toBe(true)
-    expect(host.querySelector('.lp-flow-card').classList.contains('is-live')).toBe(true)
+    expect(resultEl().classList.contains('is-live')).toBe(true)
     advance(60000)
     expect(current()).toBe(3)
     act(() => host.querySelectorAll('.lp-flow-step-btn')[0].click())
     expect(curFrame()).toBe(0)
   })
 })
+
+// Job #9: the shared motion guard suite (flowGuards.js) also runs against the
+// landing's flows. The assertions above are unchanged from job #8.
+runFlowGuards({ name: 'landing spot', render: (r) => r.render(<FlowDemo kind="spot" flow={flows.spot} mock={mock.spot} labels={labels} />), holds: HOLDS.spot, control: (h) => h.querySelector('.lp-dev'), labels })
+runFlowGuards({ name: 'landing switch', render: (r) => r.render(<FlowDemo kind="switch" flow={flows.switch} mock={mock.switch} labels={labels} />), holds: HOLDS.switch, control: (h) => h.querySelector('.lp-dev'), labels })

@@ -19,6 +19,25 @@ export const HOLDS = {
   spot: [2600, 3400, 2600, 2800],
   // Flow B: paste, check, send, result = 11.6s (+ fade)
   switch: [3000, 3000, 2600, 3000],
+  // Feature pages (job #9, ux.md §2.6), phone + desktop. Each loop 10-13s.
+  // who-needs-you-today: logs, 2 days, 4 days, result = 11.4s
+  attention: [2600, 2800, 3000, 3000],
+  // check-ins: fill, submit, compare, result = 11.6s
+  checkins: [3000, 2800, 2800, 3000],
+  // weekly-report: week, open, edit and send, result = 11.8s
+  report: [3000, 3200, 2600, 3000],
+  // switch: paste and send, accept, arrive, result = 12.0s. Step 1 is 3400,
+  // not ux.md's 3000, so the connector that draws after "Send 2 invites"
+  // (+2.6s) finishes before the step changes (build-notes deviation).
+  invite: [3400, 2800, 2800, 3000],
+}
+
+// Which HOLDS entry drives each feature page's flow.
+export const FEATURE_HOLDS = {
+  'who-needs-you-today': 'attention',
+  'check-ins': 'checkins',
+  'weekly-report': 'report',
+  switch: 'invite',
 }
 
 export function initialFlow(n, reduced) {

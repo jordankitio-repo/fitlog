@@ -11,6 +11,7 @@ import { MemoryRouter } from 'react-router-dom'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import Landing from '../../pages/Landing'
 import { featureMenu, flows, history, liveMenuGroups, mock, more, nav } from '../../pages/landingContent'
+import { FEATURE_SLUGS, featurePath } from '../../pages/featureSlugs'
 
 const here = dirname(fileURLToPath(import.meta.url))
 let host, root
@@ -26,14 +27,20 @@ beforeAll(() => {
 afterAll(() => { act(() => root.unmount()); host.remove() })
 
 describe('Features menu targets', () => {
-  it('every menu href resolves to an element on the page', () => {
+  // Job #9 (spec AC 4): every href resolves, either to an element on this
+  // page or to a known feature page.
+  it('every menu href resolves to an element on the page or a feature page', () => {
     const hrefs = [...document.querySelectorAll('#lp-features-menu a')].map((a) => a.getAttribute('href'))
     expect(hrefs).toHaveLength(9)
-    for (const h of hrefs) expect(document.getElementById(h.slice(1)), h).not.toBeNull()
+    for (const h of hrefs) {
+      if (h.startsWith('#')) expect(document.getElementById(h.slice(1)), h).not.toBeNull()
+      else expect(FEATURE_SLUGS.map(featurePath), h).toContain(h)
+    }
+    expect(hrefs.filter((h) => h.startsWith('/features/'))).toHaveLength(4)
   })
 
-  it('each target has a heading to land focus on', () => {
-    for (const it of liveMenuGroups(featureMenu).flatMap((g) => g.items)) {
+  it('each anchor target has a heading to land focus on', () => {
+    for (const it of liveMenuGroups(featureMenu).flatMap((g) => g.items).filter((i) => i.href.startsWith('#'))) {
       const el = document.getElementById(it.href.slice(1))
       expect(el.querySelector('h2, h3'), it.href).not.toBeNull()
     }
@@ -44,6 +51,17 @@ describe('Features menu targets', () => {
     expect(document.querySelector('section#switch ol.lp-flow-steps')).not.toBeNull()
     expect(document.getElementById('loop')).toBeNull()
     expect(document.getElementById('f-meals')).toBeNull()
+  })
+
+  // Founder, 2026-12-04: no "Sample data" label on any product image; one
+  // quiet footer line instead. Screen-reader summaries may still say it.
+  it('no visible "Sample data" label; the footer says the names and numbers are examples, once', () => {
+    const clone = host.cloneNode(true)
+    clone.querySelectorAll('.lp-sr').forEach((n) => n.remove())
+    expect(clone.textContent).not.toMatch(/sample data/i)
+    expect(host.querySelectorAll('figcaption')).toHaveLength(0)
+    const notes = [...host.querySelectorAll('footer .lp-footer-note')]
+    expect(notes.map((n) => n.textContent)).toEqual(['Names and numbers in product images are examples.'])
   })
 
   it('the top bar has no plain "Features" link any more; the footer keeps one', () => {
@@ -70,7 +88,7 @@ describe('copy limits', () => {
       within(f.result.label, 28)
       for (const st of f.steps) { within(st.name, 24); within(st.detail, 72) }
     }
-    within(flows.spot.result.inApp, 40); within(flows.spot.result.email, 40)
+    within(flows.spot.result.detail, 72)
     // spec AC 15 names "Pause animation" (15) over ux.md's 14.
     within(flows.pause, 15); within(flows.play, 15)
   })
@@ -93,7 +111,8 @@ describe('claims', () => {
   })
 
   it('nudge copy never promises the email; history says the client imports; Flow B does not say graded', () => {
-    expect(flows.spot.result.email).toMatch(/\bif\b|unless/i)
+    expect(flows.spot.result.detail).toMatch(/\bif\b|unless/i)
+    expect(flows.spot.srSummary).toMatch(/\bif\b/i)
     expect(history.copy).toMatch(/^Clients/)
     expect(flows.switch.result.label).not.toMatch(/grade/i)
     expect(JSON.stringify(flows.switch)).not.toMatch(/graded/i)
@@ -104,6 +123,9 @@ describe('claims', () => {
     const files = [
       '../../pages/Landing.jsx', '../../pages/landing.css', '../../pages/landingContent.js',
       'FeaturesMenu.jsx', 'FlowDemo.jsx', 'flowFrames.jsx', 'icons.jsx', 'flowEngine.js',
+      // job #9
+      '../../pages/FeaturePage.jsx', '../../pages/featurePage.css', '../../pages/featurePagesContent.js',
+      'DuoFlow.jsx', 'featureFrames.jsx', 'LandingChrome.jsx', 'useFlowPlayer.js',
     ]
     for (const f of files) expect(readFileSync(join(here, f), 'utf8'), f).not.toMatch(/var\(--color-/)
   })
@@ -112,10 +134,14 @@ describe('claims', () => {
 // spec.md AC 28: the new landing CSS (Features menu onwards) only animates
 // opacity and transform. Fails on any transition or keyframe that names
 // another property (colour, background, width, height, top, filter...).
-describe('motion is compositor-only in the new landing CSS', () => {
-  const css = readFileSync(join(here, '../../pages/landing.css'), 'utf8')
-  const start = css.indexOf('FEATURES MENU (top bar)')
-  const fresh = css.slice(start).replace(/\/\*[\s\S]*?\*\//g, '')
+// Job #9 (spec AC 30): the feature pages' CSS (featurePage.css, all of it)
+// is held to the same rule.
+const landingCss = readFileSync(join(here, '../../pages/landing.css'), 'utf8')
+describe.each([
+  ['the new landing CSS', landingCss.slice(landingCss.indexOf('FEATURES MENU (top bar)')), landingCss.indexOf('FEATURES MENU (top bar)')],
+  ['featurePage.css', readFileSync(join(here, '../../pages/featurePage.css'), 'utf8'), 1],
+])('motion is compositor-only in %s', (_name, section, start) => {
+  const fresh = section.replace(/\/\*[\s\S]*?\*\//g, '')
   const ok = new Set(['opacity', 'transform', 'none'])
   const splitTop = (v) => {
     const out = []; let depth = 0; let cur = ''

@@ -258,10 +258,6 @@ html:has(.lp), body:has(.lp) { background-color: #070908; }
 }
 .lp-hero-client img { border-radius: 24px; }
 
-.lp-hero-shot figcaption {
-  margin-top: 10px; text-align: right;
-  font-family: var(--lp-mono); font-size: 0.66rem; letter-spacing: 0.1em; text-transform: uppercase; color: var(--lp-muted);
-}
 
 /* ---------- PROBLEM ---------- */
 /* Three numbered lines on a hairline, not three boxed cards. */
@@ -445,11 +441,6 @@ html:has(.lp), body:has(.lp) { background-color: #070908; }
             mask-image: linear-gradient(180deg, #000 72%, transparent 100%);
   }
   .lp-feature-shot.is-tall .lp-frame img { border-radius: 26px; }
-  .lp-feature-shot.is-tall figcaption { max-width: 340px; margin-left: auto; margin-right: auto; }
-}
-.lp-feature-shot figcaption {
-  margin-top: 10px; text-align: right;
-  font-family: var(--lp-mono); font-size: 0.66rem; letter-spacing: 0.1em; text-transform: uppercase; color: var(--lp-muted);
 }
 
 /* ---------- FOUNDING COACHES ---------- */
@@ -525,6 +516,7 @@ html:has(.lp), body:has(.lp) { background-color: #070908; }
   border-top: 1px solid var(--lp-line); padding-top: 24px;
 }
 .lp-footer-copy, .lp-footer-tag { font-size: 0.78rem; color: var(--lp-muted); letter-spacing: -0.01em; }
+.lp-footer-note { margin: 12px 0 0; font-size: 0.78rem; color: var(--lp-muted); letter-spacing: -0.01em; }
 
 /* ============================================================
    RESPONSIVE
@@ -774,7 +766,6 @@ html.lp-scroll-lock { overflow: hidden; }
   display: flex; justify-content: space-between; align-items: center; height: 30px; padding: 6px 20px 0;
   font-family: var(--lp-mono); font-size: 0.6875rem; color: var(--lp-muted);
 }
-.lp-dev-tag { font-family: var(--lp-mono); font-size: 0.6875rem; letter-spacing: 0.06em; text-transform: uppercase; color: var(--lp-muted); }
 .lp-fr { position: absolute; inset: 30px 0 0; opacity: 0; transition: opacity 250ms var(--lp-ease); }
 .lp-fr.is-cur { opacity: 1; }
 
@@ -794,7 +785,6 @@ html.lp-scroll-lock { overflow: hidden; }
 .lp-flow-card.is-live { opacity: 1; }
 .lp-flow-card.is-live .lp-flow-card-in { visibility: visible; opacity: 1; }
 .lp-flow-card-label { margin: 0 0 14px; font-size: 0.875rem; font-weight: 500; color: var(--lp-text); }
-.lp-flow-card .lp-dev-tag { margin: auto 0 0; padding-top: 16px; }
 
 @media (min-width: 1024px) {
   .lp-fr.is-hold { opacity: 1; }
@@ -806,6 +796,7 @@ html.lp-scroll-lock { overflow: hidden; }
   .lp-flow-link, .lp-flow-card { display: none; }
   .lp-flow-step.is-result { display: block; }
   .lp-flow-step.is-result .lp-flow-step-btn { height: 56px; }
+  .lp-flow-spot .lp-flow-step.is-result .lp-flow-step-btn { height: 76px; }
 }
 @media (max-width: 768px) {
   .lp-flow { display: flex; flex-direction: column; align-items: stretch; gap: 24px; }
@@ -814,6 +805,9 @@ html.lp-scroll-lock { overflow: hidden; }
   .lp-flow-step-btn, .lp-flow-step.is-result .lp-flow-step-btn { height: 48px; padding: 0 12px; align-items: center; }
   .lp-flow-step-text { padding-top: 0; }
   .lp-flow-step-detail { display: none; }
+  /* Flow A's result row keeps its line: it is where the email's "if" is said. */
+  .lp-flow-spot .lp-flow-step.is-result .lp-flow-step-btn { height: 76px; padding: 12px; align-items: start; }
+  .lp-flow-spot .lp-flow-step.is-result .lp-flow-step-detail { display: -webkit-box; }
   .lp-feature[id], .lp-more-row[id] { scroll-margin-top: 123px; }
   .lp-more-h3 { margin-top: 56px; }
   .lp-more-row { grid-template-columns: 20px minmax(0, 1fr); column-gap: 12px; }
@@ -884,27 +878,73 @@ html.lp-scroll-lock { overflow: hidden; }
 .lp-m-toast svg { color: var(--lp-green); flex: none; }
 .lp-fr.is-live .lp-m-toast { opacity: 1; transform: none; }
 
-/* Flow A, the result: the in-app notice and the email */
-.lp-m-msgs { display: grid; gap: 10px; margin-top: 12px; }
-.lp-flow-card .lp-m-msgs { margin-top: 0; }
-.lp-m-msg { display: grid; gap: 3px; padding: 12px 14px; border-radius: 12px; background: var(--lp-app-panel); border: 1px solid var(--lp-app-line); }
-/* Sentence case, not mono caps: the email label ("Email, if he gets nudge
-   emails") wrapped to two lines in caps inside the 260px card. */
-.lp-m-msg-head {
-  display: flex; align-items: center; gap: 6px; margin-bottom: 4px !important;
-  font-size: 0.75rem; font-weight: 500; color: var(--lp-muted);
+/* Flow A, the result: Hugo's phone (founder, 2026-12-04). His app bar, the
+   notifications sheet open on the coach's reminder, and the email arriving as
+   a banner over it. --d delays the beats on the second phone until the
+   connector has drawn (600ms); inside the one phone (< 1024) there is none. */
+.lp-m-hugo { position: absolute; inset: 0; --d: 0ms; }
+.lp-flow-peer .lp-m-hugo { --d: 500ms; }
+.lp-m-appbar {
+  display: flex; align-items: center; justify-content: space-between; height: 44px; margin-top: 68px; padding: 0 16px;
+  border-top: 1px solid var(--lp-app-line); border-bottom: 1px solid var(--lp-app-line); color: var(--lp-muted);
 }
-.lp-m-msg-title { font-size: 0.875rem; font-weight: 500; color: var(--lp-text); }
-.lp-m-msg-sub { font-size: 0.8125rem; color: var(--lp-muted); }
-/* In the phone (below 1024) the result is centred in the screen, the two
-   messages a size up (design-review F4, the designer's "centre the heading and
-   two cards" option). Same strings, nothing added. */
-.lp-m-pad.is-balance { display: flex; flex-direction: column; justify-content: center; height: 100%; padding-bottom: 46px; }
-.lp-m-pad.is-balance .lp-m-msgs { margin-top: 20px; gap: 16px; }
-.lp-m-pad.is-balance .lp-m-msg { gap: 6px; padding: 18px 16px; }
-.lp-m-pad.is-balance .lp-m-msg-head { margin-bottom: 6px !important; }
-.lp-m-pad.is-balance .lp-m-msg-title { font-size: 1rem; }
-.lp-m-pad.is-balance .lp-m-msg-sub { font-size: 0.875rem; }
+.lp-m-brand { display: inline-flex; align-items: center; gap: 6px; font-size: 0.9375rem; font-weight: 700; letter-spacing: -0.02em; color: var(--lp-accent); }
+.lp-m-bell { display: inline-flex; color: var(--lp-muted); }
+.lp-m-notifs {
+  background: var(--lp-app-panel); border-bottom: 1px solid var(--lp-app-line);
+  opacity: 0; transform: translateY(-8px);
+  transition: opacity 250ms var(--lp-ease) calc(var(--d) + 150ms), transform 250ms var(--lp-ease) calc(var(--d) + 150ms);
+}
+.lp-m-notifs-head {
+  display: flex; justify-content: space-between; align-items: center; padding: 12px 16px;
+  border-bottom: 1px solid var(--lp-app-line); font-size: 0.9375rem; font-weight: 500; color: var(--lp-text);
+}
+.lp-m-notifs-head span + span { font-size: 0.8125rem; }
+/* The alert row, new: the app's 12% green tint, its line in amber text. */
+.lp-m-alert {
+  display: grid; grid-template-columns: 30px minmax(0, 1fr); column-gap: 8px; align-items: start;
+  padding: 12px 16px; background: rgba(34, 197, 94, 0.12); border-bottom: 1px solid var(--lp-app-line);
+}
+.lp-m-alert .lp-m-who { gap: 2px; padding-top: 1px; }
+.lp-m-alert-title { font-size: 0.875rem; font-weight: 500; color: var(--lp-text); }
+.lp-m-alert-sub { font-size: 0.8125rem; font-weight: 600; color: var(--lp-amber); }
+/* The iOS email banner, over everything. */
+.lp-m-banner {
+  position: absolute; top: 4px; left: 8px; right: 8px; z-index: 2;
+  display: grid; grid-template-columns: 32px minmax(0, 1fr); column-gap: 10px; align-items: center;
+  padding: 10px 12px; border-radius: 16px; background: #262626; border: 1px solid var(--lp-line-strong);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
+  opacity: 0; transform: translateY(-12px);
+  transition: opacity 300ms var(--lp-ease) calc(var(--d) + 900ms), transform 300ms var(--lp-ease) calc(var(--d) + 900ms);
+}
+.lp-m-banner-ico {
+  display: inline-flex; align-items: center; justify-content: center; width: 32px; height: 32px; border-radius: 8px;
+  background: var(--lp-app-control); border: 1px solid var(--lp-app-line); color: var(--lp-text);
+}
+.lp-m-banner-text { display: grid; gap: 1px; min-width: 0; }
+.lp-m-banner-top { display: flex; justify-content: space-between; gap: 8px; font-size: 0.8125rem; font-weight: 600; color: var(--lp-text); }
+.lp-m-banner-top span + span { font-weight: 400; color: var(--lp-muted); }
+.lp-m-banner-sub { font-size: 0.8125rem; color: var(--lp-text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.lp-fr.is-live .lp-m-notifs, .lp-fr.is-live .lp-m-banner { opacity: 1; transform: none; }
+.lp-fr.is-live .lp-m-bell { color: var(--lp-text); }
+
+/* The second phone (>= 1024): smaller than the coach's, dimmed until the
+   result, its caption under it. The connector leaves the coach's phone at
+   Hugo's row, where Nudge was tapped, and meets his phone at the banner. */
+/* Hidden below 1024: the one phone shows Hugo's screen for the result. */
+.lp-flow-peer { display: none; }
+@media (min-width: 1024px) {
+  .lp-flow-spot .lp-flow-stage { grid-template-columns: 300px minmax(48px, 1fr) 248px; }
+  .lp-flow-spot .lp-flow-link { align-self: start; margin-top: 113px; }
+  .lp-flow-peer { align-self: start; margin-top: 52px; display: grid; gap: 14px; }
+}
+.lp-peer.lp-frame { width: 248px; height: 480px; padding: 8px; border-radius: 30px; opacity: 0.35; transition: opacity 250ms var(--lp-ease); }
+.lp-peer .lp-dev-screen { border-radius: 23px; }
+.lp-flow-peer.is-live .lp-peer.lp-frame { opacity: 1; }
+.lp-flow-peer-cap { display: grid; gap: 4px; height: 72px; margin: 0; padding: 0 4px; }
+.lp-flow-peer-label { font-size: 0.875rem; font-weight: 500; color: var(--lp-text); }
+.lp-flow-peer-detail { font-size: 0.8125rem; line-height: 1.45; color: var(--lp-muted); opacity: 0; transition: opacity 250ms var(--lp-ease) 600ms; }
+.lp-flow-peer.is-live .lp-flow-peer-detail { opacity: 1; }
 
 /* Flow B, the invite sheet over the client list */
 .lp-m-behind .lp-m-title { color: var(--lp-muted); }

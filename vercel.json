@@ -8,6 +8,10 @@
     }
   ],
   "rewrites": [
+    { "source": "/features/who-needs-you-today", "destination": "/features/who-needs-you-today.html" },
+    { "source": "/features/check-ins", "destination": "/features/check-ins.html" },
+    { "source": "/features/weekly-report", "destination": "/features/weekly-report.html" },
+    { "source": "/features/switch", "destination": "/features/switch.html" },
     { "source": "/(.*)", "destination": "/index.html" }
   ],
   "headers": [

@@ -16,6 +16,7 @@ import { TabActiveContext } from './hooks/useTabReturn'
 import MfaChallenge from './components/MfaChallenge'
 import { mfaPending } from './utils/mfa'
 import { QUICK_ACTION_EVENT, quickActionRoute, takeLaunchQuickAction } from './utils/quickActions'
+import FeatureRoute from './pages/FeatureRoute'
 
 const Dashboard = lazy(() => import('./pages/Dashboard'))
 const Log = lazy(() => import('./pages/Log'))
@@ -238,6 +239,9 @@ function AppRoutes({ session, profile, subscription, soloSubscription, hasSoloPr
   }, [session])
   const showLoginAsHome = !session && path === '/' && isStandalone
   const isLanding = !session && path === '/' && !isStandalone
+  // A public feature page is marketing, signed in or not: full width and no
+  // app NavBar around it (a coach opening a DM link sees the page).
+  const isFeaturePage = path.startsWith('/features/')
 
   // App screens (every role's dashboard at `/`, the daily log at /log, the
   // profile, and a client's full record at /client/:id) get the full width so
@@ -262,7 +266,7 @@ function AppRoutes({ session, profile, subscription, soloSubscription, hasSoloPr
   // the bottom-nav strip, which it needs. The coach keeps their own bubble on
   // ClientView; the clearance for it rides on ChatBubble, which sets
   // `has-chat-fab` wherever it mounts rather than being claimed from here.
-  const mainStyle = (isLanding || ownsLayout)
+  const mainStyle = (isLanding || isFeaturePage || ownsLayout)
     ? { width: '100%' }
     : { maxWidth: isWideScreen ? '1180px' : '800px', margin: '0 auto', padding: '24px 16px' }
 
@@ -270,8 +274,8 @@ function AppRoutes({ session, profile, subscription, soloSubscription, hasSoloPr
     <>
       {/* Keyboard users had to tab the whole nav on every route (H13). Visible
           only on focus, so it costs sighted users nothing. */}
-      {session && <a href="#main" className="skip-link">Skip to main content</a>}
-      {session && <NavBar profile={profile} />}
+      {session && !isFeaturePage && <a href="#main" className="skip-link">Skip to main content</a>}
+      {session && !isFeaturePage && <NavBar profile={profile} />}
       <main id="main" style={mainStyle}>
         <Suspense fallback={<LoadingScreen inline />}>
           <Routes>
@@ -315,6 +319,7 @@ function AppRoutes({ session, profile, subscription, soloSubscription, hasSoloPr
             <Route path="/terms" element={<Terms />} />
             <Route path="/privacy" element={<Privacy />} />
             <Route path="/health-data-privacy" element={<ConsumerHealthData />} />
+            <Route path="/features/:slug" element={<FeatureRoute />} />
             <Route path="*" element={<Navigate to="/" replace />} />
           </Routes>
           {/* The kept tabs. The one on screen is display: contents, so its

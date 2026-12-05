@@ -4,34 +4,62 @@ import { VitePWA } from 'vite-plugin-pwa'
 import { sentryVitePlugin } from '@sentry/vite-plugin'
 import { visualizer } from 'rollup-plugin-visualizer'
 import { meta } from './src/pages/landingContent.js'
+import { featurePages } from './src/pages/featurePagesContent.js'
+import { FEATURE_SLUGS, SITE_ORIGIN, featurePath } from './src/pages/featureSlugs.js'
+import { LEFTOVER_PLACEHOLDER, fillHead, injectPreloads, softwareApplicationJson } from './src/pages/pageHead.js'
 
-function escapeHtml(value) {
-  return value
-    .replaceAll('&', '&amp;')
-    .replaceAll('"', '&quot;')
-    .replaceAll('<', '&lt;')
-    .replaceAll('>', '&gt;')
-}
+// Each public page's <head> in the served HTML (job #9, design.md §1-2).
+//
+// index.html holds page-neutral placeholders. In dev they are filled with the
+// landing's values. In a build they are left in by transformIndexHtml and
+// filled in generateBundle, where the final index.html (asset tags and all)
+// is written once for the landing and once per feature page, as
+// dist/features/<slug>.html. Same inline scripts byte for byte, so the CSP
+// hashes in vercel.json hold for every file. vercel.json rewrites
+// /features/<slug> to that file. A placeholder left in any file fails the build.
+const landingHead = { ...meta, url: `${SITE_ORIGIN}/` }
 
-function landingMetadata() {
-  const name = meta.title.split(' — ')[0]
-  const softwareApplication = {
-    '@context': 'https://schema.org',
-    '@type': 'SoftwareApplication',
-    name,
-    description: meta.description,
-    applicationCategory: 'HealthApplication',
-    offers: { '@type': 'Offer', price: '19', priceCurrency: 'USD' },
-  }
-
+function pageMetadata() {
   return {
-    name: 'landing-metadata',
-    transformIndexHtml(html) {
-      return html
-        .replaceAll('__LANDING_TITLE__', escapeHtml(meta.title))
-        .replaceAll('__LANDING_DESCRIPTION__', escapeHtml(meta.description))
-        .replaceAll('__LANDING_OG_DESCRIPTION__', escapeHtml(meta.ogDescription))
-        .replace('__SOFTWARE_APPLICATION_JSON__', JSON.stringify(softwareApplication))
+    name: 'page-metadata',
+    enforce: 'post',
+    transformIndexHtml(html, ctx) {
+      const out = html.replace('__SOFTWARE_APPLICATION_JSON__', softwareApplicationJson(meta))
+      return ctx?.server ? fillHead(out, landingHead) : out
+    },
+    generateBundle: {
+      order: 'post',
+      handler(_options, bundle) {
+        const index = bundle['index.html']
+        if (!index || index.type !== 'asset') this.error('page-metadata: index.html is not in the bundle yet')
+        const template = String(index.source)
+
+        // The feature page's lazy chunk and its CSS, preloaded on the feature
+        // pages only, so a direct visit renders without a Suspense fallback.
+        const chunk = Object.values(bundle).find(
+          (c) => c.type === 'chunk' && c.facadeModuleId?.endsWith('src/pages/FeaturePage.jsx'),
+        )
+        if (!chunk) this.error('page-metadata: the FeaturePage chunk is missing')
+        // Anything index.html already loads is left out.
+        const fresh = (f) => !template.includes(`/${f}"`)
+        const preloads = {
+          js: [chunk.fileName, ...chunk.imports].filter(fresh),
+          css: [...(chunk.viteMetadata?.importedCss || [])].filter(fresh),
+        }
+
+        const check = (name, html) => {
+          const left = html.match(LEFTOVER_PLACEHOLDER)
+          if (left) this.error(`page-metadata: ${left[0]} left in ${name}`)
+          return html
+        }
+        index.source = check('index.html', fillHead(template, landingHead))
+        for (const slug of FEATURE_SLUGS) {
+          const page = featurePages[slug]
+          const fileName = `features/${slug}.html`
+          const html = injectPreloads(fillHead(template, { ...page.meta, url: SITE_ORIGIN + featurePath(slug) }), preloads)
+          this.emitFile({ type: 'asset', fileName, source: check(fileName, html) })
+        }
+      },
     },
   }
 }
@@ -64,7 +92,7 @@ export default defineConfig({
     },
   },
   plugins: [
-    landingMetadata(),
+    pageMetadata(),
     react(),
     // Installable PWA: precaches the hashed app shell so the home-screen icon
     // opens straight into the (already-logged-in) app, fast and offline-tolerant.
@@ -104,7 +132,9 @@ export default defineConfig({
         navigateFallback: '/index.html',
         // The embedded coach demo is a real static page, not an SPA route — keep
         // the navigation fallback from serving index.html into its iframe.
-        navigateFallbackDenylist: [/^\/coach-demo\.html$/],
+        // /features/* have their own HTML (their own <head>), so a returning
+        // visitor must get that file, not the landing's shell.
+        navigateFallbackDenylist: [/^\/coach-demo\.html$/, /^\/features\//],
         runtimeCaching: [
           {
             // Google Fonts (Inter) — keep the app styled when offline.

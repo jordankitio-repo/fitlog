@@ -85,18 +85,35 @@ export function SpotNudge({ m }) {
   )
 }
 
-export function SpotResult({ m }) {
+// The result: HUGO'S phone (founder, 2026-12-04). His app bar with the bell
+// open on the coach's reminder (NotificationCenter's list: the alert row is
+// tinted while new, its line in amber text, no dot), and the nudge email
+// arriving as an iOS banner above it. The app bar sits below the banner's
+// band so the brand and the bell stay readable. Whether the email
+// goes at all is said in the step caption, not on the banner.
+export function SpotHugo({ m }) {
   return (
-    <div className="lp-m-msgs">
-      <div className="lp-m-msg">
-        <p className="lp-m-msg-head"><LpIcon name="bell" size={14} />{m.inApp}</p>
-        <p className="lp-m-msg-title">{m.noticeTitle}</p>
-        <p className="lp-m-msg-sub">{m.noticeSub}</p>
+    <div className="lp-m-hugo">
+      <div className="lp-m-appbar">
+        <span className="lp-m-brand"><LpIcon name="leaf" size={16} />{m.brand}</span>
+        <span className="lp-m-bell"><LpIcon name="bell" size={18} /></span>
       </div>
-      <div className="lp-m-msg">
-        <p className="lp-m-msg-head"><LpIcon name="mail" size={14} />{m.email}</p>
-        <p className="lp-m-msg-sub">{m.emailFrom}</p>
-        <p className="lp-m-msg-title">{m.emailSubject}</p>
+      <div className="lp-m-notifs">
+        <p className="lp-m-notifs-head"><span>{m.panelTitle}</span><span>{m.panelDone}</span></p>
+        <div className="lp-m-alert">
+          <Avatar initials={m.coachInitials} />
+          <span className="lp-m-who">
+            <span className="lp-m-alert-title">{m.noticeTitle}</span>
+            <span className="lp-m-alert-sub">{m.noticeSub}</span>
+          </span>
+        </div>
+      </div>
+      <div className="lp-m-banner">
+        <span className="lp-m-banner-ico"><LpIcon name="mail" size={16} /></span>
+        <span className="lp-m-banner-text">
+          <span className="lp-m-banner-top"><span>{m.emailFrom}</span><span>{m.emailWhen}</span></span>
+          <span className="lp-m-banner-sub">{m.emailSubject}</span>
+        </span>
       </div>
     </div>
   )

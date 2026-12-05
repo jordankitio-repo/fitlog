@@ -144,7 +144,6 @@ export const hero = {
       height: 1276,
       alt: 'The Gardnr client list on a phone, ranked by attention. In red at the top: Hugo Bennett, 6 days no log; Iris Calder, never logged; Dan Moreau, 0 of 28 days on target. Then in amber: Gia Ferrante, 3 days no log; Tom Byrne, 18 of 28 days on target. Then in green: Ava Lindqvist, logged today.',
     },
-    note: 'Sample data',
   },
 }
 
@@ -168,7 +167,6 @@ export const pain = {
 export const instruments = {
   eyebrow: 'What changes',
   h2: 'Three things a spreadsheet will never do for you.',
-  sampleNote: 'Sample data',
   items: [
     {
       anchor: 'f-attention', // Features menu: "Who needs you today"
@@ -356,6 +354,10 @@ export const footer = {
       ],
     },
   ],
+  // One quiet line in place of the "Sample data" labels that used to sit on
+  // every product image (founder, 2026-12-04: the labels read as tacky). The
+  // flows' screen-reader summaries still say "sample data" where they did.
+  examples: 'Names and numbers in product images are examples.',
   // Rendered as "© <year> Digigarden LLC", the entity named in the Terms.
   entity: 'Digigarden LLC',
   tagline: 'Create conditions for growth.',
@@ -364,8 +366,10 @@ export const footer = {
 // ── Features menu ───────────────────────────────────────────────────────────
 // The "Features" button in the top bar opens this. Four groups in the order a
 // coach works: spot who is slipping, see why, act, and (moving over) switch.
-// `href` is fixed by ux.md §1.1 / spec.md §3: each item jumps to one block on
-// this page, never to a route. Words: copy.md (marketing). Limits (ux.md §7):
+// `href`: job #8 had every item jump to a block on this page. Job #9 (feature
+// pages spec §4): Who needs you today, Check-ins, Weekly report and Invite
+// your whole list link to their own page at /features/<slug>; the other five
+// keep their anchors (rendered as /#<anchor> off the landing). Words: copy.md (marketing). Limits (ux.md §7):
 // name 26, line 46. Lines marked "trimmed" were cut to fit 46 (build-notes).
 export const featureMenu = {
   id: 'lp-features-menu',
@@ -375,12 +379,12 @@ export const featureMenu = {
       label: 'Spot',
       items: [
         {
-          id: 'attention', icon: 'users', href: '#f-attention',
+          id: 'attention', icon: 'users', href: '/features/who-needs-you-today',
           name: 'Who needs you today',
           line: 'Your clients, sorted by who needs you first.', // trimmed; fact: CoachDashboard.jsx:705-708
         },
         {
-          id: 'checkins', icon: 'checkins', href: '#f-checkins',
+          id: 'checkins', icon: 'checkins', href: '/features/check-ins',
           name: 'Check-ins',
           line: 'Every check-in waiting on you, in one queue.', // fact: CheckinQueue.jsx:19,158
         },
@@ -396,7 +400,7 @@ export const featureMenu = {
           line: 'Each day graded against that client’s target.', // trimmed; fact: attentionLevel.js:91, ComplianceHeatmap.jsx:21-33
         },
         {
-          id: 'report', icon: 'report', href: '#f-report',
+          id: 'report', icon: 'report', href: '/features/weekly-report',
           name: 'Weekly report',
           line: 'Drafted from their logs. You edit and send.', // trimmed; fact: ClientView.jsx:124,3279-3295
         },
@@ -435,7 +439,7 @@ export const featureMenu = {
       label: 'Switch',
       items: [
         {
-          id: 'invite', icon: 'userPlus', href: '#switch',
+          id: 'invite', icon: 'userPlus', href: '/features/switch',
           name: 'Invite your whole list',
           line: 'Paste your clients, up to 50 at a time.', // fact: inviteList.js:11 (MAX_INVITES)
         },
@@ -500,7 +504,6 @@ export const history = {
 export const flows = {
   pause: 'Pause animation',
   play: 'Play animation',
-  sample: 'Sample data',
   spot: {
     id: 'how',
     eyebrow: 'A morning in Gardnr',
@@ -522,12 +525,16 @@ export const flows = {
         // fact: CoachDashboard.jsx:372,867
       },
     ],
+    // The result is HUGO'S phone, not the coach's (founder, 2026-12-04: the
+    // floating "Nudge sent" card read as part of the coach's screen). The
+    // banner is not labelled conditional; the caption carries the "if".
     result: {
-      label: 'Nudge sent to Hugo Bennett.', // source: CoachDashboard.jsx:376
-      inApp: 'In the app',                  // fact: nudge-client/index.ts:93-96 (last_nudged_at written either way)
-      email: 'Email, if he gets nudge emails', // fact: nudge-client/index.ts:97 (wantsEmail)
+      label: 'On Hugo’s phone',
+      // fact: nudge-client/index.ts:93-96 (the in-app reminder, last_nudged_at
+      // written either way) and :97 (the email only when wantsEmail).
+      detail: 'Hugo sees it in the app, and by email if he gets nudge emails.',
     },
-    srSummary: 'A three-step demo on sample data. The client list ranks Hugo Bennett, 6 days no log, at the top. His record shows his days graded against his target, with the last six empty. The coach taps Nudge. Hugo gets a notice in the app, and an email if he has nudge emails on.',
+    srSummary: 'A three-step demo on sample data. The client list ranks Hugo Bennett, 6 days no log, at the top. His record shows his days graded against his target, with the last six empty. The coach taps Nudge. On Hugo’s phone: Alex sent a reminder. If he gets nudge emails, one from Gardnr arrives too.',
   },
   switch: {
     id: 'switch',
@@ -589,11 +596,18 @@ export const mock = {
     // 14 days: g on target, a under, o over, n no log (ComplianceHeatmap scale)
     gridDays: 'gagoggaannnnnn',
     toast: 'Nudge sent to Hugo Bennett.',       // source: CoachDashboard.jsx:376
+    // ── Hugo's phone (the result): his app with the notifications open, and
+    // the nudge email arriving as a banner over it.
     coachFirst: 'Alex',                          // sample coach
+    coachInitials: 'AR',                         // sample coach (Alex Rivera, as on the feature pages)
+    brand: 'Gardnr',                             // source: NavBar.jsx:119 (the app bar wordmark)
+    panelTitle: 'Notifications',                 // source: NotificationCenter.jsx:323
+    panelDone: 'Done',                           // source: NotificationCenter.jsx:345 (phone sheet)
     noticeTitle: 'Alex sent a reminder',        // source: NotificationCenter.jsx:210 (`${coachFirst} sent a reminder`)
-    noticeSub: 'Log your meals today',          // source: NotificationCenter.jsx:210
+    noticeSub: 'Log your meals today',          // source: NotificationCenter.jsx:210 (level yellow: amber text)
     emailFrom: 'Gardnr',                         // source: nudge-client/index.ts (from: Gardnr)
     emailSubject: 'Time to log your day',       // source: _shared/nudgeEmail.ts:57
+    emailWhen: 'now',                            // the iOS banner's time stamp
   },
   switch: {
     rosterTitle: 'Clients',
