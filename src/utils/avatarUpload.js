@@ -27,7 +27,7 @@ export function downscaleToBlob(file, max = MAX_PX) {
     }
     img.onerror = () => {
       URL.revokeObjectURL(url)
-      reject(new Error("Couldn't read that image — try a JPG or PNG."))
+      reject(new Error("Couldn't read that image. Try a JPG or PNG."))
     }
     img.src = url
   })

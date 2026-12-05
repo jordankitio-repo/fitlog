@@ -1145,6 +1145,7 @@ function Dashboard({ profile, hasSoloPremium = true }) {
 	          <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-12)' }}>
 	            {/* Decorative emoji, the streak/milestone exception named in the
 	                design doc — not an icon, and not a precedent for one. */}
+	            {/* eslint-disable-next-line no-restricted-syntax -- the streak/milestone emoji exception (docs/design-system.md, rejected pattern 4) */}
 	            <span style={{ fontSize: 'var(--text-title)' }}>🔥</span>
 	            <div>
 	              <p style={{ fontWeight: 'var(--weight-semibold)', color: ALWAYS_DARK.success, margin: 0, fontSize: 'var(--text-md)' }}>

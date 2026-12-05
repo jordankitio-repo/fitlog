@@ -995,7 +995,7 @@ CHECK-IN is their latest adherence and energy, out of 10.`}>Clients</InfoTip></h
                           variant="action"
                           size="sm"
                           loading={Boolean(nudgeLoadingIds[c.client_id])}
-                          title={nudge.key === 'checkin' ? 'Nudge them to do this week\u2019s check-in' : 'Nudge them to log \u2014 they\u2019ve gone quiet'}
+                          title={nudge.key === 'checkin' ? 'Nudge them to do this week\u2019s check-in' : 'Nudge them to log. They\u2019ve gone quiet'}
                         >
                           Nudge
                         </Button>
