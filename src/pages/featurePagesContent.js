@@ -629,7 +629,7 @@ const ios = {
   // title as the landing serves it to every app route, usePageHead.js:9-10;
   // the site; Options) and its action row ending in View More. The app
   // suggestions row is not drawn (Apple and third-party artwork).
-  peekTitle: 'Client tracking for nutrition coaches',
+  peekTitle: 'Client accountability for nutrition coaches',
   peekSite: 'gardnr.fit',
   options: 'Options',
   peekActions: [['copy', 'Copy'], ['bookmark', 'Add to Bookmarks'], ['glasses', 'Add to Reading List'], ['down', 'View More', 'hit']],
