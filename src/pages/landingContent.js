@@ -76,14 +76,14 @@ export const meta = {
   // Shown as the bold title on link previews and search results. Keep the
   // ' — ' separator: Landing.jsx takes the brand name from the part before it.
   // eslint-disable-next-line no-restricted-syntax -- a page-title separator, not a clause joiner; pageHead.js and LandingChrome split the brand name on it
-  title: 'Gardnr — Client tracking for nutrition coaches',
+  title: 'Gardnr — Client accountability for nutrition coaches',
   // Kept under ~160 chars so it isn't truncated in search results.
   description:
-    'See who’s slipping before they go quiet. Client tracking for nutrition coaches, with weekly reports drafted from real data. Free in early access.',
+    'See who’s slipping before they go quiet. Client accountability for nutrition coaches, with weekly reports drafted from real data. Free in early access.',
   // Same specific line as the description. "Client logging, compliance and
   // weekly reports in one place" was cut in the 2026-12-03 anti-AI pass.
   ogDescription:
-    'See who’s slipping before they go quiet. Client tracking for nutrition coaches, with weekly reports drafted from real data. Free in early access.',
+    'See who’s slipping before they go quiet. Client accountability for nutrition coaches, with weekly reports drafted from real data. Free in early access.',
 }
 
 export const nav = {
@@ -321,7 +321,7 @@ export const finalCta = {
 // Link convention consumed by Landing.jsx: a target starting with '#', 'mailto:'
 // or 'http' renders as a plain <a>; anything else renders as a router <Link>.
 export const footer = {
-  blurb: 'Client tracking for nutrition coaches.',
+  blurb: 'Client accountability for nutrition coaches.',
   status: 'Early access',
   // Real accounts only. Add LinkedIn here the day it exists (the icon is
   // already in SOCIAL_PATHS). The row renders only when non-empty.
