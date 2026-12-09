@@ -12,7 +12,11 @@ const ALL = Object.freeze({ cardio: true, steps: true, weight: true })
 // told "Not logged" about the scale every day (their coach sets how often
 // they weigh in). The sub reads the last weigh-in instead, `lastWeighIn` (a
 // local YYYY-MM-DD, passed only when the viewed day is today), or nothing.
-export function todayCells({ totals, targets, hideCalories, cardioMinutes, steps, weight, show = ALL, coached = false, lastWeighIn = null }) {
+// The hidden "No weigh-in in 14 days" needs two facts: `isToday` (on an
+// earlier day the 14 days are counted from today, so the sentence would be
+// untrue) and `recentWeight === false` (the 14-day read succeeded and found
+// none; `null` means the read failed or has not run, and says nothing).
+export function todayCells({ totals, targets, hideCalories, cardioMinutes, steps, weight, show = ALL, coached = false, lastWeighIn = null, isToday = false, recentWeight = null }) {
   const num = (n) => Math.round(Number(n) || 0).toLocaleString()
   const pctOf = (actual, target) => (Number(target) > 0 ? Math.round((actual / target) * 100) : null)
   const of = (target, unit = '') => (Number(target) > 0 ? `of ${num(target)}${unit}` : 'No target')
@@ -61,7 +65,7 @@ export function todayCells({ totals, targets, hideCalories, cardioMinutes, steps
       denom: weight ? ` ${unitLabel(weight.unit)}` : null,
       sub: weightSub, subTone: atGoal ? 'success' : null, pct: null,
       // Read by a screen reader when the tile would otherwise say only "—".
-      ...(coached && !weight && !lastWeighIn ? { srSub: 'No weigh-in in 14 days' } : {}),
+      ...(coached && !weight && isToday && recentWeight === false ? { srSub: 'No weigh-in in 14 days' } : {}),
     },
   ].filter((a) => show?.[a.key] !== false)
   return { macros, activity }

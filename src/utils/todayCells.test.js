@@ -62,10 +62,27 @@ describe('todayCells', () => {
     const last = todayCells({ totals, targets, cardioMinutes: 0, steps: null, weight: null, coached: true, lastWeighIn: '2026-12-06' })
     expect(last.activity[2]).toMatchObject({ value: '—', sub: 'Last Dec 6' })
     expect(last.activity[2].srSub).toBeUndefined()
-    const empty = todayCells({ totals, targets, cardioMinutes: 0, steps: null, weight: null, coached: true, lastWeighIn: null })
+    const empty = todayCells({ totals, targets, cardioMinutes: 0, steps: null, weight: null, coached: true, lastWeighIn: null, isToday: true, recentWeight: false })
     expect(empty.activity[2]).toMatchObject({ value: '—', sub: '', srSub: 'No weigh-in in 14 days' })
     // A weigh-in on the day still reads against the goal.
     const weighed = todayCells({ totals, targets, cardioMinutes: 0, steps: null, weight: { weight: 70.2, unit: 'kg' }, coached: true, lastWeighIn: '2026-12-06' })
     expect(weighed.activity[2]).toMatchObject({ sub: 'At goal' })
+  })
+
+  it('a coached past day with no weigh-in has no screen-reader sub', () => {
+    const past = todayCells({ totals, targets, cardioMinutes: 0, steps: null, weight: null, coached: true, lastWeighIn: null, isToday: false, recentWeight: false })
+    expect(past.activity[2]).toMatchObject({ value: '—', sub: '' })
+    expect(past.activity[2].srSub).toBeUndefined()
+  })
+
+  it('a failed 14-day weight read adds no screen-reader sub', () => {
+    const failed = todayCells({ totals, targets, cardioMinutes: 0, steps: null, weight: null, coached: true, lastWeighIn: null, isToday: true, recentWeight: null })
+    expect(failed.activity[2]).toMatchObject({ value: '—', sub: '' })
+    expect(failed.activity[2].srSub).toBeUndefined()
+    // Not yet read, and a weigh-in found in the window, say nothing either.
+    const notRead = todayCells({ totals, targets, cardioMinutes: 0, steps: null, weight: null, coached: true, isToday: true })
+    expect(notRead.activity[2].srSub).toBeUndefined()
+    const found = todayCells({ totals, targets, cardioMinutes: 0, steps: null, weight: null, coached: true, lastWeighIn: '2026-12-06', isToday: true, recentWeight: true })
+    expect(found.activity[2].srSub).toBeUndefined()
   })
 })
