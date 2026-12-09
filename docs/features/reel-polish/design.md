@@ -116,7 +116,7 @@ export const hapticError = () => { fire('Error') }
 - Call lines, exactly four, covering the spec's three moments (AC 14 grep: `grep -rn "haptic\(Success\|Error\)(" src --include=*.jsx`):
   1. `Log.jsx` `toggleDayComplete`, mark branch success (day complete). Un-marking fires nothing.
   2. `Dashboard.jsx` `saveCheckIn` success (check-in submitted).
-  3. `Log.jsx` `showToast` when `type === 'error'` (a failed save on Today: food, workout, steps, weight, measurements, day complete; all of Log's error toasts are save/delete failures).
+  3. `Log.jsx` `showToast` when `type === 'error'` (a failed save or delete on Today: food, workout, steps, weight, measurements, day complete). Four error toasts on Today are not failed writes and opt out with `showToast(msg, 'error', null, { haptic: false })`: the Apple Health pull-sync failure, the duplicate saved-meal name check, and the two AI-feedback failures (amended 2026-12-09, PM sign-off round 1; source rule in `reelPolishRules.test.js`).
   4. `Dashboard.jsx` `saveCheckIn` error (a failed check-in save).
   Nothing on food add, nothing on coach screens. Logged for PM as A2 (four lines, three moments).
 - The dynamic import keeps the plugin's JS out of the web bundle's main chunk.

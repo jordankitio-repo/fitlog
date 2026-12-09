@@ -57,6 +57,24 @@ describe('reel polish: source rules', () => {
     expect(calls.sort()).toEqual(['pages/Dashboard.jsx', 'pages/Dashboard.jsx', 'pages/Log.jsx', 'pages/Log.jsx'])
   })
 
+  it('gives no error tap for Today error toasts that are not a failed write (AC 14)', () => {
+    const log = read(join(SRC, 'pages/Log.jsx'))
+    // showToast is the one error-tap line on Today, and it honours an opt-out.
+    expect(log).toMatch(/if \(type === 'error' && haptic\) hapticError\(\)/)
+    const optOut = (needle) => {
+      const line = log.split('\n').find((l) => l.includes(needle) && l.includes('showToast('))
+      expect(line, needle).toBeDefined()
+      expect(line, needle).toContain('{ haptic: false }')
+    }
+    optOut("Couldn\\'t sync with Apple Health")
+    optOut('is already in your saved meals')
+    optOut("data.error || 'Something went wrong. Please try again.'")
+    const aiCatch = log.slice(log.indexOf("console.error('AI feedback error:'"))
+    expect(aiCatch.split('\n')[1]).toContain('{ haptic: false }')
+    // Exactly those four opt out; every other error toast is a failed save or delete.
+    expect(log.match(/'error', null, \{ haptic: false \}\)/g)).toHaveLength(4)
+  })
+
   it('keeps every coach screen free of haptics and rolling figures', () => {
     for (const f of ['pages/CoachDashboard.jsx', 'pages/ClientView.jsx', 'pages/CheckinQueue.jsx']) {
       const s = read(join(SRC, f))

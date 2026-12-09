@@ -180,10 +180,11 @@ function Log({ session, profile, hasSoloPremium = true }) {
   const [dialog, setDialog] = useState(null) // branded confirm/notice modal config, or null
   const [toast, setToast] = useState(null)   // transient error/success toast, or null
   // Surface a failed write so a save never fails silently (trust on the core loop).
-  // A failed save also gives one error tap in the iOS app (reel polish): every
-  // error toast on this page is a save or delete that did not land.
-  function showToast(message, type = 'success', action = null) {
-    if (type === 'error') hapticError()
+  // A failed save or delete also gives one error tap in the iOS app (reel
+  // polish, AC 14). Error toasts that are not a failed write (the Apple Health
+  // pull, the duplicate saved-meal name, AI feedback) pass { haptic: false }.
+  function showToast(message, type = 'success', action = null, { haptic = true } = {}) {
+    if (type === 'error' && haptic) hapticError()
     setToast({ message, type, action })
   }
 
@@ -422,7 +423,7 @@ function Log({ session, profile, hasSoloPremium = true }) {
       await syncAppleHealth(session?.user?.id, { force: true })
     } catch (err) {
       console.error('Apple Health sync failed:', err)
-      showToast('Couldn\'t sync with Apple Health. Try again.', 'error')
+      showToast('Couldn\'t sync with Apple Health. Try again.', 'error', null, { haptic: false })
     }
     await Promise.allSettled([
       fetchEntries(), fetchDayComplete(), fetchWeight(), fetchCardioEntries(),
@@ -760,7 +761,7 @@ function Log({ session, profile, hasSoloPremium = true }) {
     const chosen = entries.filter(e => selectedIds.has(e.id))
     if (!name || chosen.length === 0) return
     if (findDuplicateSavedMeal(name, chosen)) {
-      showToast(`"${name}" is already in your saved meals.`, 'error'); exitSelect(); return
+      showToast(`"${name}" is already in your saved meals.`, 'error', null, { haptic: false }); exitSelect(); return
     }
     setSavingMeal(true)
     const { data: { session: cs } } = await supabase.auth.getSession()
@@ -1278,13 +1279,13 @@ function Log({ session, profile, hasSoloPremium = true }) {
       )
       const data = await response.json().catch(() => ({}))
       if (!response.ok || data.error) {
-        showToast(data.error || 'Something went wrong. Please try again.', 'error')
+        showToast(data.error || 'Something went wrong. Please try again.', 'error', null, { haptic: false })
         return
       }
       setFeedback(data.message)
     } catch (error) {
       console.error('AI feedback error:', error)
-      showToast('Something went wrong. Please try again.', 'error')
+      showToast('Something went wrong. Please try again.', 'error', null, { haptic: false })
     } finally {
       setLoading(false)
     }
@@ -1602,6 +1603,9 @@ function Log({ session, profile, hasSoloPremium = true }) {
     // "Last Dec 6" only on today: on an earlier day it could name a weigh-in
     // that had not happened yet.
     lastWeighIn: isTodayView ? (recent?.lastWeighIn ?? null) : null,
+    isToday: isTodayView,
+    // false only when the 14-day read succeeded and found no weigh-in.
+    recentWeight: recent?.weight ?? null,
   })
   // The link row: whatever is hidden can still be logged from Today, in the
   // fixed order Log a workout, Log steps, Log weight.
