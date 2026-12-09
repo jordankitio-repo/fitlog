@@ -14,8 +14,9 @@ import { defineConfig, globalIgnores } from 'eslint/config'
 // reason. A literal with a stated reason is a decision; one without is a
 // regression. Current exemptions: the always-dark Toast surface, the camera
 // scrim in BarcodeScanner, the streak-card gradient palette, the decorative
-// check-in badge in ClientView, the 9px "i" glyph (iconography, not text), the
-// streak-milestone emoji, and the page-title separator.
+// check-in badge in ClientView, the 9px "i" glyph (iconography, not text), and
+// the page-title separator. (The streak-milestone emoji exemption was removed
+// 2026-12-09 with the emoji: no emoji anywhere in the app.)
 //
 // Which corrections each rule enforces, with the commit that proved it fails
 // on the real past mistake: docs/enforced-rules.md.

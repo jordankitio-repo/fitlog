@@ -51,6 +51,8 @@ import {
 } from 'chart.js'
 import { Icon, Notice, Pill, Textarea, Field, IconButton } from '../components/ui'
 import { scrollBehavior } from '../utils/motion'
+import { hapticSuccess, hapticError } from '../utils/haptics'
+import { milestoneTitle } from '../utils/reelPolishCopy'
 
 ChartJS.register(
   CategoryScale, LinearScale, PointElement, LineElement,
@@ -227,14 +229,15 @@ function Dashboard({ profile, hasSoloPremium = true }) {
   const [milestone, setMilestone] = useState(null)
   const [loggedToday, setLoggedToday] = useState(false)
   // The ONE sub-line the strip still carries, and the only one worth the row:
-  // a run about to break, or a run worth noticing. The standing labels that
+  // a run worth noticing. (A run "about to break" used to carry a keep-it
+  // line: loss-aversion on a food streak, an eating-disorder risk pattern the
+  // coach lead flagged, so a day not logged yet now says nothing.) The
+  // standing labels that
   // used to sit beside it went -- "All time" restated DAYS LOGGED, and "Your
   // best yet" restated what the leaf and the tree showing the same number
   // already say. A caption that only repeats its own label is a line of noise
   // the eye has to clear before reaching the numerals.
-  const streakSub =
-    !loggedToday && streak > 0 ? 'Log today to keep it'
-      : (streak >= 7 && loggedToday ? "You're on a roll" : '')
+  const streakSub = streak >= 7 && loggedToday ? "You're on a roll" : ''
   const [cardOrder, setCardOrder] = useState(profile?.layout?.dashboard || [])
 
   async function saveCardOrder(next) {
@@ -682,8 +685,9 @@ function Dashboard({ profile, hasSoloPremium = true }) {
           obstacles: checkIn.obstacles, notes: checkIn.notes,
         }
     const { error } = await supabase.from('check_ins').upsert(payload, { onConflict: 'client_id,week_of' })
-    if (error) { console.error(error); setNotice('Could not submit your check-in. Please try again.') }
+    if (error) { console.error(error); hapticError(); setNotice('Could not submit your check-in. Please try again.') }
     else {
+      hapticSuccess()
       setCheckInSaved(true); setShowCheckIn(false); fetchCheckIn(); refreshNotifications(); setTimeout(() => setCheckInSaved(false), 3000)
       // Notify coach by email
       if (coachEmail) {
@@ -1136,30 +1140,19 @@ function Dashboard({ profile, hasSoloPremium = true }) {
 	          background: ALWAYS_DARK.milestone,
 	          border: `1px solid ${ALWAYS_DARK.success}`,
 	          borderRadius: 'var(--radius)',
-	          padding: 'var(--space-16) var(--space-20)',
+	          padding: 'var(--space-8) var(--space-8) var(--space-8) var(--space-20)',
+	          minHeight: '60px',
 	          display: 'flex',
 	          alignItems: 'center',
 	          justifyContent: 'space-between',
 	          gap: 'var(--space-16)',
 	        }}>
-	          <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-12)' }}>
-	            {/* Decorative emoji, the streak/milestone exception named in the
-	                design doc — not an icon, and not a precedent for one. */}
-	            {/* eslint-disable-next-line no-restricted-syntax -- the streak/milestone emoji exception (docs/design-system.md, rejected pattern 4) */}
-	            <span style={{ fontSize: 'var(--text-title)' }}>🔥</span>
-	            <div>
-	              <p style={{ fontWeight: 'var(--weight-semibold)', color: ALWAYS_DARK.success, margin: 0, fontSize: 'var(--text-md)' }}>
-	                {milestone}-day streak!
-	              </p>
-	              <p style={{ color: ALWAYS_DARK.muted, margin: 0, fontSize: 'var(--text-xs)' }}>
-	                {milestone === 7 && 'One week straight. Keep it going.'}
-	                {milestone === 14 && "Two weeks consistent. You're building a habit."}
-	                {milestone === 30 && '30 days. This is who you are now.'}
-	                {milestone === 60 && '60 days. Seriously impressive.'}
-	                {milestone === 90 && "90 days. You've changed your life."}
-	              </p>
-	            </div>
-	          </div>
+	          {/* Behaviour, not identity (reel polish): one line, no emoji, no
+	              second line. The identity lines and the emoji went: praise for
+	              an unbroken food streak is an ED-risk pattern. */}
+	          <p style={{ fontWeight: 'var(--weight-semibold)', color: ALWAYS_DARK.success, margin: 0, fontSize: 'var(--text-md)' }}>
+	            {milestoneTitle(milestone)}
+	          </p>
 	          <IconButton onClick={() => setMilestone(null)} aria-label="Dismiss">
 	            <Icon name="x" size={18} />
 	          </IconButton>
