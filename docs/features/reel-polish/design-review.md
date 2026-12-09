@@ -1,4 +1,32 @@
-# Reel polish: design review, round 1
+# Reel polish: design review
+
+## Round 2 (2026-12-09, at 82debb5)
+
+Owner: designer. I re-checked only what changed since round 1 (07a2761, e1c3eb8, e24e12e, 82debb5), from the code, against `ux.md` and `docs/design-system.md`. Skills used: `gardnr-design` and `frontend-a11y` checks done by hand. No app is running and I did not start one, so anything visual is still **PENDING**. I re-ran `src/utils/todayCells.test.js` and `src/utils/reelPolishRules.test.js`: 2 files, 20 tests, all pass.
+
+**Verdict: approved.** Both round-1 FAILs are fixed, and nit 1 is resolved by the PM's AC 14 ruling. There is one new nit, which does not block. The §10 matrix and every visual cell stay PENDING until the shoot runs.
+
+| Round-1 item | Result | Evidence |
+|---|---|---|
+| **F1** Screen-reader "No weigh-in in 14 days" was untrue on past days and after a failed read | **PASS** | `src/utils/todayCells.js:68` now needs `coached && !weight && isToday && recentWeight === false`. `src/pages/Log.jsx:1606-1608` passes `isToday: isTodayView` and `recentWeight: recent?.weight ?? null`. `recent.weight` comes from `has(w)` at `Log.jsx:550`, `:563`: `true` or `false` only on a clean read, and `null` on an error. Before the read runs, `recent` is `undefined`, which also gives `null`. Solo users never get the text, because `coached` is false. The new tests cover a past day, a failed read, a read that has not run and a weigh-in found (`todayCells.test.js:72-87`). |
+| **F2** / V1: report preview had an invisible fill and an unexplained indent | **PASS (code)**, PENDING shot at 1440 and 390 | `src/index.css:2239` is now `.cv-report-preview { padding: 0; }`, with no fill and no radius. The prose sits flush with the "As {name} will see it" label (`ClientView.jsx:3344`) and the Subject field, inside the single `--color-bg` well (`ClientView.jsx:3313`). There is no card inside a card. This matches ux §8.2 V1 as amended. |
+| Nit 1: error tap went beyond failed saves | **Resolved** (PM ruling, AC 14) | `Log.jsx:186-188` takes `{ haptic = true }`. The four toasts that are not failed writes opt out: Apple Health pull at `:426`, duplicate saved-meal name at `:764`, and the two AI-feedback failures at `:1282` and `:1288`. Every other `'error'` toast on Today (`:218` to `:1561`) is a failed save, delete, move or undo. The grep still finds exactly four haptic call lines (`Dashboard.jsx:688`, `:690`; `Log.jsx:187`, `:1076`). `design.md` §3.3 is updated. In round 1 I leaned towards keeping the tap on the duplicate-name check. The PM ruled the other way, and haptics scope is the PM's call, so I accept it. |
+| Nits 2-5 | Unchanged, still open for their owners | Not in this diff |
+
+### New nit (does not block)
+
+6. **The landing mock no longer matches the app's report preview.** `src/pages/landing.css:443-446` (`.lp-rd-body`) keeps a `#1a1a1a` fill, an 8 px radius and 14/16 px padding inside the `#141414` mock well (`:421-422`). The app's preview now has no fill and no padding. Since V5 was meant to keep the mock true to the app, the mock should drop `background`, `border-radius` and `padding` so the lines sit flush under the label. This is not a founder-rule breach: it is a borderless tint in a marketing mock, and my own ux V5 told the engineer to keep it. The engineer can fix it in the next pass. I am amending ux §8.2 V5 to say so.
+
+### Still PENDING (screenshots or recordings, not started by me)
+
+- V1 after F2, at 1440 and 390, light and dark.
+- The §10 minimum shoot set from round 1 (items 1-7), unchanged.
+- VoiceOver on a real iPhone, as part of the founder's end-of-work pass: (a) today with no weigh-in in 14 days reads "Weight, no weigh-in in 14 days"; (b) a past day with no weigh-in reads only "Weight, —"; (c) no error tap on the Apple Health sync failure or the duplicate saved-meal name.
+
+---
+
+# Round 1 (kept for the record)
+
 
 Owner: designer. Reviewed 2026-12-09 on `feat/reel-polish` at 9924f9e, against `ux.md`, `spec.md` rev 2, `copy.md`, `build-notes.md` and `docs/design-system.md`. Skills used: `gardnr-design` (design-system.md read first), `frontend-a11y` checks done by hand (focus, names, contrast, motion). `webapp-testing` was not used because no app is running, and I am not allowed to start one.
 
