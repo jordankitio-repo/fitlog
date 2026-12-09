@@ -99,3 +99,13 @@ describe('useCountUp', () => {
     p.unmount()
   })
 })
+
+describe('rollValue with decimals (Weight tile)', () => {
+  it('keeps tenths while it moves and lands exactly', () => {
+    const mid = rollValue(66.7, 66.1, ROLL_MS / 2, ROLL_MS, 1)
+    expect(mid).toBeLessThan(66.7)
+    expect(mid).toBeGreaterThan(66.1)
+    expect(Math.round(mid * 10) / 10).toBe(mid)
+    expect(rollValue(66.7, 66.1, ROLL_MS, ROLL_MS, 1)).toBe(66.1)
+  })
+})

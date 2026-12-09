@@ -62,6 +62,8 @@ export function todayCells({ totals, targets, hideCalories, cardioMinutes, steps
     {
       key: 'weight', label: 'Weight', color: 'var(--color-weight)',
       value: weight ? `${weight.weight}` : '—',
+      // Rolls to a new weigh-in (TodayPanel RollWeight); only weight does.
+      num: weight && Number.isFinite(Number(weight.weight)) ? Number(weight.weight) : null,
       denom: weight ? ` ${unitLabel(weight.unit)}` : null,
       sub: weightSub, subTone: atGoal ? 'success' : null, pct: null,
       // Read by a screen reader when the tile would otherwise say only "—".

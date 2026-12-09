@@ -22,8 +22,8 @@ import { useCountUp } from '../hooks/useCountUp'
 
 // A macro figure that rolls to its new total when food is added, edited or
 // removed (reel polish): neutral, no colour change, snaps on a day change and
-// under reduced motion. Only the four macros roll; tiles, weight and every
-// coach figure stay still. The button's aria-label carries the final values,
+// under reduced motion. The four macros and the Weight tile roll; Cardio,
+// Steps and every coach figure stay still. The button's aria-label carries the final values,
 // so a screen reader never hears the numbers in between.
 function RollNum({ num, suffix, rollKey }) {
   const shown = useCountUp(num, { resetKey: rollKey })
@@ -80,7 +80,14 @@ function Cell({ label, color, value, num, suffix, rollKey, denom, sub, subTone, 
 // Sessions and Trainer Tips: a titled box with a chevron, the number large
 // beneath, the target and its bar at the foot. The number stays neutral (B2:
 // a metric hue fails as text); the hue is the bar's.
-function Tile({ label, color, value, denom, sub, srSub, subTone, pct, ...rest }) {
+// The Weight figure rolls to a new weigh-in, one decimal, neutral like the
+// macros. In between it shows tenths; at rest it shows the value as logged.
+function RollWeight({ num, value, rollKey }) {
+  const shown = useCountUp(num, { resetKey: rollKey, decimals: 1 })
+  return <>{shown === num ? value : shown.toFixed(1)}</>
+}
+
+function Tile({ label, color, value, num, rollKey, denom, sub, srSub, subTone, pct, ...rest }) {
   return (
     <button {...rest} className="tp-tile ds-control">
       <span className="tp-tile-head">
@@ -88,7 +95,7 @@ function Tile({ label, color, value, denom, sub, srSub, subTone, pct, ...rest })
         <span className="tp-tile-chev" aria-hidden="true"><Icon name="right" size={14} strokeWidth={2.5} /></span>
       </span>
       <span className="tnum tp-value" style={{ fontWeight: 'var(--weight-semibold)', color: 'var(--color-text)', lineHeight: 1.1 }}>
-        {value}
+        {num != null ? <RollWeight num={num} value={value} rollKey={rollKey} /> : value}
         {denom && (
           <span style={{ fontSize: 'var(--text-base)', color: 'var(--color-muted)', fontWeight: 'var(--weight-normal)' }}>{denom}</span>
         )}
@@ -141,7 +148,7 @@ export default function TodayPanel({ macros = [], activity = [], open, onSelect,
           with however many show, so a hidden tile leaves no gap. */}
       {activity.length > 0 && (
         <div className="tp-tiles" style={{ '--tp-n': activity.length }}>
-          {activity.map(({ key, ...m }) => <Tile key={key} {...hit(key)} {...m} />)}
+          {activity.map(({ key, ...m }) => <Tile key={key} {...hit(key)} {...m} rollKey={rollKey} />)}
         </div>
       )}
       {more.length > 0 && (
