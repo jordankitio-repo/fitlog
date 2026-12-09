@@ -38,4 +38,34 @@ describe('todayCells', () => {
     // 160 lbs is 72.6 kg: 3.1 to go against a 69.5 kg goal.
     expect(far.activity[2]).toMatchObject({ sub: '3.1 to go', subTone: null })
   })
+
+  it('keeps the default output unchanged when no filter or coach is given', () => {
+    const base = todayCells({ totals, targets: null, cardioMinutes: 0, steps: null, weight: null })
+    const explicit = todayCells({ totals, targets: null, cardioMinutes: 0, steps: null, weight: null, show: { cardio: true, steps: true, weight: true }, coached: false })
+    expect(explicit).toEqual(base)
+    expect(base.activity.map(a => [a.key, a.sub])).toEqual([['cardio', 'No target'], ['steps', 'No target'], ['weight', 'Not logged']])
+  })
+
+  it('carries each macro as a number and suffix so the panel can roll it', () => {
+    const { macros } = todayCells({ totals, targets, cardioMinutes: 0, steps: null, weight: null })
+    expect(macros.map(m => [m.num, m.suffix])).toEqual([[1609, ''], [129, 'g'], [169, 'g'], [47, 'g']])
+  })
+
+  it('drops the tiles the filter hides, keeping Cardio, Steps, Weight order', () => {
+    const { activity } = todayCells({ totals, targets, cardioMinutes: 0, steps: null, weight: null, show: { cardio: true, steps: false, weight: true } })
+    expect(activity.map(a => a.key)).toEqual(['cardio', 'weight'])
+    const none = todayCells({ totals, targets, cardioMinutes: 0, steps: null, weight: null, show: { cardio: false, steps: false, weight: false } })
+    expect(none.activity).toEqual([])
+  })
+
+  it('never says "Not logged" about the scale to a coached client', () => {
+    const last = todayCells({ totals, targets, cardioMinutes: 0, steps: null, weight: null, coached: true, lastWeighIn: '2026-12-06' })
+    expect(last.activity[2]).toMatchObject({ value: '—', sub: 'Last Dec 6' })
+    expect(last.activity[2].srSub).toBeUndefined()
+    const empty = todayCells({ totals, targets, cardioMinutes: 0, steps: null, weight: null, coached: true, lastWeighIn: null })
+    expect(empty.activity[2]).toMatchObject({ value: '—', sub: '', srSub: 'No weigh-in in 14 days' })
+    // A weigh-in on the day still reads against the goal.
+    const weighed = todayCells({ totals, targets, cardioMinutes: 0, steps: null, weight: { weight: 70.2, unit: 'kg' }, coached: true, lastWeighIn: '2026-12-06' })
+    expect(weighed.activity[2]).toMatchObject({ sub: 'At goal' })
+  })
 })

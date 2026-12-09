@@ -1,9 +1,18 @@
 import { convertWeight, normUnit, unitLabel } from './weightTarget'
+import { shortDate } from './dateHelpers'
+
+const ALL = Object.freeze({ cardio: true, steps: true, weight: true })
 
 // The Today panel's cells (components/TodayPanel) for one day. Subs are short
 // ("of 1,850") because four share a phone's width; the bar carries the
 // percentage the long form used to spell out.
-export function todayCells({ totals, targets, hideCalories, cardioMinutes, steps, weight }) {
+//
+// `show` filters the activity tiles (utils/activityVisibility); the default
+// shows all three. `coached` changes one thing: a coached client is never
+// told "Not logged" about the scale every day (their coach sets how often
+// they weigh in). The sub reads the last weigh-in instead, `lastWeighIn` (a
+// local YYYY-MM-DD, passed only when the viewed day is today), or nothing.
+export function todayCells({ totals, targets, hideCalories, cardioMinutes, steps, weight, show = ALL, coached = false, lastWeighIn = null }) {
   const num = (n) => Math.round(Number(n) || 0).toLocaleString()
   const pctOf = (actual, target) => (Number(target) > 0 ? Math.round((actual / target) * 100) : null)
   const of = (target, unit = '') => (Number(target) > 0 ? `of ${num(target)}${unit}` : 'No target')
@@ -14,7 +23,10 @@ export function todayCells({ totals, targets, hideCalories, cardioMinutes, steps
     { key: 'carbs', label: 'Carbs', color: 'var(--color-carbs)', value: `${num(totals.carbs)}g`, target: targets?.carbs, unit: 'g' },
     { key: 'fat', label: 'Fat', color: 'var(--color-fat)', value: `${num(totals.fat)}g`, target: targets?.fat, unit: 'g' },
   ].map(({ target, unit, ...m }) => ({
-    ...m, sub: of(target, unit), pct: pctOf(m.key === 'calories' ? totals.calories : totals[m.key], target),
+    // `num` + `suffix` let the panel roll the figure (hooks/useCountUp);
+    // `value` stays the final string, for the label and anything that reads it.
+    ...m, num: Math.round(Number(m.key === 'calories' ? totals.calories : totals[m.key]) || 0), suffix: unit,
+    sub: of(target, unit), pct: pctOf(m.key === 'calories' ? totals.calories : totals[m.key], target),
   }))
 
   // Weight carries a GOAL, not a daily target, so it takes no bar: a track
@@ -26,7 +38,7 @@ export function todayCells({ totals, targets, hideCalories, cardioMinutes, steps
     : null
   const diff = current != null ? Math.round((current - Number(targets.weight_goal)) * 10) / 10 : null
   const atGoal = diff != null && Math.abs(diff) < 1
-  const weightSub = !weight ? 'Not logged'
+  const weightSub = !weight ? (coached ? (lastWeighIn ? `Last ${shortDate(lastWeighIn)}` : '') : 'Not logged')
     : diff == null ? 'No goal'
     : atGoal ? 'At goal'
     : diff > 0 ? `${diff.toFixed(1)} to go`
@@ -48,8 +60,10 @@ export function todayCells({ totals, targets, hideCalories, cardioMinutes, steps
       value: weight ? `${weight.weight}` : '—',
       denom: weight ? ` ${unitLabel(weight.unit)}` : null,
       sub: weightSub, subTone: atGoal ? 'success' : null, pct: null,
+      // Read by a screen reader when the tile would otherwise say only "—".
+      ...(coached && !weight && !lastWeighIn ? { srSub: 'No weigh-in in 14 days' } : {}),
     },
-  ]
+  ].filter((a) => show?.[a.key] !== false)
   return { macros, activity }
 }
 
