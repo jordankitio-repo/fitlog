@@ -2232,11 +2232,18 @@ body.has-chat-fab .ds-toast { bottom: 92px; }
 .cv-note-group.is-flagged > svg { color: var(--color-warning); }
 .cv-note-group-count { color: var(--color-muted); font-weight: var(--weight-normal); }
 .cv-note-group.is-notes { margin-top: var(--space-8); padding-top: var(--space-16); border-top: 1px solid var(--color-border); }
-/* The weekly-report draft, previewed as the client's report page shows it. */
+/* The weekly-report draft, previewed as the client's report page shows it.
+   No border of its own (reel polish V1): it sits in the draft's tinted well,
+   and a bordered box there was a card inside a card. */
 .cv-report-preview {
-  background-color: var(--color-surface); border: 1px solid var(--color-border);
+  background-color: var(--color-bg);
   border-radius: var(--radius); padding: var(--space-16) var(--space-20);
 }
+/* "Built from ..." above an AI draft: figures only, one muted line. Breaks
+   between segments, never inside one; enlarged text drops the check-in. */
+.bf-line { margin: 0 0 var(--space-8); font-size: var(--text-xs); line-height: 1.5; color: var(--color-muted); }
+.bf-seg { white-space: nowrap; }
+html[data-text-grown] .bf-line .bf-checkin { display: none; }
 .cvp-card {
   background-color: var(--color-surface);
   border: 1px solid var(--color-border);
@@ -3004,7 +3011,7 @@ html.native-app .gnav {
   display: flex; align-items: center; gap: var(--space-12);
   width: 100%; min-height: 48px;
   padding: var(--space-12) var(--space-16);
-  background: none; border: none; border-radius: 10px;
+  background: none; border: none; border-radius: var(--radius);
   color: var(--color-text); font-family: inherit;
   font-size: var(--text-base); text-align: left; cursor: pointer;
 }
@@ -3019,7 +3026,7 @@ html.native-app .gnav {
    so the eye lands on what the sheet was opened FOR. */
 .sheet-action.cancel {
   margin-top: var(--space-4); border-top: 1px solid var(--color-border);
-  border-radius: 0 0 10px 10px; color: var(--color-muted); justify-content: center;
+  border-radius: 0 0 var(--radius) var(--radius); color: var(--color-muted); justify-content: center;
 }
 
 /* ---- Pull to refresh (components/PullToRefresh.jsx) ----------------------

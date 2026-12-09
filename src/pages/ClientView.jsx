@@ -11,6 +11,8 @@ import ComplianceHeatmap from '../components/ComplianceHeatmap'
 import CheckinReview from '../components/CheckinReview'
 import ComplianceSummary from '../components/ComplianceSummary'
 import ReportProse from '../components/ReportProse'
+import BuiltFrom from '../components/BuiltFrom'
+import { draftInputs } from '../utils/draftInputs'
 import Modal from '../components/Modal'
 import Skeleton from '../components/Skeleton'
 import { relativeTime } from '../utils/relativeTime'
@@ -131,7 +133,7 @@ function GroundworkTile({ kind, onClick, loading }) {
   return (
     <button className="gw-tile ds-control" onClick={onClick} disabled={loading}
       style={{ '--gw-accent': t.accent, display: 'flex', alignItems: 'center', gap: 'var(--space-12)', width: '100%', textAlign: 'left', padding: 'var(--space-16)', borderRadius: 'var(--radius)', backgroundColor: 'var(--control-bg)', backgroundImage: 'var(--control-sheen)', border: '1px solid var(--control-bd)', boxShadow: 'var(--control-shadow)', cursor: loading ? 'default' : 'pointer', color: 'var(--color-text)', fontFamily: 'inherit', opacity: loading ? 0.65 : 1 }}>
-      <span className="gw-icon" style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', width: 42, height: 42, borderRadius: 11, background: t.chip, flexShrink: 0 }}>
+      <span className="gw-icon" style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', width: 42, height: 42, borderRadius: 'var(--radius)', background: t.chip, flexShrink: 0 }}>
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke={t.accent} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{t.icon}</svg>
       </span>
       <span style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-2)', minWidth: 0 }}>
@@ -390,6 +392,9 @@ function ClientView({ profile }) {
   const [prevWeight, setPrevWeight] = useState(null)
   const [recentWeights, setRecentWeights] = useState([])
   const [report, setReport] = useState('')
+  // What the report draft was built from (utils/draftInputs), shown as one
+  // line of figures above it. Coach-only state: never part of the report text.
+  const [reportInputs, setReportInputs] = useState(null)
   // The draft shows as the client will read it; Edit swaps in the raw text.
   const [reportEditing, setReportEditing] = useState(false)
   const [reportSubject, setReportSubject] = useState('')
@@ -643,6 +648,7 @@ function ClientView({ profile }) {
   const [messageTotal, setMessageTotal] = useState(0)
   const [loadingOlderMessages, setLoadingOlderMessages] = useState(false)
   const [callBriefing, setCallBriefing] = useState('')
+  const [briefingInputs, setBriefingInputs] = useState(null)
   const [briefingLoading, setBriefingLoading] = useState(false)
   const [showOffboardConfirm, setShowOffboardConfirm] = useState(false)
   const [offboarding, setOffboarding] = useState(false)
@@ -1697,6 +1703,7 @@ async function toggleFlag(note) {
   async function runWeeklyReport() {
     setReportLoading(true)
     setReport('')
+    setReportInputs(null)
     setReportWeekRange(null)
 
     const { data: { session } } = await supabase.auth.getSession()
@@ -1718,6 +1725,11 @@ async function toggleFlag(note) {
 
     const { data: checkInData } = await supabase
       .from('check_ins').select('*').eq('client_id', clientId).eq('week_of', weekRange.endDate).maybeSingle()
+
+    // The client's Complete Day marks for the same dates, for the Built-from
+    // line only (nothing extra goes to the model). A failed read counts none.
+    const { data: completeRows } = await supabase
+      .from('day_complete').select('logged_date').eq('user_id', clientId).in('logged_date', days)
 
     const weekData = days.map(date => {
       const dayEntries = nutritionData?.filter(e => e.logged_date === date) || []
@@ -1771,6 +1783,7 @@ async function toggleFlag(note) {
       return false
     }
     setReport(data.report)
+    setReportInputs(draftInputs({ weekData, checkIn: checkInData, completeDates: (completeRows || []).map(r => r.logged_date) }))
     setReportEditing(false)
     setReportSubject(data.subject || '')
     setReportWeekRange({
@@ -1847,6 +1860,7 @@ async function toggleFlag(note) {
   async function runCallPrep() {
     setBriefingLoading(true)
     setCallBriefing('')
+    setBriefingInputs(null)
 
     const { data: { session } } = await supabase.auth.getSession()
 
@@ -1857,11 +1871,13 @@ async function toggleFlag(note) {
       days.push(toLocalDateString(d))
     }
 
-    const [nutritionResult, weightResult, cardioResult, stepsResult] = await Promise.all([
+    const [nutritionResult, weightResult, cardioResult, stepsResult, completeResult] = await Promise.all([
       supabase.from('nutrition_log').select('*').eq('user_id', clientId).in('logged_date', days),
       supabase.from('weight_log').select('*').eq('user_id', clientId).in('logged_date', days),
       supabase.from('cardio_log').select('*').eq('user_id', clientId).in('logged_date', days),
       supabase.from('steps_log').select('*').eq('user_id', clientId).in('logged_date', days),
+      // Built-from line only; not sent to the model.
+      supabase.from('day_complete').select('logged_date').eq('user_id', clientId).in('logged_date', days),
     ])
 
     const weekOf = checkinPeriod(checkinInterval, new Date(), checkinWeekday).weekOf
@@ -1952,6 +1968,7 @@ async function toggleFlag(note) {
       return false
     }
     setCallBriefing(data.briefing)
+    setBriefingInputs(draftInputs({ weekData, checkIn: checkInData, completeDates: (completeResult.data || []).map(r => r.logged_date) }))
     return true
   }
 
@@ -3285,7 +3302,10 @@ async function sendMessage(text) {
                     leads, bullets), and in a <pre> a coach read the literal
                     asterisks. ReportProse is the reports' renderer, with no
                     injected HTML. */}
-                <ReportProse content={callBriefing} dropLeadingH1 />
+                <div>
+                  <BuiltFrom inputs={briefingInputs} />
+                  <ReportProse content={callBriefing} dropLeadingH1 />
+                </div>
               </div>
             )}
 
@@ -3308,6 +3328,8 @@ async function sendMessage(text) {
                     the raw text only, so a coach reviewed "**Great week**" and
                     "## Wins" rather than the report they were sending. */}
                 {reportEditing ? (
+                  <div>
+                  <BuiltFrom inputs={reportInputs} />
                   <Textarea
                     value={report}
                     onChange={(e) => setReport(e.target.value)}
@@ -3315,8 +3337,10 @@ async function sendMessage(text) {
                     aria-label="Weekly report draft"
                     style={{ lineHeight: '1.7', resize: 'vertical' }}
                   />
+                  </div>
                 ) : (
                   <div>
+                    <BuiltFrom inputs={reportInputs} />
                     <p style={{ margin: '0 0 var(--space-8)', fontSize: 'var(--text-xs)', color: 'var(--color-muted)' }}>As {clientFirstName} will see it</p>
                     <div className="cv-report-preview">
                       <ReportProse content={report} dropLeadingH1 />
