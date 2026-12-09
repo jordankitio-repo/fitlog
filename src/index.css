@@ -2233,12 +2233,10 @@ body.has-chat-fab .ds-toast { bottom: 92px; }
 .cv-note-group-count { color: var(--color-muted); font-weight: var(--weight-normal); }
 .cv-note-group.is-notes { margin-top: var(--space-8); padding-top: var(--space-16); border-top: 1px solid var(--color-border); }
 /* The weekly-report draft, previewed as the client's report page shows it.
-   No border of its own (reel polish V1): it sits in the draft's tinted well,
-   and a bordered box there was a card inside a card. */
-.cv-report-preview {
-  background-color: var(--color-bg);
-  border-radius: var(--radius); padding: var(--space-16) var(--space-20);
-}
+   No border, fill or indent of its own (reel polish V1, amended in design
+   review F2): it sits in the draft's --color-bg well, where a box of the same
+   fill was invisible and only left an unexplained indent. */
+.cv-report-preview { padding: 0; }
 /* "Built from ..." above an AI draft: figures only, one muted line. Breaks
    between segments, never inside one; enlarged text drops the check-in. */
 .bf-line { margin: 0 0 var(--space-8); font-size: var(--text-xs); line-height: 1.5; color: var(--color-muted); }
