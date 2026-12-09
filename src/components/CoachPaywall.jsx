@@ -40,10 +40,12 @@ const LAPSED_STATUSES = ['canceled', 'unpaid', 'incomplete_expired']
 const PLANS = [...COACH_PLANS].sort((a, b) => b.rank - a.rank)
 
 // Real, shipped capabilities. No fabricated metrics or social proof.
+// What a coach is paying for, shown before the plans (reel polish: the three
+// things, up top). Coach-facing words only: never "compliance".
 const FEATURES = [
-  'Unlimited clients, no per-seat fees',
-  'AI weekly reports and call-prep briefs',
-  'Check-in review and compliance triage',
+  'Every client included, no caps',
+  "Check-in review that shows who's slipping",
+  'Weekly reports and call prep drafted from real client data',
 ]
 
 // "Your 12 clients kept their plans while you were away and logged 340 days
@@ -215,7 +217,9 @@ function CoachPaywall({ subscription, profile, onSignOut }) {
   }
 
   const headline = isCanceled ? 'Welcome back' : trialUsed ? 'Choose your plan' : `Try Gardnr free for ${TRIAL_DAYS} days`
-  const subhead = isCanceled && away ? awayLine(away) : 'Unlimited clients on every plan.'
+  // Only the lapse line earns a subhead: the old "Unlimited clients on every
+  // plan." repeated the first feature, which now sits right under the title.
+  const subhead = isCanceled && away ? awayLine(away) : null
 
   const chargeDate = shortDate(inDays(TRIAL_DAYS))
   const ctaLabel = onTrial
@@ -236,11 +240,20 @@ function CoachPaywall({ subscription, profile, onSignOut }) {
           <div className="pw-head">
             <span className="pw-head-logo"><Logo size={40} /></span>
             <h1 className="pw-title">{headline}</h1>
-            <p className="pw-sub">{subhead}</p>
+            {subhead && <p className="pw-sub">{subhead}</p>}
           </div>
 
+          <section className="pw-section pw-incl" aria-labelledby="pw-incl">
+            <h2 id="pw-incl" className="sr-only">Every plan includes</h2>
+            <ul className="pw-features">
+              {FEATURES.map((f) => (
+                <li className="pw-feature" key={f}><CheckIcon />{f}</li>
+              ))}
+            </ul>
+          </section>
+
           {onTrial && (
-            <section className="pw-section" aria-labelledby="pw-how">
+            <section className="pw-section pw-how" aria-labelledby="pw-how">
               <h2 id="pw-how" className="pw-eyebrow">How your trial works</h2>
               <ol className="pw-timeline">
                 <li>
@@ -262,15 +275,6 @@ function CoachPaywall({ subscription, profile, onSignOut }) {
             </section>
           )}
 
-          <section className="pw-section" aria-labelledby="pw-incl">
-            <h2 id="pw-incl" className="pw-eyebrow">Every plan includes</h2>
-            <ul className="pw-features">
-              {FEATURES.map((f) => (
-                <li className="pw-feature" key={f}><CheckIcon />{f}</li>
-              ))}
-            </ul>
-          </section>
-
         </div>
         <div className="pw-right">
           {error && <p className="pw-error" role="alert">{error}</p>}
@@ -284,17 +288,23 @@ function CoachPaywall({ subscription, profile, onSignOut }) {
                   type="button"
                   role="radio"
                   aria-checked={selected}
-                  aria-label={`${p.name}, ${p.permo}, ${p.billed}${p.save ? `, ${p.save}` : ''}`}
+                  aria-label={`${p.name}${p.best ? ', best value' : ''}, ${p.was ? `was ${p.was}, now ` : ''}${p.permo}, ${p.billed}${p.save ? `, ${p.save}` : ''}`}
                   onClick={() => setCadence(p.key)}
                   className={`pw-plan ds-control${selected ? ' selected' : ''}`}
                 >
                   <span className="pw-radio" aria-hidden="true" />
                   <span className="pw-plan-main">
-                    <span className="pw-plan-name">{p.name}</span>
+                    <span className="pw-plan-name">
+                      {p.name}
+                      {p.best && <span className="pw-plan-best">Best value</span>}
+                    </span>
                     <span className="pw-plan-billed">{p.billed}</span>
                   </span>
                   <span className="pw-plan-side">
-                    <span className="pw-plan-price tnum">{p.permo}</span>
+                    <span className="pw-plan-price tnum">
+                      {p.was && <s className="pw-plan-was">{p.was}</s>}
+                      {p.permo}
+                    </span>
                     {p.save && <span className="pw-plan-save">{p.save}</span>}
                   </span>
                 </button>
