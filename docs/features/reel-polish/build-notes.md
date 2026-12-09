@@ -38,7 +38,7 @@ Not touched: `supabase/` (no migration, no function), `CoachPaywall.jsx`, `BILLI
 1. **`shortDate` moved to `src/utils/dateHelpers.js`.** `photoShare.js` re-exports it, so every existing import still works. Importing it from `photoShare` would have pulled the Supabase client into the pure `todayCells` helper and its tests. This moves the existing formatter rather than adding a new one (C7).
 2. **Link-row screen-reader label.** `copy.md` rev 1 has no `RP-LINKS-LABEL` or `RP-WEIGHT-SR-EMPTY` key. I used ux.md §12's example wording: "Log something else" and "No weigh-in in 14 days". Marketing to confirm.
 3. **"Built from" with one day.** The copy key `RP-BUILT-FROM-DAY-ONE` reads `1 day with food`, but the line's structure is `{f} of {d} days`, so the noun follows `d` ("Built from 1 of 7 days with food"). It goes singular only when `d = 1`. In practice `d` is always 7.
-4. **Weight screen-reader text on past days.** The hidden "No weigh-in in 14 days" renders only on today with no weigh-in in 14 days. On an earlier day the visible sub is empty (ux §3) and the hidden sentence would be untrue, so none is added.
+4. **Weight screen-reader text on past days.** The hidden "No weigh-in in 14 days" renders only on today, and only when the 14-day read succeeded and found no weigh-in. On an earlier day the visible sub is empty (ux §3) and the hidden sentence would be untrue, so none is added. (Round 1 shipped this wrong: `srSub` was gated on `!lastWeighIn`, which Log passes as null on every past day and on a failed read. Fixed in round 2 below.)
 5. **Gia's mocks (`who-needs-you-today` `logged` / `empty`).** ux §9 said they keep every tile, but their Weight tile read "Not logged", which a coached client never sees now (C1). They keep all three tiles. Weight now reads blank, which is the case of a goal set with no weigh-in in 14 days. This changes the sub only, not the layout. Designer to confirm on the shot.
 6. **Links toggle like the tiles.** Tapping a link again closes its section, the same as a tile. ux §2 does not say. I kept it consistent with the tiles.
 7. **Focus on open.** ux §11 asks that a section opened from a link focus its first field ("engineer confirms for the workout form"). The tiles do not move focus today, and I added none. The links behave exactly as the tiles. I am flagging it for the designer's review rather than inventing new focus code.
@@ -51,6 +51,16 @@ Not touched: `supabase/` (no migration, no function), `CoachPaywall.jsx`, `BILLI
 - Nothing new is stored and nothing new is sent to a third party. The AI functions receive exactly what they did before.
 - The haptics plugin has no network or file access and no permission prompt. No CSP change.
 - No new table or column, so `delete-account` coverage is unchanged.
+
+## Round 2 fixes (2026-12-09, from sign-off round 1 and design review round 1)
+
+| Ask | Fix | Where |
+|---|---|---|
+| PM AC 14: error tap on toasts that are not failed writes | `showToast(message, type, action, { haptic = true } = {})`. The Apple Health pull-sync failure, the duplicate saved-meal name check and the two AI-feedback failures pass `{ haptic: false }`. Still four haptic call lines. design.md §3.3 amended. New source rule: the opt-out exists, those four toasts use it, and exactly four do. | `src/pages/Log.jsx`, `src/utils/reelPolishRules.test.js`, `docs/features/reel-polish/design.md` |
+| PM F2 / Design F1: untrue screen-reader sentence on past days and failed reads | `todayCells` takes `isToday` and `recentWeight` (`recent.weight`: `false` = read ok and none found, `null` = failed or not read). `srSub` only when `coached && !weight && isToday && recentWeight === false`. Tests: "a coached past day with no weigh-in has no screen-reader sub", and "a failed 14-day weight read adds no screen-reader sub" (also covers not-yet-read and found). | `src/utils/todayCells.js`, `src/utils/todayCells.test.js`, `src/pages/Log.jsx` |
+| Design F2: report preview fill invisible in its own well | `.cv-report-preview { padding: 0; }`, no fill, no radius (ux §8.2 V1 as amended). Shot stays PENDING. | `src/index.css` |
+
+Round 2 tests and build: `npx vitest run` **Test Files 79 passed (79); Tests 1107 passed | 2 skipped (1109)**. `npm run build` **✓ 891 modules transformed, ✓ built in 288ms**, exit 0. (A first run under machine load average ~21 reported 8 worker errors with import time 948 s; the clean re-run above had none.)
 
 ## Screenshot items: PENDING (no app may be started)
 
