@@ -208,9 +208,12 @@ export function Macros({ macros }) {
   )
 }
 
+// The row fills with however many tiles the sample coach turned on, as the
+// app's does (.tp-tiles); none renders nothing.
 export function Tiles({ tiles }) {
+  if (!tiles?.length) return null
   return (
-    <div className="lp-k-tiles">
+    <div className="lp-k-tiles" style={{ '--k-n': tiles.length }}>
       {tiles.map((t) => (
         <div key={t.label} className="lp-k-card lp-k-tile">
           <p className="lp-k-tile-h"><span>{t.label}</span><span className="lp-k-round"><KIcon name="right" size={12} sw={2.2} /></span></p>
@@ -236,6 +239,10 @@ export function TodayTop({ m }) {
       </div>
       <Macros macros={m.macros} />
       <Tiles tiles={m.tiles} />
+      {/* The app's link row (TodayPanel `more`): a picture, so spans. */}
+      {m.more?.length > 0 && (
+        <p className="lp-k-more">{m.more.map((l) => <span key={l}>{l}</span>)}</p>
+      )}
     </>
   )
 }

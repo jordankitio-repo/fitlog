@@ -26,6 +26,17 @@ describe('featureMocks', () => {
     expect(featureMocks.switch.consent.join('')).toBe('By accepting, you confirm you’re 18+ and agree to our Terms of Service and Privacy Policy.')
   })
 
+  it('a new client whose coach set macros only sees no activity tiles, only the link row (reel polish AC 19)', () => {
+    const t = featureMocks.switch.todayM
+    expect(t.tiles).toEqual([])
+    expect(t.more).toEqual(['Log a workout', 'Log steps', 'Log weight'])
+  })
+
+  it('no client Today mock tells a coached client "Not logged" or "No target" on a tile', () => {
+    const todays = [featureMocks.switch.todayM, featureMocks['who-needs-you-today'].logged, featureMocks['who-needs-you-today'].empty, featureMocks['weekly-report'].todayM]
+    for (const t of todays) for (const tile of t.tiles) expect(['Not logged', 'No target']).not.toContain(tile.sub)
+  })
+
   it('a client who has just joined has no Quick add: the first-meal state', () => {
     const t = featureMocks.switch.todayM
     expect(t.firstMeal).toBe('Log your first meal')
