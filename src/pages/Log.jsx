@@ -11,7 +11,7 @@ import ConfirmDialog from '../components/ConfirmDialog'
 import Toast from '../components/Toast'
 import Modal from '../components/Modal'
 import SoloUpgrade from '../components/SoloUpgrade'
-import { toLocalDateString, parseLocalDateString } from '../utils/dateHelpers'
+import { toLocalDateString, parseLocalDateString, addDays } from '../utils/dateHelpers'
 import { measurementStatus } from '../utils/measurementCadence'
 import { cardStyle } from '../utils/styles'
 import { refreshNotifications } from '../utils/notifyRefresh'
@@ -39,6 +39,9 @@ import TodayPanel from '../components/TodayPanel'
 import { METRIC_SOURCES } from '../utils/metricSources'
 import { PhotoSlots } from '../components/ProgressPhotos'
 import { todayCells } from '../utils/todayCells'
+import { activityVisibility, recentReadsNeeded, countsAsCardio } from '../utils/activityVisibility'
+import { hapticSuccess, hapticError } from '../utils/haptics'
+import { REEL_TODAY } from '../utils/reelPolishCopy'
 import { fetchTargetLookup, targetsOnDay, dayTypeLabel } from '../utils/targetHistory'
 import { t as copy, firstName, hasOwnLog, isFirstMeal } from '../utils/firstRun'
 import { computeClientAlerts } from '../utils/clientStats'
@@ -177,7 +180,12 @@ function Log({ session, profile, hasSoloPremium = true }) {
   const [dialog, setDialog] = useState(null) // branded confirm/notice modal config, or null
   const [toast, setToast] = useState(null)   // transient error/success toast, or null
   // Surface a failed write so a save never fails silently (trust on the core loop).
-  function showToast(message, type = 'success', action = null) { setToast({ message, type, action }) }
+  // A failed save also gives one error tap in the iOS app (reel polish): every
+  // error toast on this page is a save or delete that did not land.
+  function showToast(message, type = 'success', action = null) {
+    if (type === 'error') hapticError()
+    setToast({ message, type, action })
+  }
 
   // The Progress photos row: the last set's date.
   const [photoSheet, setPhotoSheet] = useState(false)
@@ -215,6 +223,7 @@ function Log({ session, profile, hasSoloPremium = true }) {
       for (const r of rows) removeWeighInFromHealth(r).catch(err => console.error('Error removing weigh-in from Health:', err))
     }
     refresh()
+    if (['cardio_log', 'steps_log', 'weight_log'].includes(table)) bumpRecent()
     showToast(`${label} deleted.`, 'success', {
       label: 'Undo',
       onClick: async () => {
@@ -334,6 +343,20 @@ function Log({ session, profile, hasSoloPremium = true }) {
   // The plan in force on any day (utils/targetHistory): a past day is shown
   // against the plan it was eaten under, a training day against its own.
   const [targetOn, setTargetOn] = useState(null)
+  // Settled once the targets read has landed (or failed): until then a
+  // coached client's tiles are not known, and the panel waits rather than
+  // showing tiles it would then take away.
+  const [targetsSettled, setTargetsSettled] = useState(false)
+  // Which role the coach read below has settled for (null = not yet).
+  const [coachSettledFor, setCoachSettledFor] = useState(null)
+  // A coached client's last 14 days, for which activity tiles Today shows
+  // (utils/activityVisibility): { cardio, steps, weight, lastWeighIn }, each
+  // true / false or null when not read or failed (shows the tile). undefined
+  // until read. Read on mount and after a cardio, steps or weight save or
+  // delete, never per day stepped to.
+  const [recent, setRecent] = useState(undefined)
+  const [recentTick, setRecentTick] = useState(0)
+  const bumpRecent = () => setRecentTick(t => t + 1)
 
   // Body-measurement state (one row per date; sites in MEASUREMENT_SITES)
   const [meas, setMeas] = useState({ unit: 'in', neck: '', chest: '', waist: '', hips: '', arm: '', thigh: '' })
@@ -387,7 +410,7 @@ function Log({ session, profile, hasSoloPremium = true }) {
   useTabReturn(() => {
     fetchEntries(); fetchDayComplete(); fetchWeight(); fetchCardioEntries()
     fetchSteps(); fetchMeasurements(); fetchFrequentFoods(); fetchSavedMeals(); fetchLastMeasured()
-    fetchSuggestions(); readFirstWeek()
+    fetchSuggestions(); readFirstWeek(); bumpRecent()
   })
 
   // Pull to refresh: Apple Health first, so what was just logged in Health or
@@ -406,6 +429,7 @@ function Log({ session, profile, hasSoloPremium = true }) {
       fetchSteps(), fetchMeasurements(), fetchFrequentFoods(), fetchSavedMeals(), fetchLastMeasured(),
       fetchSuggestions(), readFirstWeek(),
     ])
+    bumpRecent()
   }
 
   // Apple Health just wrote something. Re-read the three metrics it writes,
@@ -419,6 +443,7 @@ function Log({ session, profile, hasSoloPremium = true }) {
       fetchCardioEntries()
       if (!weightDirty) fetchWeight()
       if (!stepsDirty) fetchSteps()
+      bumpRecent()
     }
     window.addEventListener(DEVICE_SYNC_EVENT, onSynced)
     return () => window.removeEventListener(DEVICE_SYNC_EVENT, onSynced)
@@ -471,10 +496,12 @@ function Log({ session, profile, hasSoloPremium = true }) {
     if (!session?.user?.id) return
     supabase.from('targets').select('steps, cardio_minutes, calories, protein, carbs, fat, day_plans, weight_goal, weight_goal_unit').eq('user_id', session.user.id).maybeSingle()
       .then(async ({ data, error }) => {
-        if (error) { console.error(error); return }
+        if (error) { console.error(error); setTargetsSettled(true); return }
         setTargets(data)
-        const lookup = await fetchTargetLookup(supabase, session.user.id, data)
-        setTargetOn(() => lookup)
+        try {
+          const lookup = await fetchTargetLookup(supabase, session.user.id, data)
+          setTargetOn(() => lookup)
+        } finally { setTargetsSettled(true) }
       })
   }, [session?.user?.id])
 
@@ -484,6 +511,7 @@ function Log({ session, profile, hasSoloPremium = true }) {
         setHideCalories(false)
         setCoachId(null)
         setActiveCoachId(null)
+        setCoachSettledFor(profile?.role ?? null)
         return
       }
 
@@ -500,10 +528,43 @@ function Log({ session, profile, hasSoloPremium = true }) {
         setCoachId(data?.coach_id || null)
         setActiveCoachId(data?.coach_id ?? null)
       }
+      setCoachSettledFor('client')
     }
 
     loadHideCalories()
   }, [session?.user?.id, profile?.role])
+
+  // A coached client's last 14 days of cardio, steps and weigh-ins: only the
+  // reads a coach target does not already settle (most clients with targets
+  // make no cardio or steps read). Each is a limit-1 index scan on the
+  // client's own rows. Cardio counts only sessions that count as cardio, so a
+  // lifter's strength log does not turn on a Cardio tile reading 0 min.
+  const coachedClient = profile?.role === 'client' && Boolean(activeCoachId)
+  useEffect(() => {
+    const uid = session?.user?.id
+    if (!coachedClient || !uid || !targetsSettled) return
+    let cancelled = false
+    const need = recentReadsNeeded(targets)
+    const from = toLocalDateString(addDays(new Date(), -13))
+    const has = (r) => (r.status === 'fulfilled' && !r.value?.error ? (r.value?.data?.length ?? 0) > 0 : null)
+    Promise.allSettled([
+      need.cardio ? supabase.from('cardio_log').select('id').eq('user_id', uid).gte('logged_date', from)
+        .or('counts_as_cardio.is.null,counts_as_cardio.eq.true').limit(1) : Promise.resolve(null),
+      need.steps ? supabase.from('steps_log').select('id').eq('user_id', uid).gte('logged_date', from).limit(1) : Promise.resolve(null),
+      supabase.from('weight_log').select('logged_date').eq('user_id', uid).gte('logged_date', from)
+        .order('logged_date', { ascending: false }).limit(1),
+    ]).then(([c, st, w]) => {
+      if (cancelled) return
+      const weightOk = w.status === 'fulfilled' && !w.value?.error
+      setRecent({
+        cardio: need.cardio ? has(c) : true,
+        steps: need.steps ? has(st) : true,
+        weight: has(w),
+        lastWeighIn: weightOk ? (w.value.data?.[0]?.logged_date ?? null) : null,
+      })
+    })
+    return () => { cancelled = true }
+  }, [session?.user?.id, coachedClient, targetsSettled, targets, recentTick])
 
   // The coach's first name for the first-meal line ("{coachFirst} sees what
   // you log."). Read only while that line can show; the same profiles read
@@ -1011,7 +1072,7 @@ function Log({ session, profile, hasSoloPremium = true }) {
       const { error } = await supabase.from('day_complete')
         .upsert({ user_id: cs.user.id, logged_date: selectedDate }, { onConflict: 'user_id,logged_date' })
       if (error) { console.error('Error marking day complete:', error); showToast('Something went wrong. Try again.', 'error') }
-      else { setDayComplete(true); setEverCompleted(v => (v === null ? null : true)); refreshNotifications() }
+      else { setDayComplete(true); setEverCompleted(v => (v === null ? null : true)); refreshNotifications(); hapticSuccess() }
     }
     setDayCompleteSaving(false)
   }
@@ -1321,7 +1382,7 @@ function Log({ session, profile, hasSoloPremium = true }) {
       if (error) { console.error(error); showToast('Couldn\'t save your weight. Try again.', 'error') } else {
         // Health follows the edit for a weigh-in typed here; a scale's reading
         // stays as the scale recorded it (isTypedWeighIn).
-        rewriteWeighInInHealth(savedWeight, updated).catch(err => console.error('Error updating weigh-in in Health:', err)).finally(fetchWeight)
+        rewriteWeighInInHealth(savedWeight, updated).catch(err => console.error('Error updating weigh-in in Health:', err)).finally(() => { fetchWeight(); bumpRecent() })
       }
     } else {
       const { data: inserted, error } = await supabase
@@ -1336,7 +1397,7 @@ function Log({ session, profile, hasSoloPremium = true }) {
         .select()
         .single()
       if (error) { console.error(error); showToast('Couldn\'t save your weight. Try again.', 'error') } else {
-        writeWeighInToHealth(inserted).catch(err => console.error('Error writing weigh-in to Health:', err)).finally(fetchWeight)
+        writeWeighInToHealth(inserted).catch(err => console.error('Error writing weigh-in to Health:', err)).finally(() => { fetchWeight(); bumpRecent() })
       }
     }
   }
@@ -1377,7 +1438,7 @@ function Log({ session, profile, hasSoloPremium = true }) {
         source: 'manual', // pins the edit against later syncs; see saveWeight
       }).eq('id', editingCardio.id)
       if (error) { console.error(error); showToast('Couldn\'t save your workout. Try again.', 'error') }
-      else { setEditingCardio(null); setDuration(''); setCaloriesBurned(''); setAvgHeartRate(''); fetchCardioEntries() }
+      else { setEditingCardio(null); setDuration(''); setCaloriesBurned(''); setAvgHeartRate(''); fetchCardioEntries(); bumpRecent() }
     } else {
       const { error } = await supabase.from('cardio_log').insert([{
         exercise_type: exerciseType, duration: parseInt(duration),
@@ -1387,7 +1448,7 @@ function Log({ session, profile, hasSoloPremium = true }) {
         logged_date: selectedDate, user_id: currentSession.user.id
       }])
       if (error) { console.error(error); showToast('Couldn\'t save your workout. Try again.', 'error') }
-      else { setDuration(''); setCaloriesBurned(''); setAvgHeartRate(''); fetchCardioEntries() }
+      else { setDuration(''); setCaloriesBurned(''); setAvgHeartRate(''); fetchCardioEntries(); bumpRecent() }
     }
   }
 
@@ -1449,6 +1510,7 @@ function Log({ session, profile, hasSoloPremium = true }) {
       return
     }
     fetchSteps()
+    bumpRecent()
   }
 
   async function deleteSteps() {
@@ -1517,14 +1579,43 @@ function Log({ session, profile, hasSoloPremium = true }) {
 
   // The panel at the top of the page (components/TodayPanel).
   const dayTargets = targetsOnDay(targets, targetOn, selectedDate)
+  const isTodayView = selectedDate === toLocalDateString(new Date())
+  // Which activity tiles show (reel polish): a coached client sees only what
+  // the coach turned on or the client logs; everyone else sees all three.
+  const show = activityVisibility({
+    coached: coachedClient, targets, dayTargets, recent,
+    onDay: { cardio: cardioEntries.some(countsAsCardio), steps: savedSteps != null, weight: savedWeight != null },
+  })
+  // Not known yet: the coach read, the targets, or (coached) the 14-day read.
+  // The skeleton holds until then, so a tile never shows and then goes.
+  const tilesSettled = coachSettledFor === (profile?.role ?? null)
+    && (!coachedClient || (targetsSettled && recent !== undefined))
   const panelCells = todayCells({
     totals: { calories: totalCalories, protein: totalProtein, carbs: totalCarbs, fat: totalFat },
     targets: dayTargets,
     hideCalories,
-    cardioMinutes: cardioEntries.filter(e => e.counts_as_cardio !== false).reduce((sum, e) => sum + (e.duration || 0), 0),
+    cardioMinutes: cardioEntries.filter(countsAsCardio).reduce((sum, e) => sum + (e.duration || 0), 0),
     steps: savedSteps ? savedSteps.steps : null,
     weight: savedWeight,
+    show,
+    coached: coachedClient,
+    // "Last Dec 6" only on today: on an earlier day it could name a weigh-in
+    // that had not happened yet.
+    lastWeighIn: isTodayView ? (recent?.lastWeighIn ?? null) : null,
   })
+  // The link row: whatever is hidden can still be logged from Today, in the
+  // fixed order Log a workout, Log steps, Log weight.
+  const moreLinks = [
+    !show.cardio && { key: 'cardio', label: REEL_TODAY.workoutLink },
+    !show.steps && { key: 'steps', label: REEL_TODAY.stepsLink },
+    !show.weight && { key: 'weight', label: REEL_TODAY.weightLink },
+  ].filter(Boolean)
+  // One tap to the form: the workout link opens the section with its form
+  // already open (the section otherwise opens on "+ Log workout").
+  function openFromLink(key) {
+    setOpenSection(o => (o === key ? null : key))
+    if (key === 'cardio' && openSection !== 'cardio') setCardioExpanded(true)
+  }
   // The page is named for its day: "Today", or the day the stepper moved to.
   const dayTitle = selectedDate === toLocalDateString(new Date())
     ? 'Today'
@@ -1965,7 +2056,7 @@ function Log({ session, profile, hasSoloPremium = true }) {
         <DayStepper value={selectedDate} onChange={setSelectedDate} compact />
       </div>
 
-      {pageLoading ? (
+      {pageLoading || !tilesSettled ? (
         // The shapes of the cards to come: the panel, then the meals.
         <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-16)' }}>
           <Skeleton height="200px" />
@@ -1982,6 +2073,10 @@ function Log({ session, profile, hasSoloPremium = true }) {
         open={openSection}
         onSelect={(key) => setOpenSection(o => (o === key ? null : key))}
         controls={{ food: 'log-food', cardio: 'log-cardio', steps: 'log-steps', weight: 'log-weight' }}
+        rollKey={selectedDate}
+        more={moreLinks}
+        onMore={openFromLink}
+        moreLabel={REEL_TODAY.linksLabel}
       />
 
       {/* The one other thing owed today: a check-in in its due window. A
@@ -2599,7 +2694,7 @@ function Log({ session, profile, hasSoloPremium = true }) {
             <Icon name="utensils" /> Saved meals <span style={{ color: 'var(--color-muted)' }}>({savedMeals.length + suggestions.length})</span>
           </button>
         )}
-        <Modal open={showSavedMeals} title="Saved meals" onClose={() => { setShowSavedMeals(false); setLogPickId(null); setEditingSavedMealId(null) }}>
+        <Modal open={showSavedMeals} title="Saved meals" sheet tall onClose={() => { setShowSavedMeals(false); setLogPickId(null); setEditingSavedMealId(null) }}>
           <div ref={savedMealsBodyRef} style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
             {/* The coach's suggested meals, read-only: no rename, no delete. */}
             {[

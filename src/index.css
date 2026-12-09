@@ -2697,7 +2697,7 @@ html[data-text-grown] .tp-panel .tp-macros:not(.is-three) { grid-template-column
    across at every width (a 2-column grid would strand Weight, F2), stacked
    when the text is enlarged. Each is the card itself as a button. The bar sits
    at the foot so the three bars share a line whatever the sub says. */
-.tp-tiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-12); }
+.tp-tiles { display: grid; grid-template-columns: repeat(var(--tp-n, 3), minmax(0, 1fr)); gap: var(--space-12); }
 html[data-text-grown] .tp-tiles { grid-template-columns: minmax(0, 1fr); }
 .tp-tile {
   appearance: none; font: inherit; color: inherit; text-align: left; cursor: pointer;
@@ -2728,7 +2728,20 @@ html[data-text-grown] .tp-tiles { grid-template-columns: minmax(0, 1fr); }
 }
 .tp-tile[aria-expanded="true"] .tp-tile-chev { transform: rotate(90deg); }
 .tp-tile .tp-value { margin-top: var(--space-4); }
-.tp-tile-foot { display: flex; flex-direction: column; gap: var(--space-6); margin-top: auto; }
+.tp-tile-foot { display: flex; flex-direction: column; gap: var(--space-6); margin-top: auto; min-height: calc(var(--text-xs) * 1.5); }
+/* The link row under the tiles (reel polish): what a coached client's Today
+   hides can still be logged from here. Text links, no card, border or icon;
+   underlined so the affordance is not colour alone. Muted, not faint: faint
+   fails contrast as text. Gaps are layout only, no separator characters. */
+.tp-more { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-4) var(--space-16); margin-top: var(--space-4); }
+.tp-more-btn {
+  min-height: 44px; padding: 0 var(--space-4); background: none; border: 0; cursor: pointer;
+  font: inherit; font-size: var(--text-sm); font-weight: var(--weight-medium); color: var(--color-muted);
+  text-decoration: underline; text-underline-offset: 3px;
+}
+@media (hover: hover) { .tp-more-btn:hover { color: var(--color-text-dim); } }
+.tp-more-btn:active { color: var(--color-text); }
+.tp-more-btn:focus-visible { outline: 2px solid var(--color-primary); outline-offset: 2px; }
 @media (max-width: 420px) {
   .tp-tile { padding: var(--space-10); }
   .tp-tile .tp-value { font-size: var(--text-lg); }
