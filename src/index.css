@@ -3145,6 +3145,10 @@ html.native-app .gnav {
 }
 .notif-sheet-body {
   overflow-y: auto;
+  /* Over-scroll at either end stays in the sheet. Without it the bounce chains
+     into #root, the page scroller in the native app, and the page behind the
+     sheet moves. Same rule as .modal-sheet-body. */
+  overscroll-behavior: contain;
   padding-bottom: env(safe-area-inset-bottom, 0px);
 }
 /* A row lights its surface on hover and while held (D2), starting from the
@@ -3164,6 +3168,10 @@ html.native-app .gnav {
 }
 .modal-sheet-body {
   overflow-y: auto;
+  /* Reaching the top or bottom of a sheet's content does not scroll the page
+     behind it. In the native app #root is the page scroller, and its own
+     `contain` only stops chaining OUT of #root, not INTO it. */
+  overscroll-behavior: contain;
   padding: 16px 20px calc(16px + env(safe-area-inset-bottom, 0px));
 }
 /* Modal `height`: a fixed frame (the suggested-meal editor). The body takes
