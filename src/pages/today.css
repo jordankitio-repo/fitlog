@@ -265,7 +265,9 @@ html.native-app body.no-top-bar main { padding-top: var(--space-16) !important; 
 }
 .select-bar-head { display: flex; align-items: center; justify-content: space-between; gap: var(--space-8); }
 .select-bar-count { font-size: var(--text-base); font-weight: var(--weight-medium); color: var(--color-text); }
-.select-bar-all { color: var(--color-primary); min-height: 32px; }
+/* Select all / Clear: the .diary-add grey type-only progression, like the
+   head's Cancel beside it (QA 14), never green. */
+.select-bar-all { min-height: 32px; }
 .select-bar-actions { display: flex; gap: var(--space-8); flex-wrap: wrap; }
 
 /* ---- Activity ------------------------------------------------------------ */
