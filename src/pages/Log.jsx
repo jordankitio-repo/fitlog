@@ -2902,32 +2902,34 @@ function Log({ session, profile, hasSoloPremium = true }) {
         )}
       >
         <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-8)' }}>
-          <div style={{ display: 'flex', gap: 'var(--space-8)', alignItems: 'flex-end' }}>
-            {fieldLabel('Day', (
-              <input
-                type="date"
-                value={copyFromDate}
-                max={toLocalDateString(new Date())}
-                onClick={(e) => { try { e.currentTarget.showPicker() } catch { /* unsupported */ } }}
-                onChange={(e) => {
-                  setCopyFromDate(e.target.value)
-                  setCopyEntries([])
-                  setSelectedCopyIds(new Set())
-                  if (e.target.value) fetchCopyEntries(e.target.value)
-                }}
-                style={inputStyle}
-              />
-            ), { flex: 1 })}
-            {copyEntries.length > 0 && (
-              <Button
+          {fieldLabel('Day', (
+            <input
+              type="date"
+              value={copyFromDate}
+              max={toLocalDateString(new Date())}
+              onClick={(e) => { try { e.currentTarget.showPicker() } catch { /* unsupported */ } }}
+              onChange={(e) => {
+                setCopyFromDate(e.target.value)
+                setCopyEntries([])
+                setSelectedCopyIds(new Set())
+                if (e.target.value) fetchCopyEntries(e.target.value)
+              }}
+              style={inputStyle}
+            />
+          ))}
+          {/* Select all: the type-only control at the right end of a head
+              line above the rows, out of the Day field's row (QA 16). */}
+          {copyEntries.length > 0 && (
+            <div className="copy-head">
+              <button
+                type="button"
+                className="diary-add ds-control"
                 onClick={() => setSelectedCopyIds(selectedCopyIds.size === copyEntries.length ? new Set() : new Set(copyEntries.map(e => e.id)))}
-                variant="ghost"
-                size="sm"
               >
                 {selectedCopyIds.size === copyEntries.length ? 'Deselect all' : 'Select all'}
-              </Button>
-            )}
-          </div>
+              </button>
+            </div>
+          )}
           {copyFromDate && copyEntries.length === 0 && (
             <p style={{ fontSize: 'var(--text-sm)', color: 'var(--color-muted)' }}>No entries for this day.</p>
           )}

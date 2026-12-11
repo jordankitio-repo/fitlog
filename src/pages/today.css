@@ -313,6 +313,10 @@ html.native-app body.no-top-bar main { padding-top: var(--space-16) !important; 
 
 /* ---- Copy day sheet ------------------------------------------------------ */
 .copy-row { display: flex; align-items: center; gap: var(--space-8); padding: var(--space-8) 0; cursor: pointer; }
+/* The head line over the rows: Select all at its right end (QA 16). Its
+   44px press area gives 8px back each way so the line reads ~28px. */
+.copy-head { display: flex; justify-content: flex-end; }
+.copy-head .diary-add { margin: calc(-1 * var(--space-8)) 0; }
 .copy-row:focus-visible { outline: 2px solid var(--color-primary); outline-offset: 2px; border-radius: 4px; }
 
 /* ---- Add food sheet (redesign 2026-12-11) --------------------------------- */
