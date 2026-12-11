@@ -53,7 +53,7 @@ import { hapticSuccess, hapticError } from '../utils/haptics'
 import { REEL_TODAY } from '../utils/reelPolishCopy'
 import { fetchTargetLookup, targetsOnDay, dayTypeLabel } from '../utils/targetHistory'
 import { t as copy, firstName, hasOwnLog, isFirstMeal } from '../utils/firstRun'
-import { sheetCopy, submitLabel, copySubmitLabel } from '../utils/todaySheetCopy'
+import { submitLabel, copySubmitLabel, emptyDayTitle } from '../utils/todaySheetCopy'
 import { computeClientAlerts } from '../utils/clientStats'
 import { cadenceLabel } from '../utils/cadence'
 import { formatDueDay, showDayCompleteHint } from '../utils/firstWeek'
@@ -2295,7 +2295,7 @@ function Log({ session, profile, hasSoloPremium = true }) {
   // their own gets "Log your first meal"; otherwise the shipped hint line.
   const diaryEmpty = entries.length === 0 && suggestionSlots.length === 0 && (
     <div className="diary-empty">
-      <p className="diary-empty-title">{sheetCopy('today.empty.title')}</p>
+      <p className="diary-empty-title">{emptyDayTitle(isTodayView, dayTitle)}</p>
       {firstMeal ? (
         <>
           <Button variant="primary" size="md" onClick={openAddFood}>{copy('firstMeal.button')}</Button>
@@ -2897,7 +2897,7 @@ function Log({ session, profile, hasSoloPremium = true }) {
         onClose={closeCopyDay}
         footer={selectedCopyIds.size > 0 && (
           <Button onClick={copySelectedToToday} variant="primary" size="md" loading={copyLoading} className="sheet-submit">
-            {copySubmitLabel(selectedCopyIds.size, isToday, selectedDate)}
+            {copySubmitLabel(selectedCopyIds.size, isToday, dayTitle)}
           </Button>
         )}
       >

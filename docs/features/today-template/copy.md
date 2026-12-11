@@ -92,3 +92,64 @@ No string breaks a designer limit on character count. The one that fails by fit,
 - Middle dot is used only as a separator in the link row and workout meta, both shipped patterns.
 - No grading words (over, under, missed, behind, good, bad), no streak-loss lines, no price, trial or card.
 - Nothing claims offline saving, sync speed, or anything the code does not do.
+
+## Sheet verbs + empty day (2026-12-11)
+
+Marketing, answering design-verdict.md "Build QA (2026-12-11)" items 4 and 18. Strings read from `src/pages/Log.jsx` on `feat/today-redesign`.
+
+### Item 4: one verb pattern
+
+- **Create: "Log {thing}".** The page already says "+ Log" on section buttons and "Log food" on the pinned button, and the link row says "Log steps", "Log weight". Opening a sheet with "Log food" and submitting it with "Add entry" is two words for one act. "Add entry" is the outlier. Retire it.
+- **Edit: "Update {thing}"**, same noun as the create label. Bare "Update" goes: it is the only submit that names nothing.
+- **Noun is the thing, not the word "entry".** "Update entry" is system language; a client edits a food, a workout, a weight.
+- **Copy from another day:** "Log {n} item(s)" plus where it goes, only when the day is not today: "Log 3 items" today, "Log 3 items to Dec 8" on a past day. "Add" is dropped for the same reason as above. The shipped line also prints `selectedDate` raw (`2026-12-08`) on a past day; use the same short day label as the page title ("Mon, Dec 8"), so the string is "Log 3 items to Mon, Dec 8".
+- **Saved meals:** the per-row "Log" button, "Cancel" toggle and "Log to:" prompt already follow the pattern. No change.
+- The Add food sheet submit "Log food" is the same label as the pinned page button that opens it. That is fine: one verb, one act, and the sheet title already says what you are in.
+- Sheet titles are not touched here.
+
+| Key (engineer: add if absent) | Where | Current string | New string |
+|---|---|---|---|
+| `addFood.submit` | Add food, new (`Log.jsx:2529`) | Add entry | Log food |
+| `addFood.update` | Add food, editing (`Log.jsx:2529`) | Update entry | Update food |
+| `workout.submit` | Workout, new (`:2963`) | Log session | Log workout |
+| `workout.update` | Workout, editing (`:2963`) | Update session | Update workout |
+| `steps.submit` | Steps, new (`:2983`) | Log steps | Log steps (no change) |
+| `steps.update` | Steps, editing (`:2983`) | Update | Update steps |
+| `weight.submit` | Weight, new (`:3004`) | Log weight | Log weight (no change) |
+| `weight.update` | Weight, editing (`:3004`) | Update | Update weight |
+| `measurements.submit` | Measurements, new (`:3025`) | Log measurements | Log measurements (no change) |
+| `measurements.update` | Measurements, editing (`:3025`) | Update | Update measurements |
+| `copyDay.submit.today` | Copy from another day, target is today (`:2927`) | Add 3 items to today / Add 1 item to today | Log 3 items / Log 1 item |
+| `copyDay.submit.past` | Copy, target is a past day (`:2927`) | Add 3 items to 2026-12-08 | Log 3 items to Mon, Dec 8 (1 item: "Log 1 item to Mon, Dec 8") |
+| `savedMeals.row.log` | Saved meals, row button | Log | Log (no change) |
+| `savedMeals.row.cancel` | Saved meals, row button open | Cancel | Cancel (no change) |
+| `savedMeals.pick.prompt` | Saved meals meal picker | Log to: | Log to: (no change) |
+
+Singular and plural: "1 item", "n items", as the shipped ternary does. The "Mon, Dec 8" label is the page's own `dayTitle` format (`weekday short, month short, day numeric`), so build it from that, not from the ISO string.
+
+Widths: longest is "Log 3 items to Mon, Dec 8" (25 chars) in a full-width `md` button, fine at 320. "Update measurements" (19) in the pinned footer beside a ghost Cancel at 320: about 150 px of button, holds at `--text-sm` medium; if it wraps, the engineer should tell me and I will cut to "Update" only for that one sheet.
+
+### Item 18: empty day
+
+| Key | Where | Current string | New string |
+|---|---|---|---|
+| `today.empty.title` | Empty diary, today (`Log.jsx:2275`) | Nothing logged yet today | Nothing logged yet today (no change) |
+| `today.empty.title.past` | Empty diary, any other day | Nothing logged yet today | Nothing logged on {dayTitle}, e.g. "Nothing logged on Mon, Dec 8" |
+
+- `{dayTitle}` is the same day label the page title already shows on a past day.
+- "Nothing logged on Mon, Dec 8" states a fact. It does not say "missed" or "empty".
+- On the redesigned Today body the title is "No meals yet" (`today.meals.empty.title`), which names no day, so it is correct on any day as is. The two lines above apply only where the old diary empty card still renders. If the old card is gone in the build, item 18 closes with no string change.
+- Not a copy call, but visible next to this line: the primary button on the empty card says "Log your first meal" (`firstMeal.button`) and shows on a past day too. For a past day it reads oddly if the client has logged before. Engineer: show it only when `isToday`; on a past day show no button, just the "Search a food or scan a barcode." line. Designer to confirm.
+
+### kcal, not cal
+
+Confirmed by grep: every other kcal string in the sheets is "kcal". Two "cal" remain, both in Saved meals meta, matching design-verdict item 5.
+
+| Key | Where | Current string | New string |
+|---|---|---|---|
+| `savedMeals.meta.suggestion` | Saved meals, suggested group (`Log.jsx:2784`) | `Lunch · 3 items · 443 cal · 33g P · 44g C · 15g F` | `Lunch · 3 items · 443 kcal · 33g P · 44g C · 15g F` |
+| `savedMeals.meta.own` | Saved meals, own group (`Log.jsx:2838`) | `3 items · 443 cal · 33g P · 44g C · 15g F` | `3 items · 443 kcal · 33g P · 44g C · 15g F` |
+
+Related, from item 6 (not a verb, same file): Copy macro line `P: 33g · C: 44g · F: 15g` becomes `33g P · 44g C · 15g F` (`Log.jsx:2920`). Add `Calories` field labels stay "Calories" with the "kcal" unit inside the box; that is already correct.
+
+No em dash, no price, no grading word in any string above.

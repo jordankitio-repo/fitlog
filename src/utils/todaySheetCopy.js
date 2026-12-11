@@ -1,29 +1,34 @@
 // Today's form sheets: the submit labels and the empty-day line, in one place.
 //
 // Build QA 2026-12-11 items 4 (one verb family across the sheets) and 18 (a
-// past empty day says "today") are with marketing. Their answer is applied by
-// editing the strings below and nothing else: JSX never carries these
-// literals, it calls sheetCopy(key, vars) or submitLabel(sheet, editing).
+// past empty day said "today"), worded by marketing. A wording change is an
+// edit to the strings below and nothing else: JSX never carries these
+// literals, it calls submitLabel, copySubmitLabel or emptyDayTitle.
 //
 // Keys follow design-verdict.md: addFood.submit / addFood.update, the
 // workout/steps/weight/measurements submit keys, today.empty.title.
 
 export const SHEET_COPY = {
-  'addFood.submit': 'Add entry',
-  'addFood.update': 'Update entry',
-  'workout.submit': 'Log session',
-  'workout.update': 'Update session',
+  // docs/features/today-template/copy.md, "Sheet verbs + empty day
+  // (2026-12-11)": "Log {thing}" to create, "Update {thing}" to edit.
+  'addFood.submit': 'Log food',
+  'addFood.update': 'Update food',
+  'workout.submit': 'Log workout',
+  'workout.update': 'Update workout',
   'steps.submit': 'Log steps',
-  'steps.update': 'Update',
+  'steps.update': 'Update steps',
   'weight.submit': 'Log weight',
-  'weight.update': 'Update',
+  'weight.update': 'Update weight',
   'measurements.submit': 'Log measurements',
-  'measurements.update': 'Update',
-  // Copy from another day. {n} items, {day} = "today" or the target date.
-  'copy.submit.one': 'Add {n} item to {day}',
-  'copy.submit.many': 'Add {n} items to {day}',
-  'copy.day.today': 'today',
+  'measurements.update': 'Update measurements',
+  // Copy from another day. Into today: no day named. Into a past day: the
+  // page's own day label ({day} = dayTitle, "Mon, Dec 8").
+  'copyDay.submit.today.one': 'Log {n} item',
+  'copyDay.submit.today.many': 'Log {n} items',
+  'copyDay.submit.past.one': 'Log {n} item to {day}',
+  'copyDay.submit.past.many': 'Log {n} items to {day}',
   'today.empty.title': 'Nothing logged yet today',
+  'today.empty.title.past': 'Nothing logged on {dayTitle}',
 }
 
 // The string for `key` with {name} placeholders filled from `vars`. An
@@ -39,8 +44,14 @@ export function submitLabel(sheet, editing) {
   return sheetCopy(`${sheet}.${editing ? 'update' : 'submit'}`)
 }
 
-// Copy from another day's primary: how many rows, into which day.
-export function copySubmitLabel(n, isToday, date) {
-  const day = isToday ? sheetCopy('copy.day.today') : date
-  return sheetCopy(n === 1 ? 'copy.submit.one' : 'copy.submit.many', { n, day })
+// Copy from another day's primary: how many rows, and the day only when it
+// is not today. `dayTitle` is the page title's label for the selected day.
+export function copySubmitLabel(n, isToday, dayTitle) {
+  const key = `copyDay.submit.${isToday ? 'today' : 'past'}.${n === 1 ? 'one' : 'many'}`
+  return sheetCopy(key, { n, day: dayTitle })
+}
+
+// The empty diary's title: "today" only on today.
+export function emptyDayTitle(isToday, dayTitle) {
+  return isToday ? sheetCopy('today.empty.title') : sheetCopy('today.empty.title.past', { dayTitle })
 }
