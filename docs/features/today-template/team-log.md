@@ -125,3 +125,31 @@ Open: whether "three layout sizes per screen, on the 8 grid" becomes a rule in d
     - a `position: fixed` layer behind a scrolling WKWebView body does not repaint on scroll;
     - `prefers-contrast: more` reaches the WKWebView.
 - **Designer's own 2026-12-10 verdict (d), "translucent pinned strip: DISCARD"** is superseded by the founder's decision. Closed.
+- **Engineer, 2026-12-11 · top bar on other pages.** Today drops the phone top bar (bell and avatar in the title row). The build does that on /log only; Progress, Coach and Profile keep it until their own redesigns. PM: confirm, or say if the founder meant every page.
+- **Engineer, 2026-12-11 · Capacitor reduce-transparency bridge.** architecture-review.md does not cover it, so it was not built. Today, glass falls back to solid only on `prefers-reduced-transparency` and `prefers-contrast: more`. Architect: spec it if the native app should honour iOS Reduce Transparency.
+
+## Build notes, 2026-12-11 · Engineer (feat/today-redesign)
+
+**Built (six frames 32:51, 32:346, 32:539, 32:692, 32:964, 32:1246)**
+- Header: "Today" (or the day's date on a past day), no date line; bell and avatar in the title row on a phone (NavBar hides the top bar on /log, body class `no-top-bar`). Week strip (Mon start, swipe, arrow keys, calendar picker; arrows from 768). Check-in due and setup rows kept.
+- Nutrition: one card with the calorie ring (notch at 80%, past-target arc) and three macro rows; ringless when the coach hides calories. Select / Cancel on the heading. Select mode adds a select-bar card between Nutrition and the diary (sticky, blurred under glass) with the shipped bulk actions.
+- Diary: groups with hairlines, no row dividers; "n items" under a logged meal plus a chevron; protein instead of kcal for group totals when calories are hidden; "+ Add food to this meal" under each slot; coach suggestions inline as shipped. Footer on one line: (solo) AI, Copy day, Mark day complete; AI and Copy go icon-only below 768 for solo; check glyph hidden at 359 and below. Day-complete hint and AI result kept.
+- Activity: tiles (steps, cardio, weight) then the sessions card, "+ Log" opens the workout sheet; link row drops "Log a workout" when the section shows; coached with nothing on and nothing logged gets the link row alone. 320: tiles go 2 + 1.
+- Measurements: "+ Log" or the 2x3 grid in a card (with "..." / pencil + trash), re-measure reminder, Progress photos row.
+- Sheets (solid): Add food (meal, search, Scan barcode, Saved meals, barcode entry, macros, Quick add), Saved meals, Copy from another day, Workout, Steps, Weight, Measurements, Progress photos. The scanner is portalled above the sheets.
+- Saved meals from inside Add food logs straight into that sheet's meal ("Adding to {Meal}" hint), closes both sheets, focuses the new meal and announces it. From the pinned button it keeps the "Log to:" picker.
+- Pinned Saved meals + Log food: above the island at 600 and below, bottom-centred 601 to 1279, in the Nutrition header from 1280; hidden in select mode and while the keyboard is up. From 1280 the page is two columns (diary left, a 360px column right).
+- Liquid Glass per B4, Today only, while the tab is on screen: `data-material="glass"` on html, fixed ambient layer (radial gradients, no blur, no animation), frosted cards with card border D and no backdrop-filter, blur only on the island, the pinned pair and the select bar; the four retuned text tokens; Log food at #14532d / #166534 80%.
+
+**Deviations**
+- Measurements grid sits in a glass card (the solo frame shows it on the backdrop; B4 forbids muted text on the backdrop).
+- Figma's "Edit shows when one item is selected" note is read as already true (shipped) rather than a new control.
+- The empty-day text stays the shipped "Nothing logged yet today".
+- Capacitor reduce-transparency bridge not built (see Open questions).
+- AI feedback stays for solo users: the founder's footer order includes it, which overrides the PM's recommendation to drop it.
+
+**Files:** src/pages/Log.jsx, src/pages/today.css (new), src/components/TodayPanel.jsx, src/components/today/{WeekStrip,AmbientLayer}.jsx (new), src/components/NavBar.jsx, src/components/TargetBar.jsx, src/components/ui/Icon.jsx, src/hooks/{useGlassMaterial,useKeyboardOpen}.js (new), src/utils/{material,targetScale,weekStrip,savedMealsTarget}.js (new), src/utils/todayCells.js, src/index.css, plus tests.
+
+**Checks:** `npx vitest run` 84 files, 1134 passed, 9 skipped. `npm run build` passes. `npx eslint src` 0 errors, 9 warnings (all already there). Screenshots: skipped, because the local stack at 192.168.1.71:54321 was not reachable and no dev server was running.
+
+**Skills used:** gardnr-design (docs/design-system.md), Figma MCP screenshots of the six frames and the sheets.
