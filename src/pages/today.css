@@ -411,8 +411,10 @@ html.native-app body.no-top-bar main { padding-top: var(--space-16) !important; 
 .af-tile-meta { font-size: var(--text-xs); font-weight: var(--weight-normal); color: var(--color-muted); white-space: nowrap; }
 .af-tile-plus { flex-shrink: 0; color: var(--color-primary); }
 
-/* The pinned foot: Cancel (ghost), Add entry stretches. */
-.add-food-sheet .modal-footer .af-submit { flex: 1 1 auto; }
+/* The pinned foot: Cancel (ghost) or Delete (danger) at md, the primary
+   stretches. Every Today form sheet uses it (QA item 3). */
+.add-food-sheet .modal-footer .af-submit,
+.modal-footer .sheet-submit { flex: 1 1 auto; }
 
 /* Below 360: Add-from stacks, macros go 2x2. */
 @media (max-width: 359px) {

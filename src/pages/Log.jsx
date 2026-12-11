@@ -53,6 +53,7 @@ import { hapticSuccess, hapticError } from '../utils/haptics'
 import { REEL_TODAY } from '../utils/reelPolishCopy'
 import { fetchTargetLookup, targetsOnDay, dayTypeLabel } from '../utils/targetHistory'
 import { t as copy, firstName, hasOwnLog, isFirstMeal } from '../utils/firstRun'
+import { sheetCopy, submitLabel, copySubmitLabel } from '../utils/todaySheetCopy'
 import { computeClientAlerts } from '../utils/clientStats'
 import { cadenceLabel } from '../utils/cadence'
 import { formatDueDay, showDayCompleteHint } from '../utils/firstWeek'
@@ -1706,6 +1707,11 @@ function Log({ session, profile, hasSoloPremium = true }) {
     </label>
   )
 
+  // The workout and measurements sheets close from the header X, the
+  // backdrop and the footer's Cancel alike.
+  const closeWorkout = () => { setCardioExpanded(false); if (editingCardio) { setEditingCardio(null); setDuration(''); setCaloriesBurned(''); setAvgHeartRate('') } }
+  const closeMeasurements = () => { setMeasExpanded(false); fetchMeasurements() }
+
   const selectLinkStyle = {
     background: 'transparent', border: 'none', color: 'var(--color-primary)',
     fontSize: 'var(--text-xs)', fontWeight: 600, cursor: 'pointer', fontFamily: 'inherit', padding: '2px 0',
@@ -2272,7 +2278,7 @@ function Log({ session, profile, hasSoloPremium = true }) {
   // their own gets "Log your first meal"; otherwise the shipped hint line.
   const diaryEmpty = entries.length === 0 && suggestionSlots.length === 0 && (
     <div className="diary-empty">
-      <p className="diary-empty-title">Nothing logged yet today</p>
+      <p className="diary-empty-title">{sheetCopy('today.empty.title')}</p>
       {firstMeal ? (
         <>
           <Button variant="primary" size="md" onClick={openAddFood}>{copy('firstMeal.button')}</Button>
@@ -2526,7 +2532,7 @@ function Log({ session, profile, hasSoloPremium = true }) {
           <>
             <Button onClick={closeAddFood} variant="ghost" size="md">Cancel</Button>
             <Button onClick={handleSubmit} variant="primary" size="md" loading={savingEntry} disabled={savingEntry} className="af-submit">
-              {editingEntry ? 'Update entry' : 'Add entry'}
+              {submitLabel('addFood', Boolean(editingEntry))}
             </Button>
           </>
         )}
@@ -2866,7 +2872,18 @@ function Log({ session, profile, hasSoloPremium = true }) {
       </Modal>
 
       {/* Copy day: the shipped copy panel, in its own sheet. */}
-      <Modal open={showCopyPanel} title="Copy from another day" sheet tall onClose={closeCopyDay}>
+      <Modal
+        open={showCopyPanel}
+        title="Copy from another day"
+        sheet
+        tall
+        onClose={closeCopyDay}
+        footer={selectedCopyIds.size > 0 && (
+          <Button onClick={copySelectedToToday} variant="primary" size="md" loading={copyLoading} className="sheet-submit">
+            {copySubmitLabel(selectedCopyIds.size, isToday, selectedDate)}
+          </Button>
+        )}
+      >
         <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-8)' }}>
           <div style={{ display: 'flex', gap: 'var(--space-8)', alignItems: 'flex-end' }}>
             {fieldLabel('Day', (
@@ -2923,11 +2940,6 @@ function Log({ session, profile, hasSoloPremium = true }) {
               </div>
             )
           })}
-          {selectedCopyIds.size > 0 && (
-            <Button onClick={copySelectedToToday} variant="primary" loading={copyLoading} fullWidth>
-              Add {selectedCopyIds.size} {selectedCopyIds.size === 1 ? 'item' : 'items'} to {isToday ? 'today' : selectedDate}
-            </Button>
-          )}
         </div>
       </Modal>
 
@@ -2937,7 +2949,15 @@ function Log({ session, profile, hasSoloPremium = true }) {
         open={cardioExpanded}
         title={editingCardio ? editingCardio.exercise_type : 'New workout'}
         sheet
-        onClose={() => { setCardioExpanded(false); if (editingCardio) { setEditingCardio(null); setDuration(''); setCaloriesBurned(''); setAvgHeartRate('') } }}
+        onClose={closeWorkout}
+        footer={(
+          <>
+            <Button onClick={closeWorkout} variant="ghost" size="md">Cancel</Button>
+            <Button onClick={() => { logCardio(); setCardioExpanded(false) }} variant="primary" size="md" className="sheet-submit">
+              {submitLabel('workout', Boolean(editingCardio))}
+            </Button>
+          </>
+        )}
       >
         <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-8)' }}>
           {fieldLabel('Activity', <WheelSelect value={exerciseType} onChange={(e) => setExerciseType(e.target.value)} style={{ ...inputStyle, cursor: 'pointer' }}>
@@ -2953,23 +2973,24 @@ function Log({ session, profile, hasSoloPremium = true }) {
             {fieldLabel('Calories burned', <input type="number" value={caloriesBurned} onChange={(e) => setCaloriesBurned(e.target.value)} style={inputStyle} />)}
             {fieldLabel('Avg heart rate', <input type="number" aria-label="Avg heart rate (bpm)" value={avgHeartRate} onChange={(e) => setAvgHeartRate(e.target.value)} style={inputStyle} />)}
           </div>
-          <div style={{ display: 'flex', gap: 'var(--space-8)', justifyContent: 'flex-end' }}>
-            <Button
-              onClick={() => { setCardioExpanded(false); if (editingCardio) { setEditingCardio(null); setDuration(''); setCaloriesBurned(''); setAvgHeartRate('') } }}
-              variant="ghost"
-              size="sm"
-            >Cancel</Button>
-            <Button onClick={() => { logCardio(); setCardioExpanded(false) }} variant="primary" size="sm">
-              {editingCardio ? 'Update session' : 'Log session'}
-            </Button>
-          </div>
         </div>
       </Modal>
 
       {/* Steps and Weight: one record a day each, so the sheet IS its editor,
           filled in with what is logged. The line under the title says only
           when and from where. */}
-      <Modal open={openSection === 'steps'} title="Steps" sheet onClose={closeEditor}>
+      <Modal
+        open={openSection === 'steps'}
+        title="Steps"
+        sheet
+        onClose={closeEditor}
+        footer={(
+          <>
+            {savedSteps && <Button onClick={async () => { await deleteSteps(); setOpenSection(null) }} variant="danger" size="md">Delete</Button>}
+            <Button onClick={async () => { if (await saveSteps()) setOpenSection(null) }} variant="primary" size="md" className="sheet-submit">{submitLabel('steps', Boolean(savedSteps))}</Button>
+          </>
+        )}
+      >
         <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-8)' }}>
           {savedSteps && sourceOf(savedSteps) && (
             <p style={{ fontSize: 'var(--text-sm)' }}>From {sourceOf(savedSteps)}</p>
@@ -2978,14 +2999,21 @@ function Log({ session, profile, hasSoloPremium = true }) {
             {fieldLabel('Total', <input type="number" inputMode="numeric" value={steps} onChange={(e) => setSteps(e.target.value)} style={inputStyle} />, { flex: 2 })}
             {fieldLabel('Distance (mi)', <input type="number" inputMode="decimal" value={distance} onChange={(e) => setDistance(e.target.value)} style={inputStyle} />, { flex: 1 })}
           </div>
-          <div style={{ display: 'flex', gap: 'var(--space-8)', alignItems: 'center' }}>
-            {savedSteps && <Button onClick={async () => { await deleteSteps(); setOpenSection(null) }} variant="danger" size="sm">Delete</Button>}
-            <Button onClick={async () => { if (await saveSteps()) setOpenSection(null) }} variant="primary" size="sm" style={{ marginLeft: 'auto' }}>{savedSteps ? 'Update' : 'Log steps'}</Button>
-          </div>
         </div>
       </Modal>
 
-      <Modal open={openSection === 'weight'} title="Weight" sheet onClose={closeEditor}>
+      <Modal
+        open={openSection === 'weight'}
+        title="Weight"
+        sheet
+        onClose={closeEditor}
+        footer={(
+          <>
+            {savedWeight && <Button onClick={async () => { await deleteWeight(); setOpenSection(null) }} variant="danger" size="md">Delete</Button>}
+            <Button onClick={async () => { if (await saveWeight()) setOpenSection(null) }} variant="primary" size="md" className="sheet-submit">{submitLabel('weight', Boolean(savedWeight))}</Button>
+          </>
+        )}
+      >
         <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-8)' }}>
           {savedWeight && (savedWeight.weighed_at || sourceOf(savedWeight)) && (
             <p style={{ fontSize: 'var(--text-sm)' }}>
@@ -2999,15 +3027,23 @@ function Log({ session, profile, hasSoloPremium = true }) {
               <option value="kg">kg</option>
             </WheelSelect>
           </div>
-          <div style={{ display: 'flex', gap: 'var(--space-8)', alignItems: 'center' }}>
-            {savedWeight && <Button onClick={async () => { await deleteWeight(); setOpenSection(null) }} variant="danger" size="sm">Delete</Button>}
-            <Button onClick={async () => { if (await saveWeight()) setOpenSection(null) }} variant="primary" size="sm" style={{ marginLeft: 'auto' }}>{savedWeight ? 'Update' : 'Log weight'}</Button>
-          </div>
         </div>
       </Modal>
 
       {/* Measurements: the shipped form, in a sheet (B4 lists it). */}
-      <Modal open={measExpanded} title="Measurements" sheet tall onClose={() => { setMeasExpanded(false); fetchMeasurements() }}>
+      <Modal
+        open={measExpanded}
+        title="Measurements"
+        sheet
+        tall
+        onClose={closeMeasurements}
+        footer={(
+          <>
+            <Button onClick={closeMeasurements} variant="ghost" size="md">Cancel</Button>
+            <Button onClick={saveMeasurements} variant="primary" size="md" className="sheet-submit">{submitLabel('measurements', Boolean(savedMeas))}</Button>
+          </>
+        )}
+      >
         <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-12)' }}>
           <div style={{ display: 'flex', gap: '6px', alignItems: 'center' }}>
             <span style={{ fontSize: 'var(--text-sm)', color: 'var(--color-muted)', marginRight: '2px' }}>Unit:</span>
@@ -3019,10 +3055,6 @@ function Log({ session, profile, hasSoloPremium = true }) {
             {MEASUREMENT_SITES.map(s => (
               fieldLabel(`${s.label} (${meas.unit})`, <input type="number" value={meas[s.key]} onChange={e => setMeas({ ...meas, [s.key]: e.target.value })} placeholder="—" style={inputStyle} />, { key: s.key })
             ))}
-          </div>
-          <div style={{ display: 'flex', gap: 'var(--space-8)', justifyContent: 'flex-end' }}>
-            <Button onClick={() => { setMeasExpanded(false); fetchMeasurements() }} variant="ghost" size="sm">Cancel</Button>
-            <Button onClick={saveMeasurements} variant="primary" size="sm">{savedMeas ? 'Update' : 'Log measurements'}</Button>
           </div>
         </div>
       </Modal>
