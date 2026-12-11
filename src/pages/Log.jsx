@@ -2,7 +2,7 @@ import { useState, useEffect, useRef, useContext } from 'react'
 import WheelSelect from '../components/WheelSelect'
 import Reveal from '../components/Reveal'
 import { useSearchParams, Link } from 'react-router-dom'
-import { DndContext, DragOverlay, pointerWithin, MouseSensor, TouchSensor, useSensor, useSensors, useDraggable, useDroppable } from '@dnd-kit/core'
+import { DndContext, pointerWithin, MouseSensor, TouchSensor, useSensor, useSensors, useDraggable, useDroppable } from '@dnd-kit/core'
 import { supabase } from '../supabase'
 import BarcodeScanner from '../components/BarcodeScanner'
 import Button from '../components/Button'
@@ -23,6 +23,7 @@ import SuggestionSlot from '../components/SuggestionSlot'
 import { searchFoods as fetchFoodResults } from '../utils/foodSearch'
 import { controlStyle, Icon, IconButton } from '../components/ui'
 import ActionSheet from '../components/ActionSheet'
+import MotionDragOverlay from '../components/MotionDragOverlay'
 import { useLongPress } from '../hooks/useLongPress'
 import { useTabReturn, TabActiveContext } from '../hooks/useTabReturn'
 import { revealWhenReady } from '../utils/quickActions'
@@ -2228,10 +2229,11 @@ function Log({ session, profile, hasSoloPremium = true }) {
                 ))}
                 {/* The lifted copy that follows the finger. Not the row itself,
                     so it can look picked up -- surface, the dropdown shadow, a
-                    hair larger -- while the original holds its place, faded. */}
-                <DragOverlay>
+                    hair larger -- while the original holds its place, faded.
+                    No drop animation under reduced motion (MotionDragOverlay). */}
+                <MotionDragOverlay>
                   {dragItem && dragLifted && renderDragPreview(dragItem)}
-                </DragOverlay>
+                </MotionDragOverlay>
               </DndContext>
               </div>
             )}
