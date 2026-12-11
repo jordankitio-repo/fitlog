@@ -2964,6 +2964,10 @@ html.native-app #root {
 html.native-app body.has-bottom-nav #root {
   padding-top: calc(56px + env(safe-area-inset-top, 0px));
 }
+/* Today on a phone has no top bar (NavBar's no-top-bar): only the notch. */
+html.native-app body.has-bottom-nav.no-top-bar #root {
+  padding-top: env(safe-area-inset-top, 0px);
+}
 
 /* The top bar must be FIXED, not sticky.
    `sticky` pins an element within the SCROLLING CONTENT, so when #root
