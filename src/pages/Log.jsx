@@ -2931,7 +2931,7 @@ function Log({ session, profile, hasSoloPremium = true }) {
                 <span className={`food-check${on ? ' is-on' : ''}`} aria-hidden="true">{on && <Icon name="check" size={14} strokeWidth={3} />}</span>
                 <div style={{ flex: 1, minWidth: 0 }}>
                   <p className="food-name">{e.food}</p>
-                  <p className="food-meta">P: {e.protein}g · C: {e.carbs}g · F: {e.fat}g</p>
+                  <p className="food-meta">{e.protein}g P · {e.carbs}g C · {e.fat}g F</p>
                 </div>
                 {!hideCalories && <span className="food-kcal tnum" style={{ color: 'var(--color-muted)', fontWeight: 'var(--weight-normal)' }}>{e.calories} kcal</span>}
               </div>
