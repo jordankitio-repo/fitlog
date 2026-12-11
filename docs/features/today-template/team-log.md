@@ -116,6 +116,8 @@ Open: whether "three layout sizes per screen, on the 8 grid" becomes a rule in d
 
 - **2026-12-11 · Founder: card border D approved, applied to all six FULL frames.** Every glass card and glass chip now has a fainter edge on the sides and bottom, plus a brighter top edge (side stroke white .06 dark / .50 light, inside; inner shadow y1, white .10 / .90). The selected day keeps its green stroke and gains the top edge. The Select-mode bar was still solid and is now a frosted card too.
 
+- **2026-12-11 · Founder: Add food sheet redesign approved, build it.** Fix the Quick add bug: tiles log into the sheet's selected Meal, not the meal for the current hour (Log.jsx:723). Moving "Enter barcode #" onto the Food label line is approved.
+
 ## Open questions
 
 - **PM, 2026-12-11 · Reduce Transparency in the Safari PWA.** iOS Safari exposes no signal, so a PWA user with Reduce Transparency on still gets glass. Increase Contrast does work through `prefers-contrast: more`. Proposal: accept that for launch, because the native app gets the Capacitor bridge. An Appearance "Solid" option would be a new feature, so it is your scope call.
@@ -153,3 +155,21 @@ Open: whether "three layout sizes per screen, on the 8 grid" becomes a rule in d
 **Checks:** `npx vitest run` 84 files, 1134 passed, 9 skipped. `npm run build` passes. `npx eslint src` 0 errors, 9 warnings (all already there). Screenshots: skipped, because the local stack at 192.168.1.71:54321 was not reachable and no dev server was running.
 
 **Skills used:** gardnr-design (docs/design-system.md), Figma MCP screenshots of the six frames and the sheets.
+
+## Designer, 2026-12-11: Add food sheet redesign (design-verdict.md, "Add food sheet redesign (2026-12-11)")
+
+- Look-only redesign of the Add food sheet in Figma, row "ADD FOOD · redesign (2026-12-11)": 10 states in dark (86:427 … 86:1506) and light (87:4 … 87:1083), plus 320 checks (86:1590, 87:1167). The existing frames are untouched.
+- What changed:
+  - Search is full width under a Meal line.
+  - Scan barcode and Saved meals (n) share one row.
+  - "Enter barcode #" moves onto the Food label line.
+  - Serving and the 4 macros are compact, with units inside the boxes.
+  - Quick add is on the first screen.
+  - Cancel and Add entry are pinned in the shipped Modal footer.
+  - Lookup is muted.
+  - All 25 shipped features are inventoried and placed.
+- Open questions:
+  - **Founder/PM:** Quick add logs to the hour's meal, not the sheet's Meal (`Log.jsx:723`), so it is probably a bug. Changing it is your scope call.
+  - **Founder:** please OK the move of "Enter barcode #".
+  - **Architect:** the sheet must follow `visualViewport` so the footer rides on the keyboard.
+  - **Marketing:** "cal" → "kcal" on result rows and tiles, plus the copy keys and limits in the verdict section.

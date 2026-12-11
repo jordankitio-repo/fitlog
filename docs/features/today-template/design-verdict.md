@@ -805,3 +805,240 @@ Founder ask: "there's a white/grey border on the tiles, how does that look". Com
 - Not applied to the FULL frames. Once the founder agrees, it goes on all six.
 
 Skills used: gardnr-design (docs/design-system.md), apple-design (§12 materials: lit top edge, no stacked translucency, prefers-contrast border), figma-use.
+
+## Add food sheet redesign (2026-12-11)
+
+Designer. The founder asked for a redesign of the Add food sheet after a phone screenshot of the shipped sheet on `feat/today-redesign`. **Look only** (memory `redesign_look_only`): every shipped feature stays, none is added. Figma: page "Today – templates", row "ADD FOOD · redesign (2026-12-11)" below the FULL frames. Existing frames (32:1582, 39:52 and the rest) are untouched.
+
+### Verdict on the founder's six points
+
+| Point | Agree? | What the redesign does |
+|---|---|---|
+| Search is no heavier than anything else | Yes | Food search moves to its own full-width row (350 px instead of 222), 44 tall, 16 px text, search glyph on the left (the iOS search-field convention), focused with the 2 px green ring when the sheet opens (shipped `revealWhenReady`). Meal moves to the line above it. |
+| Barcode buttons on two rows in two styles | Yes | "Scan barcode" stays a muted button, paired with "Saved meals (n)" on one row (the founder's round-3 placement). "Enter barcode #" leaves its own row: it becomes a type-only control at the right end of the **Food** label line, because typing a barcode is another way to fill Food. Its field opens directly under Food. |
+| Inputs are big empty boxes with no placeholders | Yes | Serving shows `100` as its placeholder, which is the truth (a blank serving saves as 100, `Log.jsx:1219, :1227`). Each macro box carries its unit inside (`kcal`, `g`), so an empty box still says what goes in it. No fake digits. Macros sit on one row of four (Calories wider), so the boxes are smaller. |
+| Actions stranded mid-sheet | Yes | Cancel and Add entry move into the sheet's pinned foot. This uses the shipped `Modal` `footer` prop (`Modal.jsx`, `.modal-footer`), already used by SuggestedMealModal and CheckinQueue. Add entry is the filled one and stretches; Cancel stays ghost. |
+| Quick add buried at the bottom | Yes | With the body compacted (above), Quick add's six tiles fit on the first screen at 390x844 without scrolling (budget below). It keeps its place after the form, so the form never jumps when a food is picked. |
+| "cal" here, "kcal" elsewhere | Yes, but the words are marketing's | The frames show `kcal` on result rows and Quick add tiles. The diary, Today and the Saved meals detail line all say kcal. Marketing confirms the change in copy.md (keys below). |
+
+### Feature inventory and where each feature went
+
+From `src/pages/Log.jsx` (the `Modal` at :2515 and the functions it calls), `BarcodeScanner.jsx`, `Modal.jsx` and `utils/savedMealsTarget.js`.
+
+| # | Shipped feature (code) | Where it lives now |
+|---|---|---|
+| 1 | Sheet title "Add food"; the food's name while editing (:2515) | Unchanged, header. 18 px semibold, truncates on one line |
+| 2 | Close X, 44 px (Modal header) | Unchanged |
+| 3 | Meal select, defaulting by the hour or to the slot tapped (:2523, `mealForHour`, `openAddFoodFor`) | First body row: "Meal" label to the left of the select (148 px). Frames 1–7, 9 |
+| 4 | "Adding to {logged meal}" line, which replaces Meal when adding into a logged-meal container (:2517) | The same first row, so "where it goes" always sits in one place. Frame 8 |
+| 5 | Food field: search by name (debounced, 2+ chars) and also the manual name (:2528, `handleFoodInput`) | Full-width row under Meal, label "Food", left search glyph, placeholder "Search a food" |
+| 6 | "Food name is required." with a red border (:2539) | Under the Food field, red border on the field |
+| 7 | Results list: "Searching…", "No matches. Enter it manually below.", rows of name plus `{cal} cal · {P}g P · {C}g C · {F}g F / 100g` (cal dropped when calories are hidden, P dropped at 0), max-height 244 and scrolls (:2543-2577) | Directly under Food, same content and rules. Rows are 14 px medium over 13 px muted. Frames 2, 4, 6 |
+| 8 | Picking a result fills name, 100 g and macros (`selectFoodResult`) | Unchanged. Frame 3 |
+| 9 | Scan barcode opens the full-screen scanner over the sheets (:2583, :2708) | "Add from" row, left half. The scanner overlay is unchanged and out of scope |
+| 10 | Saved meals (n): only with saved meals, not when editing, not when adding to a logged meal; opens the Saved meals sheet aimed at this sheet's meal, and both close after a log (:2584, `logFromSaved`) | "Add from" row, right half, same rules. With none, Scan keeps its half width and the right half stays empty (frames 7–9) |
+| 11 | "Enter barcode #" / "Hide barcode entry" toggle (:2591) | Right end of the Food label line. Same two labels |
+| 12 | Barcode number field (numeric, autofocus, Enter submits) + Lookup, disabled while empty (:2595) | Under the Food field when open. Lookup is now **muted**, 44 px tall (the field's height, D-rules), so the sheet's one green stays Add entry. Frame 5 |
+| 13 | "Product not found." / "Lookup failed.", and the fill cleared (:2611, `clearLookupFill`) | Under the barcode row; under the Add-from row when the lookup came from a scan. Frame 5 |
+| 14 | Barcode hit with per-serving data: label "Servings", unit select hidden, "1 serving = {label}" (:2613, :2638) | Same, in the Serving group. Frame 5b |
+| 15 | Serving amount + unit select g / oz / ml / cup / tbsp / tsp, rescaling the macros (`rescaleServing`) | Serving row: amount fills the row, unit select 96 px |
+| 16 | Calories / Protein / Carbs / Fat (:2633) | One row of four with units inside; 2x2 below 360 px |
+| 17 | "Calories is required." / "Calories must be a positive number." with a red border (:2640, `handleSubmit`) | Under the macro row (a 102 px cell is too narrow for the sentence), red border on Calories. Frame 4 |
+| 18 | Cancel (ghost) + Add entry / Update entry (primary, loading, double-tap guard) (:2641) | Pinned footer, same variants and loading state |
+| 19 | Quick add: up to 6 frequent foods, foldable heading remembered in localStorage, tile = name (truncated) + `{cal} cal · {P}g P` + green plus, 50% while pending, hidden when editing or adding to a logged meal (:2648) | After the form, behind a hairline. Heading in the A5 eyebrow style (11 px, medium, 0.08em). Tiles are 2 columns, 48 px. Folded: frame 9 |
+| 20 | Re-log from a row or the long-press sheet: the sheet opens prefilled, with scaling base (`prefillFromEntry`) | Same layout as frame 3 (title "Add food", Add entry) |
+| 21 | Edit: title = food, Update entry, no Saved meals, no Quick add; Scan and Enter barcode # still show (`startEdit`) | Frame 7. Nothing else is hidden or added |
+| 22 | Openers: pinned Log food, slot "+ Add food to this meal", "+ Add food to {logged meal}", Re-log, Edit, first-meal button, home-screen Quick Actions `add-food` and `scan` | Unchanged. All open the same sheet |
+| 23 | Toasts: "Couldn't save that food. Try again." / "Couldn't add that. Try again." | Unchanged (shipped Toast) |
+| 24 | Closing resets the form, the scanner and barcode entry (`closeAddFood`); the sheet slides down; focus returns to the opener | Unchanged |
+| 25 | Desktop (601+): the same sheet as a centred tile, 520 max (Modal `sheet`) | Unchanged. The layout below just has more width |
+
+Nothing was removed. The only control that changes rank is Lookup, from primary to muted, because two filled greens in one panel breaks D3's "max one per panel".
+
+### Spec
+
+**Purpose.** Let a client log one food in as few taps as possible: one tap from Quick add, scan then Add entry, or search, pick, adjust the serving, then Add entry. Coaches judge compliance on this.
+
+**Surface.** A solid sheet (B4: `--color-surface`, shipped scrim). It is never glass, even when Today is in glass mode. 92dvh on phones (`.modal-sheet.is-tall`); a centred 520 px tile at 601 px and up. The header is the shipped Modal header. The body scrolls (`overscroll-behavior: contain`, from the separate fix). The footer is pinned (Modal `footer`).
+
+**Layout, top to bottom (390):**
+
+```
+┌──────────────────────────────────────────┐
+│                 ────                     │ grab
+│ Add food                              ✕  │ header 57, hairline
+├──────────────────────────────────────────┤
+│ Meal  [ Lunch            ▾ ]             │ 44
+│                                          │ 16
+│ Food                    Enter barcode #  │ 17 label line
+│ [ 🔍 Search a food                     ] │ 44, full width
+│ ┌ results / barcode entry, when open ──┐ │ (8 gap)
+│                                          │ 16
+│ [ ▥ Scan barcode ] [ 🔖 Saved meals (8)] │ 30, halves
+│                                          │ 16
+│ Serving                                  │
+│ [ 100                     ] [ g     ▾ ]  │ 65
+│ Calories  Protein   Carbs     Fat        │
+│ [   kcal] [    g ] [    g ] [    g ]     │ 65
+│ ──────────────────────────────────────── │ 16
+│ QUICK ADD ▾                              │
+│ [Greek yogurt, plain +] [Chicken bre… +] │ 3 rows x 48
+├──────────────────────────────────────────┤
+│ [ Cancel ] [         Add entry         ] │ footer 39 + safe area
+└──────────────────────────────────────────┘
+```
+
+**Tokens.**
+- Surfaces: sheet `--color-surface`. Inputs, muted buttons and Quick add tiles use the control recipe (`controlStyle`, `--control-*`, D0/D1). In Figma, `color/s2` stands in for `--control-bg`, because the Figma token set has no control token. In light mode the built controls are white over the `#fbfcfb` sheet, as D0 requires. The results list is `--color-bg` with `--color-border` (shipped).
+- Text: labels `--text-sm` `--color-muted`. Input values `--text-body` (16 px, which also stops iOS from zooming the field) in `--color-text`. Placeholders and unit suffixes in `--color-muted`. The "Enter barcode #" control is `--text-sm` `--weight-medium` `--color-text-dim`, so it reads as a control and not a label (D2 type-only progression on hover and press). Result name `--text-base` medium. Result meta `--text-sm` muted. Tile name `--text-sm` medium. Tile meta `--text-xs` muted. Eyebrow `--text-xs` medium, uppercase, 0.08em.
+- Colour: the one fill is `--color-primary-fill` with `--color-on-primary-fill` (Add entry / Update entry). Focus ring `--color-primary`, 2 px. Errors `--color-error` (border and text). The Quick add plus is `--color-primary` (shipped).
+- Spacing: 4 (label to field), 8 (inside a group: field to results, tile to tile, button to button), 16 (between groups, body padding top and bottom, footer padding). Gutter 20 (shipped `.modal-sheet-body`). Radius 8 everywhere, 12 on the sheet's top corners (shipped `.sheet-panel`).
+- Sizes: fields 44 tall. Add-from buttons `sm` (30, with a 44 hit area). Footer buttons `md` (39). Close 44.
+
+**Breakpoint rules.**
+- Below 360: the Add-from pair stacks (each full width), because "Scan barcode" + "Saved meals (8)" need 287 px and 320 gives 280. Macros go 2x2.
+- 360 to 600: as drawn.
+- 601 and up: centred tile, 480 px content. Macros stay one row (Calories 145, others 103). Quick add stays 2 columns.
+
+### Size budget
+
+| | 390x844 (budget) | Measured in Figma |
+|---|---|---|
+| Sheet (92dvh) | 776 | 776 |
+| Grab + header | 69 | 69 |
+| Footer (16 + 39 + 16 + 34 safe area) | 105 | 105 |
+| **Body viewport** | **602** | 601 |
+| Empty-state content (frame 1) | ≤ 602, Quick add fully on screen | 571 (16 + 44 + 16 + 64 + 16 + 30 + 16 + 136 + 16 + 201 + 16). 30 px spare |
+| Results list | max 244 (shipped), so the 5th row is cut and signals that it scrolls | Figma shows 5 rows uncut. The build keeps 244 |
+| Keyboard up (QWERTY 291 + accessory 44) | sheet = 844 − 68 − 336 = 440; body 291; footer 72 (no safe area) | Frame 6 |
+
+- At 375x667 (no home indicator): body viewport 473, so Quick add's heading and first tile row show and the rest scroll.
+- At 1440x780 desktop: the tile is capped at 85dvh = 663, so the body viewport is 534. The empty state scrolls about 37 px (the last tile row sits under the footer hairline). Accepted. The alternative, three Quick add columns, truncates names at about 100 px.
+
+### States (every one drawn in dark and light at 390 unless marked)
+
+| State | Frame (dark / light) | Notes |
+|---|---|---|
+| 1 Empty on open | 86:427 / 87:4 | Search focused, Quick add + Saved meals visible |
+| 2 Typing, results | 86:560 / 87:137 | "Searching…" is the first row until results land (shipped) |
+| 3 Food picked (also Re-log) | 86:709 / 87:286 | 150 g, macros rescaled |
+| 4 Manual entry + validation error | 86:842 / 87:419 | "No matches…" row, Calories required |
+| 5 Barcode entry, not found | 86:979 / 87:556 | Fill cleared, toggle reads "Hide barcode entry" |
+| 5b Barcode found, per serving | 86:1118 / 87:695 | "Servings", no unit select, "1 serving = 68 g" |
+| 6 Keyboard up | 86:1248 / 87:825 | Footer rides on the keyboard |
+| 7 Edit entry | 86:1351 / 87:928 | Update entry, no Saved meals, no Quick add |
+| 8 Adding to a logged meal | 86:1430 / 87:1007 | "Adding to Chicken rice bowl" |
+| 9 Returning, Quick add folded, 0 saved meals | 86:1506 / 87:1083 | Remembered fold |
+| 320 densest (barcode not found + Saved + Quick add) | 86:1590 (320x568 viewport, dark) / 87:1167 (light, sheet unrolled to show the whole scroll) | Stacked Add-from, 2x2 macros |
+
+Not drawn, with their rule written here:
+- **Loading:** "Searching…" row (frame 2's slot). Add entry shows the shipped Button spinner and is disabled. A Quick add tile is at 50% and disabled while it saves.
+- **Save error:** the shipped toast. The sheet stays open with every value kept.
+- **Dismissed:** the sheet slides down, the form is cleared, focus returns to the opener.
+- **Scanner:** the shipped full-screen overlay. Not redesigned.
+
+### Matrix (state x width x theme x data)
+
+| | 375 | 768 | 1280 | 1512 |
+|---|---|---|---|---|
+| Layout | as 390; at 667 tall, Quick add scrolls in | centred tile 520 | same tile | same tile |
+| Keyboard state | footer on keyboard | iPad keyboard: same rule | n/a | n/a |
+| Add-from | halves | halves | halves | halves |
+| Macros | 1 row | 1 row | 1 row | 1 row |
+
+- **Themes:** dark and light are drawn for every state. Contrast was computed from `src/index.css`:
+
+  | Pair | Dark | Light |
+  |---|---|---|
+  | muted label / sheet | 5.20 | 5.81 |
+  | muted placeholder / input | 4.91 | 5.98 (white control) |
+  | muted / results bg | 5.58 | 5.47 |
+  | "Enter barcode #" (text-dim) | 11.82 | 10.30 |
+  | error text / sheet | 6.66 | 6.29 |
+  | white on Add entry fill | 5.02 | 7.13 |
+  | focus ring / sheet | 8.08 | 6.93 |
+
+  All clear 4.5:1 (text) and 3:1 (focus ring and borders).
+- **Data:**
+  - Quick add: 0 renders no section; 1 is one tile in the left column; 6 is the maximum (shipped `slice(0, 6)`).
+  - Saved meals: 0 leaves Scan barcode alone in its half; 1 to 99 fit, since "(12)" adds about 10 px.
+  - Results: 0 shows "No matches…"; 1 is one row; many scroll inside 244.
+  - Calories hidden by the coach: result and tile meta drop kcal (shipped), and the Calories field stays (shipped, see open questions).
+  - Longest copy: a 2-line result name wraps (rows are min-height, not fixed). Tile names truncate (shipped). The title truncates.
+- **Glass:** never. The sheet is solid in glass mode too (B4).
+
+### Accessibility
+
+- **Focus order** = visual order: Close, Meal, the "Enter barcode #" button, Food, results (or barcode field, then Lookup), Scan barcode, Saved meals, Serving, unit, Calories, Protein, Carbs, Fat, Quick add heading, tiles, Cancel, Add entry.
+  - The toggle sits outside the Food `<label>` (a button inside a label is invalid). Use `<label for>`.
+  - On open, focus goes to Food (shipped). In edit mode, focus goes to the sheet title.
+- **Keyboard:**
+  - Esc closes the top sheet only (shipped focus trap).
+  - Enter in the barcode field runs Lookup (shipped).
+  - Arrow keys move through results if they are built as a combobox. If not, Tab works because each row is a button.
+- **Screen reader:**
+  - Food is `role="combobox"`, `aria-expanded`, `aria-controls` pointing at the results list.
+  - The results count and "Searching…" go in a polite live region.
+  - Errors use `aria-invalid` + `aria-describedby`; lookup errors use `role="alert"`.
+  - Quick add tile label: "Add {food}, {kcal} kcal" (shipped "Add {food}" plus the figure).
+  - The disclosure keeps `aria-expanded`.
+  - Saved meals keeps `aria-haspopup="dialog"`.
+  - Unit suffixes are `aria-hidden`; the field label carries the unit ("Calories, kcal").
+- **Failed submit:** focus moves to the first invalid field (Food, then Calories). This is an a11y correction (WCAG 3.3.1 pattern, ui-ux-pro-max `focus-management`), not a feature. The PM can veto it.
+- **Targets:** every control has a 44 px hit area (sm buttons and the type-only toggle extend invisibly).
+- **Motion:** the shipped sheet rise and fall, zeroed under reduced motion (index.css global rule). Results appear in place with no animation. The Quick add fold uses the shipped `Reveal`, which honours reduced motion.
+
+### Copy keys (marketing fills copy.md; I own placement and length)
+
+Lengths are for 320, the tightest width.
+
+| Key | Shipped text | Max length |
+|---|---|---|
+| `addFood.title` | Add food | 22 (truncates) |
+| `addFood.meal.label` | Meal | 6 |
+| `addFood.addingTo` | Adding to {name} | name truncates |
+| `addFood.food.label` | Food | 8 |
+| `addFood.food.placeholder` | Search a food | 24 |
+| `addFood.barcode.open` / `.close` | Enter barcode # / Hide barcode entry | 20 (shares the line with the Food label) |
+| `addFood.barcode.placeholder` | Enter barcode number | 22 |
+| `addFood.barcode.lookup` | Lookup | 8 |
+| `addFood.scan` | Scan barcode | 16 |
+| `addFood.savedMeals` | Saved meals ({n}) | 14 + count |
+| `addFood.serving` / `.servings` | Serving / Servings | 10 |
+| `addFood.servingNote` | 1 serving = {label} | one line, wraps |
+| `addFood.macro.*` | Calories, Protein, Carbs, Fat | 9 |
+| `addFood.unit.kcal` / `.g` | kcal / g | 4 |
+| `addFood.results.searching` / `.none` | Searching… / No matches. Enter it manually below. | 48, wraps |
+| `addFood.result.meta` | `{kcal} kcal · {P}g P · {C}g C · {F}g F / 100g` | 1 line at 390, wraps at 320 |
+| `addFood.quickAdd.heading` | QUICK ADD | 14 |
+| `addFood.quickAdd.meta` | `{kcal} kcal · {P}g P` | 20 |
+| `addFood.cancel` | Cancel | 10 |
+| `addFood.submit` / `.update` | Add entry / Update entry | 18 |
+| `addFood.error.*` | Food name is required. / Calories is required. / Calories must be a positive number. / Product not found. / Lookup failed. | 1–2 lines |
+
+"cal" → "kcal" in `addFood.result.meta` and `addFood.quickAdd.meta` is the one wording change the frames show. Marketing decides.
+
+### Decisions and reasons
+
+1. **Search full width, Meal on its own line above it.** Search is the main path after Quick add, and a 222 px field next to a select read as one of two equal fields. Meal-first matches the food-logging convention (MyFitnessPal and Lose It open on the meal) and gives "Adding to {meal}" the same slot.
+2. **"Enter barcode #" on the Food label line, not its own row.** It fills Food, so it belongs to Food. This removes the second barcode row without adding a third button to the Add-from row, which would not fit 390 (about 405 px of labels in 350). The round-3 founder placement of Scan + Saved meals side by side is kept exactly.
+3. **Units inside the macro boxes, `100` as Serving's placeholder.** These say what goes in each box using only true values. A "0" placeholder would look like a value and contradict "Calories is required."
+4. **Macros on one row.** This saves 73 px, which is what puts Quick add on the first screen. F2 holds: the four are still one group.
+5. **Pinned footer.** Add entry is reachable in every state, including with the keyboard up. It reuses the shipped Modal footer and adds no new component.
+6. **Quick add stays after the form.** Putting it above the form would make the form jump on every pick. The budget gets it on screen without moving it.
+7. **Lookup demoted to muted.** One filled green per panel (D3).
+8. **Quick add tiles are muted Buttons**, not hand-rolled boxes (D2 "A control is a Button"). They gain hover and press for free.
+
+### Open questions (also in team-log.md)
+
+- **Founder / PM · Quick add logs to the hour's meal, not the sheet's Meal** (`quickAddFood`, `Log.jsx:723` uses `mealForHour`). With Meal now the first thing in the sheet, a client who sets Dinner and taps a tile at 12:40 gets it in Lunch. The code comment says "into this sheet's meal", so this is probably a bug. But changing it is behaviour, so it needs your scope call. Not drawn as changed.
+- **Founder · "Enter barcode #" moves** from its own row to the Food label line. This is a placement change to something drawn in round 3, so please OK it.
+- **Architect · keyboard.** Frame 6 needs the sheet's bottom to follow `visualViewport` while the keyboard is up, so the footer sits on the keyboard. There is no `@capacitor/keyboard` and `contentInset` is `never`, so a fixed 92dvh sheet leaves the footer under the keyboard today. Please confirm the approach (a `--kb-inset` var from `visualViewport`, the same signal `useKeyboardOpen` already reads).
+- **PM · calories hidden.** The Calories field stays visible and required when the coach hides calories (shipped). Out of scope; noted for after the redesign, next to the burned-kcal question.
+- **Marketing · "cal" → "kcal"** in result rows and Quick add tiles.
+
+Skills used:
+- gardnr-design (docs/design-system.md, read in full incl. B4)
+- figma-use
+- apple-design (sheets, 44 pt targets, keyboard avoidance; its translucent-sheet advice is rejected by B4)
+- ui-ux-pro-max §8 Forms & Feedback (visible labels, error under the field, focus-management, input height ≥ 44, keep input on error)
