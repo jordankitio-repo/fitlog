@@ -1,0 +1,127 @@
+# Today tab template: team log
+
+## 2026-12-10 · Architect
+
+- Wrote `architecture-review.md` (feasibility, before any build). The template as the verdict amends it needs no migration and no function deploy. Two parts are bigger than they look: the meal summary row, whose diary actions have no home yet, and offline/load-error, which doesn't exist today because a failed read renders as an empty day.
+- Skills used: none loaded. This was a code-reading review. I applied `change-impact` by hand to `todayCells` (only Log.jsx calls it; the landing mocks copy its strings) and `security-review` by hand to the `nutrition-coach` / `ai_cache` path.
+
+## Designer, 2026-12-11: card border on glass (design-verdict.md, "Card border")
+
+- Compared A (current), B (gradient stroke), C (no stroke), D (faint hairline + bright top), E (D + shadow / ink hairline) in Figma, 78:2 to 78:2863. FULL frames untouched.
+- Recommendation, both themes: D. Sides white 6% / 50%, top white 15% / 95%, 1px, per-side CSS border colour. Dark cannot go strokeless (fill vs backdrop 1.03–1.11:1). B's gradient loses the bottom edge and is a banned gradient border. design-system.md B4 + glass tokens updated (`--glass-card-border` lowered, `--glass-card-border-top` added). Waiting on the founder before it goes on the FULL frames.
+
+## Open questions
+
+- **Designer (ux.md), 2026-12-10 · where do the diary actions go?** The meal summary row replaces inline per-food edit/delete, drag between meals, multi-select (save as meal, group, move, delete), logged-meal containers (repeat, save, move), coach suggestion slots in empty meals, Quick add, Copy from day and Scan barcode. Proposal: a `MealSheet` (tap a meal row) for per-food and per-meal actions, and a `Log food` sheet that holds today's form (search, scan, Quick add, Copy day). Draw both before slice 6. Reason: without them the build silently drops shipped features.
+- **Designer, 2026-12-10 · empty meal slots vs coach suggestions.** Today an empty slot shows the coach's suggested meals (`inlineForSlots`), but the template shows "Not logged yet + Add". Proposal: keep the suggestion in the empty slot's "+ Add" sheet, next to "Same as yesterday". Reason: suggested meals is a shipped coach feature.
+- **Designer, 2026-12-10 · week strip has no calendar jump.** `DayStepper`'s date picker goes away, so reaching 3 months back takes about 13 swipes. Proposal: keep a calendar IconButton at the strip's end. Also, the "before signup" lower bound must be `min(profile.created_at, earliest history_imports.date_from)`, or a migrated client loses sight of their imported days.
+- **Designer, 2026-12-10 · pinned bar breakpoint.** The verdict says phone widths only, but its matrix says "768: pinned bar still OK". Pick one rule. My proposal: pinned below 1280, in the header at 1280 and up, matching the drawn web frame.
+- **Designer, 2026-12-10 · iOS setup-guide row** (`Log.jsx:2097-2120`) isn't in the template. It shares the check-in pointer's slot. Place both.
+- **PM, 2026-12-10 · day note to coach (coach change E) needs a migration.** It needs a new `day_notes` table, RLS, `delete-account` and a ClientView read: size M, 1 migration and 1 function deploy. Proposal: its own slice after #12, not inside it. Reason: it breaks #12's "no migration, no deploy" envelope, and it needs coach-side UI before it has any value.
+- **PM, 2026-12-10 · AI feedback retirement and `ai_cache`.** I agree with Q3's sequencing. But `ai_cache` (Haiku replies derived from food logs) is neither in `delete-account` nor FK-cascaded, and it is never purged. Proposal: fix it with #12's go-live, by dropping the table once the function is deleted, or by adding it to `delete-account` if the function stays. Don't leave it for a later cleanup. Reason: an erasure gap in consumer health data under WA MHMDA.
+
+- **Founder + marketing (words), 2026-12-10 · merged Activity button label.** Founder asked for "Add activity"; coach (already) and designer recommend keeping the shipped "Log workout" (`today.workouts.add`). Reason: the section also holds Steps and Weight, which this button cannot add, and every create verb on Today is "Log". Founder decides; marketing owns the key. See design-verdict.md "Founder ask: merge Activity and Workouts".
+- **PM, 2026-12-10 · `hideCalories` and burned kcal.** Shipped workout rows and form show calories burned even when the coach hides calories (Log.jsx:2131, ~2163). The redesign keeps this (scope rule). Designer withdraws the workout half of round-2 blocker 1. Question for after the redesign: should a coach's hide-calories setting also hide burned kcal? It is a behaviour change, so it needs your scope call.
+
+## Founder decisions, 2026-12-10
+
+**Scope rule (overrides any review that proposes new behaviour):** the Today redesign changes the *look*, not the features. Every feature the shipped Today page has stays, including:
+- the per-food edit, delete and move actions
+- multi-select
+- logged-meal containers
+- coach suggestion slots
+- Quick add, Copy day and Scan barcode
+- Repeat meal and Save as meal
+- Workouts, Measurements and Progress photos
+- the check-in pointer and the setup-guide row
+- Mark day complete
+
+The redesign is only about how these come together on the page. No new features ride along in it.
+
+Coach review asks, all declined:
+- **Mark-day-complete hint rewording:** no. The shipped copy stays.
+- **Hide workout kcal from clients:** no.
+- **Coach switch to hide "kg to goal":** no.
+- **"Same as yesterday" per meal:** no. The existing Repeat meal button already covers it, and the redesign must keep it reachable.
+- **Day note to coach:** no.
+
+**Consequence for design:** the open item from the architecture review becomes a hard requirement for the next design pass. Where the diary actions go (the meal-row tap sheet and the Log food sheet) has to be drawn, with every shipped action placed.
+
+## Founder decisions, 2026-12-10 (later)
+
+- Activity and Workouts are one section. It mirrors Nutrition: the tiles act as the chart, and each workout session is listed straight under them. There is no "Workouts" heading. The header button sits beside "Activity" and is the same muted component as Measurements' "Log", now with a plus icon on both. Label: "Log workout" (coach and designer recommendation; founder suggested "Add activity", so the founder may still overrule). It opens the existing New workout form.
+- The bottom island (the shipped floating tab bar, `.gnav-bottom` in src/index.css) is NOT part of the redesign. Templates draw it exactly as it ships. The redesign covers the page content only.
+
+## Founder decisions, 2026-12-10 (round 3)
+
+- Scan barcode lives only inside Add food. The page-level button is gone; Copy day stays in the diary.
+- Phone top bar removed on every page. The bell and the profile avatar move into each page's title row (Profile shows the bell only). The desktop bar (768 and up) is unchanged.
+- The Activity and Measurements header buttons both read "+ Log" (screen-reader labels "Log a workout" / "Log measurements").
+- Add food gets a "Saved meals (n)" button beside Scan barcode. It opens the same Saved meals sheet with the hint "Adding to {Meal}", and Log goes straight into that meal, after which both sheets close. From the page's Saved meals button, Log keeps the shipped "Log to:" meal picker.
+
+## Founder decision, 2026-12-10 (round 4, a preference for this page, not a rule)
+
+- The diary footer sits on one line. Coached: Copy day, then Mark day complete. Solo: AI (icon), then Copy day (icon), then Mark day complete. On phones the AI and Copy buttons are icon-only so the row fits at 320. The done label becomes "Day complete" (marketing to confirm). The hint stays under the row.
+
+## Polish pass, 2026-12-10 (Impeccable polish + UI UX Pro Max checklist, checked against docs/design-system.md)
+
+- Spacing: 12px inside a group, 28px above each section heading (it was a flat 14px everywhere).
+- Contrast: "+ Add food to this meal" and "2 more" moved from faint (~2.4:1) to muted (~5:1).
+- Type: every 12px text moved to the ramp (13px); row meta lines use Regular weight, not Medium.
+- Activity tiles have equal heights.
+- The coach's suggested meal is a row inside the meals panel, not a box nested in it (A1).
+- Missing states added: the measured-today 2×3 grid with the "…" menu (Solo AI frame) and the 28-day re-measure reminder (Calories hidden frame).
+- Calories hidden: workout rows keep their kcal, as shipped.
+- For the build: "…" and the other small controls need 44px hit areas; the 320px footer row hides the check glyph.
+
+## Spacing pass, 2026-12-10 (founder-shared reel: "your gaps are random")
+
+Five rules from the reel: one scale, group close, three spacing sizes per screen, pad big text, snap to 8. Rules 1, 2 and 4 were already covered by docs/design-system.md (numeric scale, A3) and the polish pass. Rules 3 and 5 were not: the page used 5, 11, 14, 18, 20 and 28 px between blocks.
+
+Applied to every Today frame:
+- Page layout uses three sizes only: 8 (inside a group: heading to its card, card to card, row padding), 16 (screen gutter and card padding, tiles included), 32 (between sections).
+- 2/4/6 stay inside controls and chips (design-system.md "sub-8px steps"); button interiors keep 10/12.
+- Screen gutter moved from 20 to 16, which also gives the one-line diary footer 8 px more room.
+
+Open: whether "three layout sizes per screen, on the 8 grid" becomes a rule in docs/design-system.md. That is the designer's call.
+
+## 2026-12-10 · PM (apple-design skill review, see pm-review.md)
+
+- **Designer, 2026-12-10 · (d) translucent pinned Log food bar.** PM proposes keeping it solid. Reason: it would stack directly above the frosted island, and `index.css:1666` already records why frosting was removed from the top nav. Your call.
+- **Designer, 2026-12-10 · 28px tracking.** Is it a Today-only value or a type-ramp change in `docs/design-system.md`? A ramp change restyles every page.
+- **Architect, 2026-12-10 · Reduce Transparency in WKWebView.** Before ticket (b) is built: does iOS WebKit expose `prefers-reduced-transparency`? If not, a Capacitor `UIAccessibility.isReduceTransparencyEnabled` bridge does the same job.
+- **Founder · swipe-down to dismiss.** PM recommends Out (park it with a trigger).
+
+## Founder decisions, 2026-12-10 (apple-design review)
+
+- Swipe-down to dismiss sheets: BACKLOG. It is not part of the Today redesign. The designer's spring values are recorded in design-verdict.md for when it comes back.
+- Fix now, on their own branch: (1) the food-row DragOverlay drop animation ignores reduced motion; (2) the sheet body has no overscroll-behavior: contain, so an over-scroll at the top chains to the page.
+
+- 2026-12-11: founder removed the date line under "Today" (the week strip already shows the selected day). On a past day the title itself becomes the date, as shipped ("Wed, Dec 9"), so nothing is lost.
+
+## Founder decision, 2026-12-11: Liquid Glass direction
+
+- Chosen: "ambient + frosted cards" (Figma 63:2 light, 63:308 dark). A blurred colour wash in the macro colours behind the page, frosted translucent cards, and glass on the island and the pinned buttons.
+- Saved meals and Log food stay mostly opaque (88–94%) so they stay legible over content.
+- Founder accepted: the island change is fine (it was already translucent); iPhone gets blur + highlight but no lens refraction; blur cost on older phones gets handled at build (frost only on-screen cards or a lighter blur); contrast checks are needed (grey text on frosted panels, protein red over the pink wash).
+- This overrides two design-system rules for this direction: "no decorative glass" and "gradients only on milestones". docs/design-system.md needs updating.
+
+## Designer, 2026-12-11: Liquid Glass contrast pass and rollout (design-verdict.md, "Liquid Glass direction")
+
+- **Done:** contrast pass, rollout spec, and design-system.md B4 + glass tokens. Pinned buttons measured at the founder's 72% / 80%.
+- **Founder, for information:**
+  - Log food's fill changes, keeping the 80% opacity and the white label: #14532d (light) / #166534 (dark).
+  - The frame's #176633 / #21c45e fail (4.47 / 2.04–3.19).
+  - Saved meals at 72% passes (dark worst 6.67). The ghost of the row behind it goes away with the required 20px backdrop blur.
+
+- **2026-12-11 · Founder: card border D approved, applied to all six FULL frames.** Every glass card and glass chip now has a fainter edge on the sides and bottom, plus a brighter top edge (side stroke white .06 dark / .50 light, inside; inner shadow y1, white .10 / .90). The selected day keeps its green stroke and gains the top edge. The Select-mode bar was still solid and is now a frosted card too.
+
+## Open questions
+
+- **PM, 2026-12-11 · Reduce Transparency in the Safari PWA.** iOS Safari exposes no signal, so a PWA user with Reduce Transparency on still gets glass. Increase Contrast does work through `prefers-contrast: more`. Proposal: accept that for launch, because the native app gets the Capacitor bridge. An Appearance "Solid" option would be a new feature, so it is your scope call.
+- **Architect, 2026-12-11 · ambient layer build.**
+  - Proposal: stacked `radial-gradient`s on one fixed layer (stops in design-system.md glass tokens), and no `backdrop-filter` on cards. Blur goes only on the island, the pinned buttons and a sticky select bar.
+  - Please confirm two things:
+    - a `position: fixed` layer behind a scrolling WKWebView body does not repaint on scroll;
+    - `prefers-contrast: more` reaches the WKWebView.
+- **Designer's own 2026-12-10 verdict (d), "translucent pinned strip: DISCARD"** is superseded by the founder's decision. Closed.

@@ -1,0 +1,94 @@
+# Today template: copy deck
+
+Marketing, 2026-12-10. Reads: `design-verdict.md` (Copy keys + limits), `docs/design-system.md` rule 0 (no em dash in strings; "—" only as an empty value), `src/pages/Log.jsx`, `src/utils/todayCells.js`, `src/utils/firstWeekCopy.js`, `src/utils/reelPolishCopy.js`. Voice: plain, client-facing, no grading words, no guilt around misses or over-target days.
+
+SHIPPED = already in code, keep verbatim. NEW = engineer pastes. CHANGED = drawn text I would not ship as drawn; the final string is in the table.
+
+## Copy deck
+
+| Key | Final string | Status | Len | Limit | Note |
+|---|---|---|---|---|---|
+| `today.title` | Today | SHIPPED | 5 | | Past day: day label ("Mon, Dec 8"), as Log.jsx does. |
+| `today.date` | Tue, Dec 9 | SHIPPED | 10 | | Formatted date, not a string. |
+| `today.checkinDue` | Weekly check-in due Fri | SHIPPED | 23 | | `firstWeekCopy.client.today.checkinDue(cadence, day)`. At 320 it must truncate or wrap to 2 lines, never push the chevron out. |
+| `today.nutrition.heading` | Nutrition | NEW | 9 | 12 | |
+| `today.nutrition.calories.of` | of 2,100 kcal | SHIPPED (format) | 13 | | Today's `todayCells` gives "of 2,100" with no unit. Add " kcal" on the ring only. |
+| `today.nutrition.noTarget` | No target | SHIPPED | 9 | | Same for ring and macros. Grey, not amber. |
+| `today.meals.empty.title` | No meals yet | NEW | 12 | 20 | Replaces shipped "Nothing logged yet today" (24) on this screen. |
+| `today.meals.empty.body` | Meals show up here once you log them. | CHANGED | 37 | 60, one line at 375 | Drawn line is 49 chars and lists "snacks", but the slot is labelled "Snack". Drawn line likely wraps at 375 inside the card padding (about 44 chars fit at `--text-sm`). |
+| `today.meal.notLogged` | Not logged | CHANGED | 10 | 16 | Drawn "Not logged yet" is a third variant. Unify with the activity tiles. |
+| `today.meal.add` | Add | NEW | 3 | 6 | Aria-label per row: "Add to Breakfast" etc. (see below). |
+| `today.meal.addAria` | Add to {meal} | NEW | 18 max | | Screen reader only. |
+| `today.dayComplete.button` | Mark day complete | SHIPPED | 17 | | Existing key, unchanged. |
+| `today.dayComplete.done` | Day marked complete. Tap to undo | SHIPPED | 32 | | Unchanged. |
+| `today.dayComplete.hint` | Your coach sees when you mark your day complete. | SHIPPED | 49 | | `dayCompleteHintNoName`. With a name: "{First} sees when you mark your day complete." Wraps to 2 lines at 320, fine under the button. |
+| `today.activity.heading` | Activity | NEW | 8 | | Omitted when 0 tiles are visible. |
+| `today.tile.steps.of` | of 10,000 | SHIPPED (format) | 9 | | Must hold "12,450" and "of 10,000" in a third-width tile at 320 (see section 4). |
+| `today.tile.cardio.of` | of 40 min | SHIPPED (format) | 9 | | Daily target, per verdict change 6. |
+| `today.tile.weight.toGoal` | 0.7 kg to goal | CHANGED | 14 | | Shipped sub is "0.7 to go" / "0.4 below goal" with no unit (todayCells). Proposed: "{n} {unit} to goal" and "{n} {unit} past goal". Also "At goal" (SHIPPED). |
+| `today.tile.weight.last` | Last Dec 6 | SHIPPED | 10 | | Coached, not logged today. |
+| `today.tile.notLogged` | Not logged | SHIPPED | 10 | | Solo, not logged. |
+| `today.tile.empty` | — | SHIPPED | 1 | | Empty value only. |
+| `today.links.workout` | Log a workout | SHIPPED | 13 | | `REEL_TODAY.workoutLink`. |
+| `today.links.steps` | Log steps | SHIPPED | 9 | | `REEL_TODAY.stepsLink`. |
+| `today.links.weight` | Log weight | SHIPPED | 10 | | `REEL_TODAY.weightLink`. |
+| `today.links.label` | Log something else | SHIPPED | 18 | | Screen-reader name of the link row. |
+| `today.workouts.heading` | Workouts | SHIPPED | 8 | | |
+| `today.workouts.empty` | No workouts yet. | SHIPPED | 16 | | |
+| `today.workouts.add` | Log workout | SHIPPED | 11 | | Shipped is "+ Log workout" (plus is an icon, not typed). |
+| `today.workouts.rowMeta` | {Type} · Logged by you | CHANGED | | | See section 2. "Not cardio" is not a label a client should read. |
+| `today.measurements.heading` | Measurements | SHIPPED | 12 | | |
+| `today.measurements.log` | Log | SHIPPED (check) | 3 | | Add aria-label "Log measurements". |
+| `today.measurements.due` | It's been 31 days since your last measurements. A good time to update them. | SHIPPED | 75 | | `{n}` is a number from `measurementStatus`. Wraps to 3 lines at 320; acceptable in a callout. |
+| `today.photos.heading` | Progress photos | SHIPPED | 15 | | |
+| `today.photos.last` | Last set Dec 1 | SHIPPED | 14 | | |
+| `today.photos.none` | Front, side and back | SHIPPED | 20 | | |
+| `today.cta.logFood` | Log food | NEW (as pinned label) | 8 | 12 | Primary. The one green on the page. |
+| `today.cta.savedMeals` | Saved meals | SHIPPED (without the count) | 11 | 12 | Drop the "(n)" in the pinned bar; it will not fit with Log food at 320. Count stays inside the sheet. |
+| `today.notice.offline` | You're offline. Reconnect to log. | CHANGED | 33 | | See section 2. The drawn line promises a save the app does not make. |
+| `today.notice.loadFailed` | Couldn't load today. | NEW | 20 | | When a past day is open, use "Couldn't load that day." |
+| `today.notice.retry` | Try again | SHIPPED | 9 | | Same label as existing toasts. |
+
+## Strings to change, with reasons
+
+1. **Offline notice.** Drawn: "You're offline. What you log saves when you're back." The code has no write queue. `featurePagesContent.js` lists offline as NOT claimed anywhere, and the service worker precache is not a product promise. A client who logs a meal on a train and loses it will not forgive that line. Final: "You're offline. Reconnect to log." (33). Plain, true, no blame.
+2. **Meals empty body.** Drawn: "Breakfast, lunch, dinner and snacks show up here." Final: "Meals show up here once you log them." Shorter (49 to 37), fits one line at 375, and drops the plural "snacks" that does not match the "Snack" slot label. If the designer wants the slot names named, use "Your meals show up here." and let the empty slot rows do the naming.
+3. **Meal "Not logged yet" to "Not logged".** "Yet" adds an expectation, which reads as a nudge on a day the client is not logging. It also makes a third string for the same state ("Not logged" on tiles, "Nothing logged yet today" in the shipped empty card). Final: "Not logged" everywhere. Saves 4 chars at 320.
+4. **Weight sub.** Drawn "0.7 kg to goal" is clearer than what ships ("0.7 to go", no unit), and the unit matters because the tile's value may be in lb while the goal is in kg. The shipped "0.4 below goal" is direction language that is wrong for a bulk. Final: "{n} {unit} to goal" either side of the goal, or "{n} {unit} past goal" if the founder wants the side said. I recommend "to goal" both ways so the line never reads as good or bad. Engineer: this touches `todayCells.js` and its test; PM to confirm it is in scope.
+5. **Workouts row meta, "Not cardio · Logged by you".** Cannot tell what this is. If it is a type label, a negative type ("Not cardio") is jargon and reads like an error. Final: type name as the client logged it ("Strength", "Run") then " · Logged by you" only on a coached account where the coach also writes entries. Otherwise omit the source. Designer to confirm what the Figma row stands for.
+6. **Saved meals count.** Shipped button is "Saved meals (3)". In the pinned pair the count is dropped (see table).
+7. **"of 2,100 kcal".** Fine, but the unit exists only on the ring. Macro rows stay "of 160g" as shipped. Do not add "kcal" to the macro rows.
+8. **Over-target.** No string. No "over", no "left", no "remaining", no tone (verdict change 4 already says so). The ring numeral and "of 2,100 kcal" carry it. Screen reader label: "Calories 2,350 of 2,100". Do not add "over".
+9. **Check-in pointer.** "Weekly check-in due Fri" is a date, not a nag. Once the day passes unsubmitted, keep the shipped wording on the due day only; do not add "overdue" or "missed" to this screen.
+
+## Inconsistencies
+
+| Pair | Verdict |
+|---|---|
+| "Log workout" (button) vs "Log a workout" (link row) | Both shipped, different jobs. The link row is `REEL_TODAY` (tested, verbatim from reel-polish copy.md): "Log a workout · Log steps · Log weight". The button is the empty-state action. Leave both. If one pass is wanted, change the link, not the button, but that reopens a tested file, so I would not. |
+| "Not logged" (tiles) vs "Not logged yet" (meals) | Make both "Not logged". |
+| "Snack" (slot label in `meals.js`) vs "snacks" (empty body) | Fixed by dropping the list from the empty body. |
+| "Nothing logged yet today" (shipped Log empty card) vs "No meals yet" (template) | Different screens once the template ships; on Today use only "No meals yet". Retire the old line there. |
+| "Last Dec 6" vs "Last set Dec 1" | Different objects (weigh-in vs photos). Fine. |
+| "Log" (measurements button) vs "Log food" / "Log workout" | A bare "Log" under a "Measurements" heading is clear; add `aria-label="Log measurements"`. |
+| "to go" (shipped weight) vs "to goal" (drawn) | Use "to goal". |
+| "Saved meals" with and without count | Count inside the sheet only. |
+
+## Fails at 320 px or breaks a limit
+
+- `today.meals.empty.body` (drawn): within the 60 limit on paper, but 49 chars cannot be one line at 375 with card padding, so it breaks the "one line at 375" requirement. Fixed by the shorter string (37).
+- `today.tile.weight.toGoal` "0.7 kg to goal" (14) in a third-width tile at 320 (about 88 px of text width): will wrap or clip at `--text-xs`. Allow 2 lines for the sub, or fall to the 2 + 1 layout the verdict already allows. The tile value row also has to hold "104.6 kg" with unit. Needs a size check in the build.
+- `of 10,000` under "12,450" in a third-width tile at 320: tight. Verdict's fallback (2 + 1) applies.
+- `today.checkinDue` "Weekly check-in due Fri": 23 chars plus icon and chevron at 320 is about 250 px of a 288 px row. Holds at `--text-sm`, but "Biweekly check-in due Wed" (25) may not. Allow one wrap.
+- `today.measurements.due` (75 chars): 3 lines at 320 in a callout. Not a limit break (no limit set), but check the callout does not push Progress photos off the first scroll.
+- Pinned bar: "Saved meals" (11) + "Log food" (8) in two `md` buttons at 320 with a 12 px gap and 16 px side padding: 288 px total, each button ~138 px. "Saved meals" at `--text-sm` medium is about 80 px. Holds, but only without the "(n)" count and without an icon. Keep both icon-free in the pinned bar.
+- `today.notice.offline` (33) and `today.notice.loadFailed` + "Try again" on one row: wraps to 2 lines at 320; Notice must allow that.
+
+No string breaks a designer limit on character count. The one that fails by fit, not count, is the meals empty body.
+
+## Rules check
+
+- No em dash in any string. "—" appears only as `today.tile.empty`.
+- Middle dot is used only as a separator in the link row and workout meta, both shipped patterns.
+- No grading words (over, under, missed, behind, good, bad), no streak-loss lines, no price, trial or card.
+- Nothing claims offline saving, sync speed, or anything the code does not do.

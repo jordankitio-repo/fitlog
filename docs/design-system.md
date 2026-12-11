@@ -84,7 +84,16 @@ preferences; treat them as broken output.
 - **Amber, not red, for a recoverable "paused / needs attention" state** — clean
   card + `var(--color-warning-dim)` + an amber-stroked SVG glyph. Red
   (`--color-error`) is too alarming for something the user fixes by acting.
-- **Gradients only on streak and milestone cards.**
+- **Gradients in exactly two places:** the milestone card (the earned
+  celebration) and the **ambient layer** behind a glass page (B4). Never on a
+  card, control, button, text, chart fill, border or edge fade. Controls keep
+  their constant `--control-sheen` (D2), and edge fades are masks (F8).
+  (Founder decision 2026-12-11, Liquid Glass direction. Until then this line
+  read "gradients only on streak and milestone cards".)
+- **Glass is a material for the whole page, not decoration on one element.**
+  A frosted card is allowed only on a page that carries the ambient layer, and
+  then every panel on that page is frosted (B4). A lone frosted card on a solid
+  page, or a frosted panel inside a sheet, is still rejected.
 - **The growth motif** (leaf, laurel) on milestones, streaks, empty states and
   celebrations — not on every screen.
 
@@ -228,6 +237,85 @@ must never shout louder than a person who has stopped eating.
 problem as one. **The number carries volume, the tone carries kind** — two
 channels, no overlap. Order is fixed, not sorted by count: a bar read daily
 should not move. Zero renders nothing. Plurals are written per call site.
+
+**B4. The ambient layer and glass (Liquid Glass, founder decision 2026-12-11).**
+Glass is one switch for the whole page, `:root[data-material="glass"]`. When
+the switch is off, the page renders the solid system exactly as before. Every
+value below was measured at the worst scroll position, over the darkest or
+lightest part of the wash. The measurements are in
+`docs/features/today-template/design-verdict.md` under "Liquid Glass
+direction". Change any opacity here and you re-measure.
+
+*Layers, back to front:*
+
+1. **Ambient layer.**
+   - One `position: fixed; inset: 0` layer per page, fixed to the VIEWPORT so
+     it never scrolls. The contrast guarantee holds at any scroll position, and
+     the layer never repaints.
+   - Five soft discs in the macro hues, built as stacked `radial-gradient`s.
+     No `filter: blur`.
+   - It never animates.
+   - Page base is `--ambient-bg`.
+2. **Glass card** (every Panel on the page).
+   - `--glass-card-bg` plus a 1px `--glass-card-border`, radius 8.
+   - **The edge is top-lit, not uniform** (Card border, 2026-12-11):
+     `border: 1px solid var(--glass-card-border);
+     border-top-color: var(--glass-card-border-top);`. A faint hairline on
+     three sides keeps the silhouette, and a brighter top edge reads as light
+     catching the material. Per-side colour, never a gradient border.
+   - The edge is required in dark: the card fill alone separates from the
+     backdrop by only 1.03 to 1.11:1, so with no stroke the tiles dissolve.
+   - Only Panels and glass-card chips draw it. Nothing inside a glass card
+     gets its own glass edge or frost (A1, and a light translucent surface
+     never stacks on another). Groups inside a card use the row divider.
+   - **No `backdrop-filter`.** Over the already-soft wash, a 15px blur changes
+     the card by at most 1.4/255, so the fill alone is the frost.
+3. **Glass over content** (the island, the pinned Saved meals / Log food, any
+   sticky bar).
+   - These DO need `--glass-blur`, because page content scrolls under them.
+   - Without the blur, the row behind shows through as a 2.37:1 ghost.
+4. **Sheets, modals and dialogs stay SOLID** (`--color-surface`, shipped scrim).
+   - They sit over arbitrary text, where no translucency can guarantee 4.5:1.
+   - Forms need the D0 ramp.
+
+*Rules:*
+
+- **No muted or faint text directly on the ambient layer.** Text with no card
+  behind it is `--color-text` or `--color-text-dim`.
+  - Weekday labels and future-day numerals are text-dim.
+  - Future days are told apart by `--weight-normal`, not by a fainter grey.
+- **`--color-faint` is never readable text in glass mode.** It is for disabled
+  controls only.
+- **A chip or small control on the ambient layer takes the glass-card fill**
+  (Select, the selected day, "+ Log"), never a thinner white. A white-8% chip
+  measured 2.24:1 in dark.
+- **Tints layer on top of the frost, not instead of it.** A reminder card is
+  `linear-gradient(var(--color-primary-dim), var(--color-primary-dim)),
+  var(--glass-card-bg)`. That is a flat tint, so it is not a gradient under the
+  rule above.
+- **Glass mode retunes four text tokens.** At the shipped values they fail on
+  frost:
+
+  | Token | Light (glass) | Dark (glass) | Why |
+  |---|---|---|---|
+  | `--color-muted` | `#50555a` (was #5f6469) | `#acacac` (was #888) | dark #888 = 3.74 on a card. Light island labels = 4.09 |
+  | `--color-success` | `#166534` (was #15803d) | unchanged | light 4.07 on a card |
+  | `--color-warning` | `#92400e` (was #b45309) | unchanged | light 4.08 |
+  | `--color-over` | `#9a3412` (was #c2410c) | unchanged | light 4.20 |
+
+- **Fallback = the attribute removed.** Solid cards, no ambient layer, no
+  `backdrop-filter`, shipped text tokens. Triggers:
+  - `prefers-reduced-transparency: reduce` (Chromium only)
+  - `prefers-contrast: more` (Safari / WKWebView honour it)
+  - iOS Reduce Transparency, read through Capacitor
+- **Out of scope.**
+  - The desktop top bar stays solid (`index.css` App navigation note).
+  - Coach pages are not glass until the founder says so.
+
+This overrides the earlier "no decorative glass" stance, which was never written
+in this file. It lived in the top-bar comment and in Today reviews. The
+reasons in that comment still stand for the top bar. The difference here is
+that blur only goes where content passes under it.
 
 ---
 
@@ -887,6 +975,39 @@ block. **Never hardcode a hex** — ESLint blocks it.
 | Status | `--color-success`, `--color-warning`, `--color-warning-dim`, `--color-error` |
 | Compliance "over target" | `--color-over` |
 
+### Glass tokens (only under `:root[data-material="glass"]`, B4)
+
+| Token | Light | Dark |
+|---|---|---|
+| `--ambient-bg` (page base) | `#edf2ed` | `#0a0d0b` |
+| `--ambient-1` green, top-left | `rgba(34,197,94,.45)` | `rgba(34,197,94,.35)` |
+| `--ambient-2` carbs, right | `rgba(226,213,176,.55)` | `rgba(226,213,176,.25)` |
+| `--ambient-3` protein, left-middle | `rgba(248,113,113,.30)` | `rgba(248,113,113,.22)` |
+| `--ambient-4` fat, right-lower | `rgba(251,146,60,.32)` | `rgba(251,146,60,.22)` |
+| `--ambient-5` green, bottom | `rgba(34,197,94,.40)` | `rgba(34,197,94,.30)` |
+| `--ambient-r` (disc radius) | `160px` up to 767; `clamp(160px, 21vw, 280px)` from 768 | same |
+| `--glass-card-bg` | `rgba(255,255,255,.55)` | `rgba(26,26,26,.45)` |
+| `--glass-card-border` (left, right, bottom) | `rgba(255,255,255,.50)` (was .70) | `rgba(255,255,255,.06)` (was .08) |
+| `--glass-card-border-top` | `rgba(255,255,255,.95)` | `rgba(255,255,255,.15)` |
+| `--glass-island-bg` | `rgba(255,255,255,.22)` | `rgba(20,20,20,.18)` |
+| `--glass-island-border` | `rgba(255,255,255,.50)` | `rgba(255,255,255,.12)` |
+| `--glass-pinned-bg` (Saved meals) | `rgba(255,255,255,.72)` | `rgba(23,23,23,.72)` |
+| `--glass-pinned-accent-bg` (Log food) | `rgba(20,83,45,.80)` (#14532d) | `rgba(22,101,52,.80)` (#166534) |
+| `--glass-pinned-border` | `rgba(255,255,255,.50)` | `rgba(255,255,255,.14)` |
+| `--glass-blur` (over content only) | `blur(20px) saturate(180%)` | same |
+
+Disc centres, as a % of the viewport: 1 (20.5%, 11.8%) · 2 (94.9%, 32.0%) ·
+3 (25.6%, 68.7%) · 4 (94.9%, 86.5%) · 5 (48.7%, 107.8%). Each disc's alpha
+falls off as op × 0.98 / 0.84 / 0.50 / 0.16 / 0.02 / 0 at 0.52 / 0.76 / 1.00 /
+1.24 / 1.48 / 1.71 × `--ambient-r`. That curve is the Figma layer-blur-90 disc.
+
+**Floors, not suggestions:**
+- Card opacity never goes below 55% (light) / 45% (dark).
+- Blob opacity never goes above the table.
+- The pinned accent never gets lighter than the table. The frame's bright
+  `#21c45e` at 80% under a white label measured 2.04–3.19:1.
+- The Log food label stays white (`--color-on-primary-fill`).
+
 **Light `--color-success` is `#15803d` (green-700), not `#16a34a`** (Dec 4 2026).
 Status words like "Done" are normal-size text and need 4.5:1; #16a34a gave
 3.20:1 on the `#fbfcfb` card. #15803d gives 4.88:1 on the card, 4.59:1 on the
@@ -1068,6 +1189,12 @@ Each carries an `eslint-disable` with a reason. Leave them alone:
   always-dark, full-bleed, and excluded from tokenization. `data-theme` does not
   affect it.
 - **SVG `stroke=`/`fill=` attributes** and `--gw-accent` custom properties.
+- **The ambient hues** (`--ambient-1` … `-5`). They are the DARK metric hues in
+  both themes on purpose. The light metric tokens are darkened for text on
+  white, and they would muddy the wash. They are background, never text and
+  never a data mark, so the "metric tokens are fill colours" rule is not
+  touched. They are `rgba()` in `index.css` and are not to be "tokenised" to the
+  metric variables.
 
 ## Enforcement
 
