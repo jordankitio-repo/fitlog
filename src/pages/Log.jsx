@@ -15,6 +15,7 @@ import SoloUpgrade from '../components/SoloUpgrade'
 import { toLocalDateString, parseLocalDateString, addDays } from '../utils/dateHelpers'
 import { measurementStatus } from '../utils/measurementCadence'
 import { refreshNotifications } from '../utils/notifyRefresh'
+import { quickAddRow } from '../utils/quickAdd'
 import { MEALS, mealForHour, groupEntriesByMeal, groupLoggedMeals, formatServing } from '../utils/meals'
 import { itemsFromEntries, entriesFromItems, mealTotals, mealSignature } from '../utils/savedMeals'
 import { inlineForSlots, sortSuggestions, MEAL_LABEL } from '../utils/suggestedMeals'
@@ -712,18 +713,10 @@ function Log({ session, profile, hasSoloPremium = true }) {
   async function quickAddFood(item, key) {
     setQuickAddKey(key)
     const { data: { session: currentSession } } = await supabase.auth.getSession()
-    const { error } = await supabase.from('nutrition_log').insert([{
-      food: item.food,
-      calories: item.calories,
-      protein: item.protein,
-      carbs: item.carbs,
-      fat: item.fat,
-      serving_size: item.serving_size,
-      serving_unit: item.serving_unit,
-      meal: mealForHour(new Date().getHours()),
-      logged_date: selectedDate,
-      user_id: currentSession.user.id,
-    }])
+    // Into the sheet's Meal (utils/quickAdd), not the hour's.
+    const { error } = await supabase.from('nutrition_log').insert([
+      quickAddRow(item, { meal, date: selectedDate, userId: currentSession.user.id }),
+    ])
     if (error) { console.error('Error quick-adding food:', error); showToast('Couldn\'t add that. Try again.', 'error') }
     else { fetchEntries(); fetchFrequentFoods(); refreshNotifications() }
     setQuickAddKey(null)
