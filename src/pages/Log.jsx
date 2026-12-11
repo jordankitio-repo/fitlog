@@ -2251,7 +2251,7 @@ function Log({ session, profile, hasSoloPremium = true }) {
         <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
           {selectedContainerIds().size > 1 ? (
             <>
-              <p style={{ fontSize: 'var(--text-xs)', color: 'var(--color-error)', margin: 0 }}>
+              <p className="af-error">
                 These are in different meals. Choose items from one meal to group them.
               </p>
               <div><Button onClick={() => setGroupMenu(false)} variant="muted" size="sm">Back</Button></div>
@@ -2285,7 +2285,7 @@ function Log({ session, profile, hasSoloPremium = true }) {
           {selectedIds.size === 1 && (
             <Button onClick={() => { const e = entries.find(x => selectedIds.has(x.id)); exitSelect(); if (e) startEdit(e) }} variant="muted" size="sm">Edit</Button>
           )}
-          <Button onClick={deleteSelected} variant="muted" size="sm">Delete</Button>
+          <Button onClick={deleteSelected} variant="danger" size="sm">Delete</Button>
         </div>
       ))}
     </div>
