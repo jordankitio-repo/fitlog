@@ -63,9 +63,21 @@ html.native-app body.no-top-bar main { padding-top: var(--space-16) !important; 
 .today-head { display: flex; flex-direction: column; gap: var(--space-16); }
 .today-title-row { display: flex; align-items: center; justify-content: space-between; gap: var(--space-16); min-height: 44px; }
 .today-daytype { margin: var(--space-2) 0 0; font-size: var(--text-sm); color: var(--color-muted); }
-.today-head-utils { display: flex; align-items: center; gap: var(--space-8); }
-.today-head-avatar { display: inline-flex; border-radius: 50%; }
-.today-head-avatar:focus-visible { outline: 2px solid var(--color-primary); outline-offset: 2px; }
+.today-head-utils { display: flex; align-items: center; gap: 0; margin-right: calc(-1 * var(--space-6)); }
+/* The avatar: a 32px circle with initials in a 44px hit area, no underline
+   (a link, but the global link underline is for text). */
+.today-head-avatar {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 44px; height: 44px; border-radius: 50%; text-decoration: none;
+}
+.today-head-avatar:hover { opacity: 1; }
+.today-head-avatar:focus-visible { outline: 2px solid var(--color-primary); outline-offset: -4px; }
+/* The bell: a bare glyph (Figma 32:51 / 32:1246), not the top bar's filled
+   square. 44px hit area; the unread badge stays on its wrapper. */
+.today-head-utils .gnav-util--icon {
+  width: 44px; height: 44px; background-color: transparent; color: var(--color-text);
+}
+.today-head-utils .gnav-util--icon:hover { background-color: transparent; color: var(--color-text-dim); }
 .today-owed { display: flex; flex-direction: column; gap: var(--space-8); }
 
 .today-cols { display: flex; flex-direction: column; gap: var(--space-32); }

@@ -2343,7 +2343,7 @@ function Log({ session, profile, hasSoloPremium = true }) {
             <div className="today-head-utils">
               <NotificationCenter profile={profile} />
               <Link to="/profile" aria-label="Your profile" className="today-head-avatar">
-                <Avatar url={profile?.avatar_url} name={profile?.full_name} size={30} />
+                <Avatar url={profile?.avatar_url} name={profile?.full_name} size={32} />
               </Link>
             </div>
           )}
