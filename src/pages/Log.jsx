@@ -2931,7 +2931,7 @@ function Log({ session, profile, hasSoloPremium = true }) {
             </div>
           )}
           {copyFromDate && copyEntries.length === 0 && (
-            <p style={{ fontSize: 'var(--text-sm)', color: 'var(--color-muted)' }}>No entries for this day.</p>
+            <p style={{ fontSize: 'var(--text-base)', color: 'var(--color-muted)', margin: 0 }}>No entries for this day.</p>
           )}
           {copyEntries.map(e => {
             const on = selectedCopyIds.has(e.id)
