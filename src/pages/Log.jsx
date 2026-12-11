@@ -3045,12 +3045,19 @@ function Log({ session, profile, hasSoloPremium = true }) {
         )}
       >
         <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-12)' }}>
-          <div style={{ display: 'flex', gap: '6px', alignItems: 'center' }}>
-            <span style={{ fontSize: 'var(--text-sm)', color: 'var(--color-muted)', marginRight: '2px' }}>Unit:</span>
-            {['in', 'cm'].map(u => (
-              <button key={u} type="button" onClick={() => setMeas(Object.fromEntries(Object.entries(meas).map(([k, v]) => [k, k === 'unit' ? u : convertLengthValue(v, meas.unit, u)])))} style={{ ...pillBtnStyle, ...(meas.unit === u ? { backgroundColor: 'var(--color-primary-fill)', borderColor: 'var(--color-primary-fill)', color: 'var(--color-on-primary-fill)' } : {}) }}>{u}</button>
-            ))}
-          </div>
+          {/* Unit: a labelled select like Serving's and Weight's (QA 9).
+              Switching converts the values already typed, as the chips did. */}
+          {fieldLabel('Unit', (
+            <WheelSelect
+              label="Unit"
+              value={meas.unit}
+              onChange={(e) => { const u = e.target.value; setMeas(Object.fromEntries(Object.entries(meas).map(([k, v]) => [k, k === 'unit' ? u : convertLengthValue(v, meas.unit, u)]))) }}
+              style={{ ...inputStyle, width: '96px', cursor: 'pointer' }}
+            >
+              <option value="in">in</option>
+              <option value="cm">cm</option>
+            </WheelSelect>
+          ), { alignSelf: 'flex-start' })}
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: '10px' }}>
             {MEASUREMENT_SITES.map(s => (
               fieldLabel(`${s.label} (${meas.unit})`, <input type="number" value={meas[s.key]} onChange={e => setMeas({ ...meas, [s.key]: e.target.value })} placeholder="—" style={inputStyle} />, { key: s.key })
