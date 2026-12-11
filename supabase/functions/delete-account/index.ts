@@ -447,6 +447,10 @@ Deno.serve(async (req) => {
       `device_connections?user_id=eq.${uid}`,
       `device_metric_preferences?user_id=eq.${uid}`,
       `health_data_consents?user_id=eq.${uid}`,
+      // AI feedback replies generated from the user's food log (nutrition-coach).
+      // Also cascades from auth.users since 20261210000000, but listed so erasure
+      // does not depend on the FK being present.
+      `ai_cache?user_id=eq.${uid}`,
     ]
 
     // Every response IS checked, and a failure aborts before the auth user is
