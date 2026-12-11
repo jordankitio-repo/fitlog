@@ -2499,10 +2499,13 @@ function Log({ session, profile, hasSoloPremium = true }) {
 
       {/* The pinned pair, above the island (phone) or the bottom edge (to
           1279). Hidden while a page text field has the keyboard up. */}
-      {showPinnedBar && (
+      {/* Portalled to body: inside .page-fade-in its backdrop-filter could
+          only sample the page wrapper, never the content scrolling behind. */}
+      {showPinnedBar && createPortal(
         <div className={`today-bar${keyboardOpen ? ' is-hidden' : ''}`} aria-hidden={keyboardOpen || undefined}>
           {savedBtn}{logFoodBtn}
-        </div>
+        </div>,
+        document.body,
       )}
 
       {/* ---- Sheets. Solid (B4: sheets never take glass). ---- */}

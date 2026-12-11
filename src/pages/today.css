@@ -37,6 +37,11 @@
 }
 
 /* ---- Page frame ---------------------------------------------------------- */
+/* The shipped fade keeps its opacity effect alive with `forwards`, which makes
+   the page wrapper a backdrop root: a blurred child (the sticky select bar)
+   then samples nothing behind it. Without the fill the fade looks the same
+   and ends, because the base opacity is already 1. */
+.today-page.page-fade-in { animation-fill-mode: none; }
 .today-page {
   display: flex;
   flex-direction: column;
