@@ -89,10 +89,10 @@ html.native-app body.no-top-bar main { padding-top: var(--space-16) !important; 
   min-height: 32px; margin-bottom: var(--space-8);
 }
 .today-section-head h2 { font-size: var(--text-lg); font-weight: var(--weight-medium); color: var(--color-text); }
-.today-head-pair { display: inline-flex; gap: var(--space-8); margin-left: auto; }
-.today-head-pair + * { margin-left: 0; }
-.today-section-head > .btn + .today-head-pair { margin-left: var(--space-8); }
-.today-head-cancel { margin-left: auto; }
+/* Everything after the heading sits at the right end, in source order:
+   Select (or Cancel), then from 1280 Saved meals and Log food. */
+.today-section-head > h2 { margin-right: auto; }
+.today-head-pair { display: inline-flex; gap: var(--space-8); }
 
 /* ---- Cards --------------------------------------------------------------- */
 .today-card {
@@ -361,4 +361,7 @@ html body.has-bottom-nav.has-today-bar .ds-toast {
   .today-page.is-wide .today-cols { flex-direction: row; align-items: flex-start; gap: var(--space-32); }
   .today-page.is-wide .today-col-main { flex: 1 1 auto; }
   .today-page.is-wide .today-col-side { flex: 0 0 360px; width: 360px; }
+  /* Three tiles in 360px leave ~90px of text each: the phone's value size,
+     so a five-digit step count never meets the tile edge. */
+  .today-page.is-wide .today-col-side .tp-tile .tp-value { font-size: var(--text-lg); }
 }
