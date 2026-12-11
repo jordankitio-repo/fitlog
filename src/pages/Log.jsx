@@ -3036,9 +3036,11 @@ function Log({ session, profile, hasSoloPremium = true }) {
               {[savedWeight.weighed_at && `Weighed ${formatTime(savedWeight.weighed_at)}`, sourceOf(savedWeight) && (savedWeight.source === 'import' ? 'Imported' : `from ${sourceOf(savedWeight)}`)].filter(Boolean).join(' ')}
             </p>
           )}
-          <div style={{ display: 'flex', gap: 'var(--space-8)' }}>
-            <input ref={weightInputRef} type="number" inputMode="decimal" aria-label="Weight" value={weight} onChange={(e) => setWeight(e.target.value)} style={{ ...inputStyle, flex: 1, minWidth: 0 }} />
-            <WheelSelect aria-label="Unit" value={weightUnit} onChange={(e) => { setWeight(convertGoalValue(weight, weightUnit, e.target.value)); setWeightUnit(e.target.value) }} style={{ ...inputStyle, width: '80px', cursor: 'pointer' }}>
+          {/* The Serving row's layout (QA 8): a labelled amount that fills,
+              the unit select 96px beside it. */}
+          <div className="af-serving">
+            {fieldLabel('Weight', <input ref={weightInputRef} type="number" inputMode="decimal" value={weight} onChange={(e) => setWeight(e.target.value)} style={inputStyle} />, { flex: '1 1 auto' })}
+            <WheelSelect aria-label="Unit" label="Unit" value={weightUnit} onChange={(e) => { setWeight(convertGoalValue(weight, weightUnit, e.target.value)); setWeightUnit(e.target.value) }} style={{ ...inputStyle, width: '96px', flex: '0 0 96px', cursor: 'pointer' }}>
               <option value="lbs">lb</option>
               <option value="kg">kg</option>
             </WheelSelect>
