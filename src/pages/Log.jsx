@@ -2232,10 +2232,12 @@ function Log({ session, profile, hasSoloPremium = true }) {
         <button onClick={selectAllInDay} className="diary-add ds-control select-bar-all">{selectedIds.size === entries.length ? 'Clear' : 'Select all'}</button>
       </div>
       {selectedIds.size > 0 && (showSaveMeal ? (
-        <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
-          <input type="text" placeholder="Name this meal" value={saveMealName} onChange={e => setSaveMealName(e.target.value)} style={{ ...inputStyle, flex: 1, minWidth: '160px' }} />
-          <Button onClick={saveSelectedAsMeal} variant="primary" size="sm" loading={savingMeal} disabled={!saveMealName.trim()}>Save meal</Button>
-          <Button onClick={() => setShowSaveMeal(false)} variant="muted" size="sm">Back</Button>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-8)' }}>
+          {fieldLabel('Meal name', <input type="text" value={saveMealName} onChange={e => setSaveMealName(e.target.value)} style={inputStyle} />)}
+          <div style={{ display: 'flex', gap: 'var(--space-8)', flexWrap: 'wrap' }}>
+            <Button onClick={saveSelectedAsMeal} variant="primary" size="sm" loading={savingMeal} disabled={!saveMealName.trim()}>Save meal</Button>
+            <Button onClick={() => setShowSaveMeal(false)} variant="muted" size="sm">Back</Button>
+          </div>
         </div>
       ) : moveMenu ? (
         <div style={{ display: 'flex', gap: 'var(--space-8)', flexWrap: 'wrap', alignItems: 'center' }}>
@@ -2256,8 +2258,8 @@ function Log({ session, profile, hasSoloPremium = true }) {
             </>
           ) : (
             <>
-              <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
-                <input type="text" placeholder="New meal name" value={saveMealName} onChange={e => setSaveMealName(e.target.value)} style={{ ...inputStyle, flex: 1, minWidth: '160px' }} />
+              {fieldLabel('Meal name', <input type="text" value={saveMealName} onChange={e => setSaveMealName(e.target.value)} style={inputStyle} />)}
+              <div style={{ display: 'flex', gap: 'var(--space-8)', flexWrap: 'wrap' }}>
                 <Button onClick={groupSelectedAsMeal} variant="primary" size="sm" loading={savingMeal} disabled={!saveMealName.trim()}>Group as new meal</Button>
                 <Button onClick={() => setGroupMenu(false)} variant="muted" size="sm">Back</Button>
               </div>
