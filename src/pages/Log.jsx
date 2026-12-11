@@ -1712,16 +1712,6 @@ function Log({ session, profile, hasSoloPremium = true }) {
   const closeWorkout = () => { setCardioExpanded(false); if (editingCardio) { setEditingCardio(null); setDuration(''); setCaloriesBurned(''); setAvgHeartRate('') } }
   const closeMeasurements = () => { setMeasExpanded(false); fetchMeasurements() }
 
-  const selectLinkStyle = {
-    background: 'transparent', border: 'none', color: 'var(--color-primary)',
-    fontSize: 'var(--text-xs)', fontWeight: 600, cursor: 'pointer', fontFamily: 'inherit', padding: '2px 0',
-  }
-  const pillBtnStyle = {
-    background: 'var(--color-surface)', border: '1px solid var(--color-border)', color: 'var(--color-text)',
-    borderRadius: 'var(--radius)', padding: '4px 10px', fontSize: 'var(--text-xs)', fontWeight: 600,
-    cursor: 'pointer', fontFamily: 'inherit',
-  }
-
   // Meal slots that already exist on this day (the only valid move targets — you
   // can't slide an item into a category that was never created).
   const presentMealSlots = groupEntriesByMeal(entries).map(g => g.key)
@@ -1954,10 +1944,10 @@ function Log({ session, profile, hasSoloPremium = true }) {
         )}
        </div>
         {!selectMode && moveOpen && moveTargets.length > 0 && (
-          <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap', alignItems: 'center', padding: '0 0 10px' }}>
-            <span style={{ fontSize: 'var(--text-xs)', color: 'var(--color-muted)' }}>Move to:</span>
+          <div style={{ display: 'flex', gap: 'var(--space-8)', flexWrap: 'wrap', alignItems: 'center', padding: '0 0 10px' }}>
+            <span style={{ fontSize: 'var(--text-sm)', color: 'var(--color-muted)' }}>Move to:</span>
             {moveTargets.map(k => (
-              <button key={k} onClick={() => moveEntryToMeal(entry.id, k)} style={pillBtnStyle}>{slotLabel(k)}</button>
+              <Pill key={k} onClick={() => moveEntryToMeal(entry.id, k)}>{slotLabel(k)}</Pill>
             ))}
           </div>
         )}
@@ -2029,10 +2019,10 @@ function Log({ session, profile, hasSoloPremium = true }) {
           )}
         </div>
         {moveOpen && moveTargets.length > 0 && (
-          <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap', alignItems: 'center', padding: '0 0 10px' }}>
-            <span style={{ fontSize: 'var(--text-xs)', color: 'var(--color-muted)' }}>Move to:</span>
+          <div style={{ display: 'flex', gap: 'var(--space-8)', flexWrap: 'wrap', alignItems: 'center', padding: '0 0 10px' }}>
+            <span style={{ fontSize: 'var(--text-sm)', color: 'var(--color-muted)' }}>Move to:</span>
             {moveTargets.map(k => (
-              <button key={k} onClick={() => moveLoggedMealToMeal(item, k)} style={pillBtnStyle}>{slotLabel(k)}</button>
+              <Pill key={k} onClick={() => moveLoggedMealToMeal(item, k)}>{slotLabel(k)}</Pill>
             ))}
           </div>
         )}
@@ -2223,12 +2213,12 @@ function Log({ session, profile, hasSoloPremium = true }) {
           <Button onClick={() => setShowSaveMeal(false)} variant="muted" size="sm">Back</Button>
         </div>
       ) : moveMenu ? (
-        <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap', alignItems: 'center' }}>
-          <span style={{ fontSize: 'var(--text-xs)', color: 'var(--color-muted)' }}>Move to:</span>
+        <div style={{ display: 'flex', gap: 'var(--space-8)', flexWrap: 'wrap', alignItems: 'center' }}>
+          <span style={{ fontSize: 'var(--text-sm)', color: 'var(--color-muted)' }}>Move to:</span>
           {[...MEALS, { key: 'other', label: 'Other' }].map(m => (
-            <button key={m.key} onClick={() => moveSelectedToMeal(m.key)} style={pillBtnStyle}>{m.label}</button>
+            <Pill key={m.key} onClick={() => moveSelectedToMeal(m.key)}>{m.label}</Pill>
           ))}
-          <button onClick={() => setMoveMenu(false)} style={selectLinkStyle}>Back</button>
+          <Button onClick={() => setMoveMenu(false)} variant="muted" size="sm">Back</Button>
         </div>
       ) : groupMenu ? (
         <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
@@ -2249,10 +2239,10 @@ function Log({ session, profile, hasSoloPremium = true }) {
               {(() => {
                 const containers = groupLoggedMeals(entries).filter(i => i.type === 'meal')
                 return containers.length > 0 ? (
-                  <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap', alignItems: 'center' }}>
-                    <span style={{ fontSize: 'var(--text-xs)', color: 'var(--color-muted)' }}>or into:</span>
+                  <div style={{ display: 'flex', gap: 'var(--space-8)', flexWrap: 'wrap', alignItems: 'center' }}>
+                    <span style={{ fontSize: 'var(--text-sm)', color: 'var(--color-muted)' }}>or into:</span>
                     {containers.map(c => (
-                      <button key={c.id} onClick={() => groupSelectedIntoMeal(c)} style={pillBtnStyle}><Icon name="utensils" /> {c.name}</button>
+                      <Pill key={c.id} onClick={() => groupSelectedIntoMeal(c)}><Icon name="utensils" /> {c.name}</Pill>
                     ))}
                   </div>
                 ) : null
