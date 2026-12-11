@@ -2784,7 +2784,7 @@ function Log({ session, profile, hasSoloPremium = true }) {
                       <div style={{ flex: 1, minWidth: 0 }}>
                         <p className="saved-name">{sg.name}</p>
                         <p className="saved-meta">
-                          {MEAL_LABEL[sg.meal]} · {sg.items.length} item{sg.items.length === 1 ? '' : 's'}{!hideCalories ? ` · ${Math.round(t.calories)} cal` : ''} · {Math.round(t.protein)}g P · {Math.round(t.carbs)}g C · {Math.round(t.fat)}g F
+                          {MEAL_LABEL[sg.meal]} · {sg.items.length} item{sg.items.length === 1 ? '' : 's'}{!hideCalories ? ` · ${Math.round(t.calories)} kcal` : ''} · {Math.round(t.protein)}g P · {Math.round(t.carbs)}g C · {Math.round(t.fat)}g F
                         </p>
                       </div>
                       <Button
@@ -2838,7 +2838,7 @@ function Log({ session, profile, hasSoloPremium = true }) {
                         <p className="saved-name">{m.name}</p>
                       )}
                       <p className="saved-meta">
-                        {m.items.length} item{m.items.length === 1 ? '' : 's'}{!hideCalories ? ` · ${t.calories} cal` : ''} · {t.protein}g P · {t.carbs}g C · {t.fat}g F
+                        {m.items.length} item{m.items.length === 1 ? '' : 's'}{!hideCalories ? ` · ${t.calories} kcal` : ''} · {t.protein}g P · {t.carbs}g C · {t.fat}g F
                       </p>
                     </div>
                     {!editing && (
