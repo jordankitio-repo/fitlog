@@ -1698,6 +1698,24 @@ function Log({ session, profile, hasSoloPremium = true }) {
     display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
   }
 
+  // A labelled number field with its unit inside the box, as Add food's
+  // macros (QA 7): the suffix is aria-hidden, so the unit rides in the
+  // field's accessible name instead ("Duration, min").
+  const unitField = (text, unit, { value, onChange, inputMode, placeholder, style, key } = {}) => fieldLabel(text, (
+    <span className="af-unit-box">
+      <input
+        type="number"
+        inputMode={inputMode}
+        aria-label={`${text}, ${unit}`}
+        value={value}
+        onChange={onChange}
+        placeholder={placeholder}
+        style={{ ...inputStyle, paddingRight: unit.length > 2 ? 'calc(var(--space-32) + var(--space-16))' : 'var(--space-32)' }}
+      />
+      <span className="af-unit-suffix" aria-hidden="true">{unit}</span>
+    </span>
+  ), { ...style, key })
+
   // Saved meals' rename and delete: a 44x44 press area (QA 15). The -10px
   // top and bottom give the height back so the row does not grow; -4px each
   // side makes two neighbours meet across the row's 8px gap, not overlap.
@@ -1707,8 +1725,8 @@ function Log({ session, profile, hasSoloPremium = true }) {
 
   // A form field with its name ABOVE it: a real <label>, so tapping it
   // focuses the field and a screen reader reads it.
-  const fieldLabel = (text, input, style) => (
-    <label style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-4)', minWidth: 0, ...style }}>
+  const fieldLabel = (text, input, { key, ...style } = {}) => (
+    <label key={key} style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-4)', minWidth: 0, ...style }}>
       <span style={{ fontSize: 'var(--text-sm)', color: 'var(--color-muted)' }}>{text}</span>
       {input}
     </label>
@@ -2965,10 +2983,11 @@ function Log({ session, profile, hasSoloPremium = true }) {
               : EXERCISE_TYPES
             ).map(t => <option key={t} value={t}>{t}</option>)}
           </WheelSelect>)}
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: 'var(--space-8)' }}>
-            {fieldLabel('Duration (min)', <input type="number" value={duration} onChange={(e) => setDuration(e.target.value)} style={inputStyle} />)}
-            {fieldLabel('Calories burned', <input type="number" value={caloriesBurned} onChange={(e) => setCaloriesBurned(e.target.value)} style={inputStyle} />)}
-            {fieldLabel('Avg heart rate', <input type="number" aria-label="Avg heart rate (bpm)" value={avgHeartRate} onChange={(e) => setAvgHeartRate(e.target.value)} style={inputStyle} />)}
+          {/* align-items end: a label that wraps at 320 never shifts its field. */}
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: 'var(--space-8)', alignItems: 'end' }}>
+            {unitField('Duration', 'min', { value: duration, onChange: (e) => setDuration(e.target.value) })}
+            {unitField('Calories burned', 'kcal', { value: caloriesBurned, onChange: (e) => setCaloriesBurned(e.target.value) })}
+            {unitField('Avg heart rate', 'bpm', { value: avgHeartRate, onChange: (e) => setAvgHeartRate(e.target.value) })}
           </div>
         </div>
       </Modal>
@@ -2994,7 +3013,7 @@ function Log({ session, profile, hasSoloPremium = true }) {
           )}
           <div style={{ display: 'flex', gap: 'var(--space-8)' }}>
             {fieldLabel('Total', <input type="number" inputMode="numeric" value={steps} onChange={(e) => setSteps(e.target.value)} style={inputStyle} />, { flex: 2 })}
-            {fieldLabel('Distance (mi)', <input type="number" inputMode="decimal" value={distance} onChange={(e) => setDistance(e.target.value)} style={inputStyle} />, { flex: 1 })}
+            {unitField('Distance', 'mi', { value: distance, onChange: (e) => setDistance(e.target.value), inputMode: 'decimal', style: { flex: 1 } })}
           </div>
         </div>
       </Modal>
@@ -3057,7 +3076,7 @@ function Log({ session, profile, hasSoloPremium = true }) {
           ), { alignSelf: 'flex-start' })}
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: '10px' }}>
             {MEASUREMENT_SITES.map(s => (
-              fieldLabel(`${s.label} (${meas.unit})`, <input type="number" value={meas[s.key]} onChange={e => setMeas({ ...meas, [s.key]: e.target.value })} placeholder="—" style={inputStyle} />, { key: s.key })
+              unitField(s.label, meas.unit, { value: meas[s.key], onChange: e => setMeas({ ...meas, [s.key]: e.target.value }), placeholder: '—', key: s.key })
             ))}
           </div>
         </div>
