@@ -329,11 +329,11 @@ html.native-app body.no-top-bar main { padding-top: var(--space-16) !important; 
   color: var(--color-on-primary-fill) !important;
 }
 /* Content and the toast clear the bar (44px bar + 8px gap above the island). */
-body.has-today-bar main { padding-bottom: calc(69px + 60px + env(safe-area-inset-bottom, 0px)) !important; }
-body.has-bottom-nav.has-today-bar .ds-toast {
+html body.has-today-bar main { padding-bottom: calc(69px + 60px + env(safe-area-inset-bottom, 0px)) !important; }
+html body.has-bottom-nav.has-today-bar .ds-toast {
   bottom: calc(76px + 52px + max(0px, calc(env(safe-area-inset-bottom, 0px) - 10px)));
 }
-@media (min-width: 601px) { body.has-today-bar main { padding-bottom: calc(44px + var(--space-32) + env(safe-area-inset-bottom, 0px)) !important; } }
+@media (min-width: 601px) { html body.has-today-bar main { padding-bottom: calc(44px + var(--space-32) + env(safe-area-inset-bottom, 0px)) !important; } }
 
 /* ---- Wide: two columns from 1280 ----------------------------------------- */
 @media (min-width: 1280px) {
