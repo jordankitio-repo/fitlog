@@ -42,6 +42,7 @@ import NotificationCenter from '../components/NotificationCenter'
 import Avatar from '../components/Avatar'
 import { useGlassMaterial } from '../hooks/useGlassMaterial'
 import { useKeyboardOpen } from '../hooks/useKeyboardOpen'
+import { useKeyboardInset } from '../hooks/useKeyboardInset'
 import { savedMealsMode, SAVED_FROM_PAGE, SAVED_FROM_ADD_FOOD } from '../utils/savedMealsTarget'
 import './today.css'
 import { METRIC_SOURCES } from '../utils/metricSources'
@@ -334,6 +335,8 @@ function Log({ session, profile, hasSoloPremium = true }) {
   // 'weight', or null. The meals by default, the thing most opened.
   const [openSection, setOpenSection] = useState(null)
   const [nutritionExpanded, setNutritionExpanded] = useState(false)
+  // The Add food sheet rides on the keyboard (frame 6): --kb-inset on <html>.
+  useKeyboardInset(nutritionExpanded)
   const [savingEntry, setSavingEntry] = useState(false)
   const submittingEntryRef = useRef(false) // synchronous double-submit guard (state updates are async)
   const [cardioExpanded, setCardioExpanded] = useState(false)
@@ -478,6 +481,7 @@ function Log({ session, profile, hasSoloPremium = true }) {
   const [searchParams, setSearchParams] = useSearchParams()
   const [pendingAction, setPendingAction] = useState(null)
   const foodInputRef = useRef(null)
+  const caloriesInputRef = useRef(null)
   const weightInputRef = useRef(null)
   useEffect(() => {
     function takeAction() {
@@ -1196,6 +1200,8 @@ function Log({ session, profile, hasSoloPremium = true }) {
 
     if (Object.keys(newErrors).length > 0) {
       setNutritionErrors(newErrors)
+      // Focus the first invalid field (Food, then Calories): WCAG 3.3.1.
+      ;(newErrors.food ? foodInputRef : caloriesInputRef).current?.focus()
       return
     }
     setNutritionErrors({})
@@ -2503,191 +2509,241 @@ function Log({ session, profile, hasSoloPremium = true }) {
 
       {/* ---- Sheets. Solid (B4: sheets never take glass). ---- */}
 
-      {/* Add food: opened by Log food, a slot's "Add food to this meal", a
-          row's Re-log / Edit, and the home-screen Quick Actions. */}
-      <Modal open={nutritionExpanded} title={editingEntry ? editingEntry.food : 'Add food'} sheet tall onClose={closeAddFood}>
-        <div className="food-form">
-          {addingToMeal && (
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', fontSize: 'var(--text-sm)', color: 'var(--color-muted)' }}>
-              <span>Adding to <strong style={{ color: 'var(--color-text)' }}>{addingToMeal.name}</strong></span>
-            </div>
-          )}
-          <div className="food-form-top">
-            {!addingToMeal && fieldLabel('Meal', (
-              <WheelSelect value={meal} onChange={(e) => setMeal(e.target.value)} style={{ ...inputStyle, cursor: 'pointer' }}>
+      {/* Add food (redesign 2026-12-11, design-verdict "Add food sheet
+          redesign"): Meal, then a full-width Food search, Scan barcode +
+          Saved meals, Serving, the four macros on one row, Quick add, and
+          Cancel / Add entry pinned in the sheet's foot. Opened by Log food,
+          a slot's "Add food to this meal", a row's Re-log / Edit, the
+          first-meal button and the home-screen Quick Actions. Solid (B4). */}
+      <Modal
+        open={nutritionExpanded}
+        title={editingEntry ? editingEntry.food : 'Add food'}
+        sheet
+        tall
+        className="add-food-sheet"
+        onClose={closeAddFood}
+        footer={(
+          <>
+            <Button onClick={closeAddFood} variant="ghost" size="md">Cancel</Button>
+            <Button onClick={handleSubmit} variant="primary" size="md" loading={savingEntry} disabled={savingEntry} className="af-submit">
+              {editingEntry ? 'Update entry' : 'Add entry'}
+            </Button>
+          </>
+        )}
+      >
+        <div className="af">
+          {/* Where it goes, always in this one place: the Meal, or the logged
+              meal this food joins. */}
+          {addingToMeal ? (
+            <p className="af-adding">Adding to <strong>{addingToMeal.name}</strong></p>
+          ) : (
+            <div className="af-meal">
+              <label htmlFor="af-meal" className="af-label">Meal</label>
+              <WheelSelect id="af-meal" label="Meal" value={meal} onChange={(e) => setMeal(e.target.value)} style={{ ...inputStyle, cursor: 'pointer' }} className="af-meal-select">
                 {MEALS.map(m => <option key={m.key} value={m.key}>{m.label}</option>)}
               </WheelSelect>
-            ), { flex: '0 0 auto', width: '40%' })}
-            {fieldLabel('Food', (
-              <span style={{ position: 'relative', display: 'block' }}>
-                <input
-                  ref={foodInputRef}
-                  type="text"
-                  placeholder="Search a food"
-                  value={food}
-                  onChange={(e) => handleFoodInput(e.target.value)}
-                  style={{ ...inputStyle, paddingRight: 'var(--space-32)', borderColor: nutritionErrors.food ? 'var(--color-error)' : undefined }}
-                />
-                <Icon name="search" size={16} style={{ position: 'absolute', right: 'var(--space-12)', top: '50%', transform: 'translateY(-50%)', color: 'var(--color-muted)', pointerEvents: 'none' }} />
-              </span>
-            ), { flex: 1 })}
-          </div>
-          {nutritionErrors.food && <p style={{ color: 'var(--color-error)', fontSize: 'var(--text-sm)', marginTop: '-6px' }}>{nutritionErrors.food}</p>}
-
-          {/* Food search results (USDA FDC) */}
-          {showFoodResults && (
-            <div style={{ border: '1px solid var(--color-border)', borderRadius: 'var(--radius)', backgroundColor: 'var(--color-bg)', maxHeight: '244px', overflowY: 'auto' }}>
-              {foodSearching && foodResults.length === 0 && (
-                <p style={{ fontSize: 'var(--text-sm)', color: 'var(--color-muted)', padding: '10px 12px', margin: 0 }}>Searching…</p>
-              )}
-              {!foodSearching && foodResults.length === 0 && (
-                <p style={{ fontSize: 'var(--text-sm)', color: 'var(--color-muted)', padding: '10px 12px', margin: 0 }}>No matches. Enter it manually below.</p>
-              )}
-              {foodResults.map((r, i) => {
-                const macros = [
-                  !hideCalories && `${r.calories} cal`,
-                  r.protein > 0 && `${r.protein}g P`,
-                  `${r.carbs}g C`,
-                  `${r.fat}g F`,
-                ].filter(Boolean).join(' · ')
-                return (
-                  <button
-                    key={r.fdcId ?? i}
-                    onClick={() => selectFoodResult(r)}
-                    style={{
-                      display: 'block', width: '100%', textAlign: 'left',
-                      background: 'transparent', border: 'none',
-                      borderBottom: i < foodResults.length - 1 ? '1px solid var(--color-border)' : 'none',
-                      padding: '10px 12px', cursor: 'pointer', fontFamily: 'inherit',
-                    }}
-                  >
-                    <p style={{ fontWeight: 600, fontSize: 'var(--text-base)', color: 'var(--color-text)', margin: 0 }}>{r.name}</p>
-                    <p style={{ fontSize: 'var(--text-xs)', color: 'var(--color-muted)', margin: '2px 0 0' }}>
-                      {macros} <span style={{ opacity: 0.7 }}>/ 100g</span>
-                    </p>
-                  </button>
-                )
-              })}
             </div>
           )}
-          {/* Scan barcode lives only here now (founder, round 3), beside Saved
-              meals, which logs straight into this sheet's meal. */}
-          <div style={{ display: 'flex', gap: 'var(--space-8)', flexWrap: 'wrap' }}>
-            <Button onClick={() => setShowScanner(true)} variant="muted" size="sm"><Icon name="barcode" /> Scan barcode</Button>
-            {savedCount > 0 && !editingEntry && !addingToMeal && (
-              <Button onClick={() => openSavedMeals(SAVED_FROM_ADD_FOOD)} variant="muted" size="sm" aria-haspopup="dialog">
-                <Icon name="bookmark" /> Saved meals <span style={{ color: 'var(--color-muted)' }}>({savedCount})</span>
-              </Button>
-            )}
-          </div>
-          <div>
-            <Button onClick={() => setShowBarcodeInput((v) => !v)} variant="ghost" size="sm">
-              {showBarcodeInput ? 'Hide barcode entry' : 'Enter barcode #'}
-            </Button>
-          </div>
-          {showBarcodeInput && (
-            <div style={{ display: 'flex', gap: '8px' }}>
-              <input
-                type="text"
-                inputMode="numeric"
-                pattern="[0-9]*"
-                autoFocus
-                placeholder="Enter barcode number"
-                value={barcodeInput}
-                onChange={(e) => setBarcodeInput(e.target.value)}
-                onKeyDown={(e) => { if (e.key === 'Enter' && barcodeInput) lookupBarcode(barcodeInput) }}
-                style={{ ...inputStyle, flex: 1 }}
-              />
-              <Button onClick={() => lookupBarcode(barcodeInput)} variant="primary" size="sm" disabled={!barcodeInput}>Lookup</Button>
-            </div>
-          )}
-          {lookupError && <p style={{ color: 'var(--color-error)', fontSize: 'var(--text-base)' }}>{lookupError}</p>}
-          <div className="food-form-grid">
-            {fieldLabel(baseServingSize != null ? 'Servings' : 'Serving', (
-              <span style={{ display: 'flex', gap: 'var(--space-8)' }}>
-                <input
-                  type="number"
-                  value={servingSize}
-                  onChange={(e) => { setServingSize(e.target.value); rescaleServing(e.target.value, servingUnit) }}
-                  style={{ ...inputStyle, flex: 1, minWidth: 0 }}
-                />
-                {baseServingSize == null && (
-                  <WheelSelect aria-label="Unit" value={servingUnit} onChange={(e) => { setServingUnit(e.target.value); rescaleServing(servingSize, e.target.value) }} style={{ ...inputStyle, width: '76px', cursor: 'pointer' }}>
-                    <option value="g">g</option>
-                    <option value="oz">oz</option>
-                    <option value="ml">ml</option>
-                    <option value="cup">cup</option>
-                    <option value="tbsp">tbsp</option>
-                    <option value="tsp">tsp</option>
-                  </WheelSelect>
-                )}
-              </span>
-            ), { gridColumn: 'span 2' })}
-            {fieldLabel('Calories', <input type="number" value={calories} onChange={(e) => { setCalories(e.target.value); setNutritionErrors(p => ({ ...p, calories: '' })) }} style={{ ...inputStyle, borderColor: nutritionErrors.calories ? 'var(--color-error)' : undefined, minWidth: 0 }} />)}
-            {fieldLabel('Protein', <input type="number" value={protein} onChange={(e) => setProtein(e.target.value)} style={inputStyle} />)}
-            {fieldLabel('Carbs', <input type="number" value={carbs} onChange={(e) => setCarbs(e.target.value)} style={inputStyle} />)}
-            {fieldLabel('Fat', <input type="number" value={fat} onChange={(e) => setFat(e.target.value)} style={inputStyle} />)}
-          </div>
-          {baseServingLabel && <p style={{ fontSize: 'var(--text-sm)', color: 'var(--color-muted)' }}>1 serving = {baseServingLabel}</p>}
-          {nutritionErrors.calories && <p style={{ color: 'var(--color-error)', fontSize: 'var(--text-sm)' }}>{nutritionErrors.calories}</p>}
-          <div style={{ display: 'flex', gap: 'var(--space-8)', justifyContent: 'flex-end' }}>
-            <Button onClick={closeAddFood} variant="ghost" size="sm">Cancel</Button>
-            <Button onClick={handleSubmit} variant="primary" size="sm" loading={savingEntry} disabled={savingEntry}>{editingEntry ? 'Update entry' : 'Add entry'}</Button>
-          </div>
 
-          {/* Quick add: one-tap re-log of frequently logged foods into this
-              sheet's meal. Its home is here now that the diary is a page of
-              records (two taps from Today: Log food, then the tile). */}
-          {!editingEntry && !addingToMeal && frequentFoods.length > 0 && (
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-8)', borderTop: '1px solid var(--color-border)', paddingTop: 'var(--space-16)' }}>
-              <button
-                type="button"
-                className="ds-disclosure ds-control"
-                aria-expanded={quickAddOpen}
-                aria-controls="quick-add-tiles"
-                onClick={toggleQuickAdd}
-                style={{ width: 'auto', alignSelf: 'flex-start', padding: 0, gap: 'var(--space-4)', fontSize: 'var(--text-xs)', fontWeight: 'var(--weight-normal)', color: 'var(--color-muted)', textTransform: 'uppercase', letterSpacing: '0.06em' }}
-              >
-                Quick add
-                <Icon name="right" size={12} className="ds-chev" />
+          {/* Food: search by name and the manual name in one field. "Enter
+              barcode #" is another way to fill it, so it sits on its label
+              line (outside the <label>: a button in a label is invalid). */}
+          <div className="af-group af-group-tight">
+            <div className="af-label-line">
+              <label htmlFor="af-food" className="af-label">Food</label>
+              <button type="button" className="af-barcode-toggle ds-control" aria-expanded={showBarcodeInput} onClick={() => setShowBarcodeInput((v) => !v)}>
+                {showBarcodeInput ? 'Hide barcode entry' : 'Enter barcode #'}
               </button>
-              <Reveal open={quickAddOpen}>
-              <div id="quick-add-tiles" style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 'var(--space-8)' }}>
-                {frequentFoods.map(item => {
-                  const key = item.food.trim().toLowerCase()
-                  const pending = quickAddKey === key
-                  const macroLine = [
-                    !hideCalories && `${item.calories} cal`,
-                    item.protein > 0 && `${item.protein}g P`,
+            </div>
+            <span className="af-search">
+              <Icon name="search" size={18} className="af-search-glyph" aria-hidden="true" />
+              <input
+                id="af-food"
+                ref={foodInputRef}
+                type="text"
+                role="combobox"
+                aria-expanded={showFoodResults}
+                aria-controls="af-results"
+                aria-autocomplete="list"
+                autoComplete="off"
+                placeholder="Search a food"
+                value={food}
+                onChange={(e) => handleFoodInput(e.target.value)}
+                aria-invalid={nutritionErrors.food ? true : undefined}
+                aria-describedby={nutritionErrors.food ? 'af-food-error' : undefined}
+                className={`af-input${nutritionErrors.food ? ' is-invalid' : ''}`}
+                style={{ ...inputStyle, paddingLeft: 'calc(var(--space-32) + var(--space-8))' }}
+              />
+            </span>
+            {nutritionErrors.food && <p id="af-food-error" className="af-error">{nutritionErrors.food}</p>}
+
+            {/* Results (USDA FDC): the shipped rows and rules, max 244 tall so
+                a cut fifth row says it scrolls. */}
+            {showFoodResults && (
+              <div id="af-results" role="listbox" aria-label="Food results" className="af-results">
+                {foodSearching && foodResults.length === 0 && <p className="af-results-note">Searching…</p>}
+                {!foodSearching && foodResults.length === 0 && <p className="af-results-note">No matches. Enter it manually below.</p>}
+                {foodResults.map((r, i) => {
+                  const macros = [
+                    !hideCalories && `${r.calories} kcal`,
+                    r.protein > 0 && `${r.protein}g P`,
+                    `${r.carbs}g C`,
+                    `${r.fat}g F`,
                   ].filter(Boolean).join(' · ')
                   return (
-                    <button
-                      key={key}
-                      onClick={() => quickAddFood(item, key)}
-                      disabled={pending}
-                      aria-label={`Add ${item.food}`}
-                      style={{
-                        display: 'flex', alignItems: 'center', gap: '8px',
-                        backgroundColor: 'var(--color-bg)',
-                        border: '1px solid var(--color-border)',
-                        borderRadius: 'var(--radius)',
-                        padding: '7px 10px',
-                        cursor: pending ? 'default' : 'pointer',
-                        opacity: pending ? 0.5 : 1,
-                        fontFamily: 'inherit',
-                        textAlign: 'left',
-                        minWidth: 0,
-                      }}
-                    >
-                      <div style={{ flex: 1, minWidth: 0 }}>
-                        <p style={{ fontWeight: 600, fontSize: 'var(--text-sm)', color: 'var(--color-text)', margin: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{item.food}</p>
-                        {macroLine && <p style={{ fontSize: 'var(--text-xs)', color: 'var(--color-muted)', margin: '1px 0 0' }}>{macroLine}</p>}
-                      </div>
-                      <Icon name="plus" size={16} strokeWidth={2} style={{ color: 'var(--color-primary)' }} />
+                    <button key={r.fdcId ?? i} type="button" role="option" aria-selected="false" onClick={() => selectFoodResult(r)} className="af-result ds-control">
+                      <span className="af-result-name">{r.name}</span>
+                      <span className="af-result-meta">{macros} / 100g</span>
                     </button>
                   )
                 })}
               </div>
+            )}
+            <p className="sr-only" aria-live="polite">
+              {showFoodResults ? (foodSearching && foodResults.length === 0 ? 'Searching…' : `${foodResults.length} result${foodResults.length === 1 ? '' : 's'}`) : ''}
+            </p>
+
+            {/* Barcode number, under Food when open. Lookup is muted: the
+                sheet's one filled green is Add entry (D3). */}
+            {showBarcodeInput && (
+              <div className="af-barcode">
+                <input
+                  type="text"
+                  inputMode="numeric"
+                  pattern="[0-9]*"
+                  autoFocus
+                  aria-label="Barcode number"
+                  placeholder="Enter barcode number"
+                  value={barcodeInput}
+                  onChange={(e) => setBarcodeInput(e.target.value)}
+                  onKeyDown={(e) => { if (e.key === 'Enter' && barcodeInput) lookupBarcode(barcodeInput) }}
+                  className="af-input"
+                  style={inputStyle}
+                />
+                <Button onClick={() => lookupBarcode(barcodeInput)} variant="muted" size="md" disabled={!barcodeInput} className="af-lookup" style={{ height: 44, minHeight: 44 }}>Lookup</Button>
+              </div>
+            )}
+            {lookupError && showBarcodeInput && <p role="alert" className="af-error">{lookupError}</p>}
+          </div>
+
+          {/* Add from: Scan barcode and Saved meals (n), halves. Saved meals
+              only with saved meals, not when editing or adding to a logged
+              meal; it logs straight into this sheet's meal. */}
+          <div className="af-group af-group-tight">
+            <div className="af-from">
+              <Button onClick={() => setShowScanner(true)} variant="muted" size="sm" fullWidth className="af-from-btn"><Icon name="barcode" /> Scan barcode</Button>
+              {savedCount > 0 && !editingEntry && !addingToMeal && (
+                <Button onClick={() => openSavedMeals(SAVED_FROM_ADD_FOOD)} variant="muted" size="sm" fullWidth aria-haspopup="dialog" className="af-from-btn">
+                  <Icon name="bookmark" /> Saved meals <span className="af-count">({savedCount})</span>
+                </Button>
+              )}
+            </div>
+            {lookupError && !showBarcodeInput && <p role="alert" className="af-error">{lookupError}</p>}
+          </div>
+
+          {/* Serving, then the four macros on one row, each with its unit
+              inside. A blank serving saves as 100, so 100 is its placeholder. */}
+          <div className="af-group af-group-tight">
+            <div className="af-serving">
+              <span className="af-field">
+                <label htmlFor="af-serving" className="af-label">{baseServingSize != null ? 'Servings' : 'Serving'}</label>
+                <input
+                  id="af-serving"
+                  type="number"
+                  inputMode="decimal"
+                  placeholder={baseServingSize != null ? '1' : '100'}
+                  value={servingSize}
+                  onChange={(e) => { setServingSize(e.target.value); rescaleServing(e.target.value, servingUnit) }}
+                  className="af-input"
+                  style={inputStyle}
+                />
+              </span>
+              {baseServingSize == null && (
+                <WheelSelect aria-label="Unit" label="Unit" value={servingUnit} onChange={(e) => { setServingUnit(e.target.value); rescaleServing(servingSize, e.target.value) }} style={{ ...inputStyle, cursor: 'pointer' }} className="af-unit">
+                  <option value="g">g</option>
+                  <option value="oz">oz</option>
+                  <option value="ml">ml</option>
+                  <option value="cup">cup</option>
+                  <option value="tbsp">tbsp</option>
+                  <option value="tsp">tsp</option>
+                </WheelSelect>
+              )}
+            </div>
+            {baseServingLabel && <p className="af-note">1 serving = {baseServingLabel}</p>}
+            <div className="af-macros">
+              {[
+                { key: 'calories', label: 'Calories', unit: 'kcal', value: calories, set: (v) => { setCalories(v); setNutritionErrors(p => ({ ...p, calories: '' })) }, ref: caloriesInputRef, invalid: !!nutritionErrors.calories },
+                { key: 'protein', label: 'Protein', unit: 'g', value: protein, set: setProtein },
+                { key: 'carbs', label: 'Carbs', unit: 'g', value: carbs, set: setCarbs },
+                { key: 'fat', label: 'Fat', unit: 'g', value: fat, set: setFat },
+              ].map(f => (
+                <span key={f.key} className={`af-field af-macro-${f.key}`}>
+                  <label htmlFor={`af-${f.key}`} className="af-label" aria-hidden="true">{f.label}</label>
+                  <span className="af-unit-box">
+                    <input
+                      id={`af-${f.key}`}
+                      ref={f.ref}
+                      type="number"
+                      inputMode="decimal"
+                      aria-label={`${f.label}, ${f.unit}`}
+                      value={f.value}
+                      onChange={(e) => f.set(e.target.value)}
+                      aria-invalid={f.invalid || undefined}
+                      aria-describedby={f.invalid ? 'af-cal-error' : undefined}
+                      className={`af-input${f.invalid ? ' is-invalid' : ''}`}
+                      style={{ ...inputStyle, paddingRight: f.unit === 'kcal' ? 'calc(var(--space-32) + var(--space-16))' : 'var(--space-32)' }}
+                    />
+                    <span className="af-unit-suffix" aria-hidden="true">{f.unit}</span>
+                  </span>
+                </span>
+              ))}
+            </div>
+            {nutritionErrors.calories && <p id="af-cal-error" className="af-error">{nutritionErrors.calories}</p>}
+          </div>
+
+          {/* Quick add: one-tap re-log of frequent foods into this sheet's
+              Meal. After the form, so a pick never makes the form jump. */}
+          {!editingEntry && !addingToMeal && frequentFoods.length > 0 && (
+            <div className="af-quick">
+              <button
+                type="button"
+                className="af-quick-head ds-control"
+                aria-expanded={quickAddOpen}
+                aria-controls="quick-add-tiles"
+                onClick={toggleQuickAdd}
+              >
+                Quick add
+                <Icon name="down" size={12} className={`af-quick-chev${quickAddOpen ? ' is-open' : ''}`} />
+              </button>
+              <Reveal open={quickAddOpen}>
+                <div id="quick-add-tiles" className="af-quick-tiles">
+                  {frequentFoods.map(item => {
+                    const key = item.food.trim().toLowerCase()
+                    const pending = quickAddKey === key
+                    const macroLine = [
+                      !hideCalories && `${item.calories} kcal`,
+                      item.protein > 0 && `${item.protein}g P`,
+                    ].filter(Boolean).join(' · ')
+                    return (
+                      <Button
+                        key={key}
+                        variant="muted"
+                        onClick={() => quickAddFood(item, key)}
+                        disabled={pending}
+                        ariaLabel={hideCalories ? `Add ${item.food}` : `Add ${item.food}, ${item.calories} kcal`}
+                        className="af-tile"
+                        fullWidth
+                        style={{ height: 48, minHeight: 48, padding: '0 var(--space-12)', justifyContent: 'space-between', textAlign: 'left', minWidth: 0 }}
+                      >
+                        <span className="af-tile-text">
+                          <span className="af-tile-name">{item.food}</span>
+                          {macroLine && <span className="af-tile-meta">{macroLine}</span>}
+                        </span>
+                        <Icon name="plus" size={16} strokeWidth={2} className="af-tile-plus" />
+                      </Button>
+                    )
+                  })}
+                </div>
               </Reveal>
             </div>
           )}

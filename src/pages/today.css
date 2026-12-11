@@ -309,13 +309,128 @@ html.native-app body.no-top-bar main { padding-top: var(--space-16) !important; 
 .saved-meta { margin: var(--space-2) 0 0; font-size: var(--text-sm); color: var(--color-muted); }
 .saved-pick { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-8); font-size: var(--text-sm); color: var(--color-muted); }
 
-/* ---- Add food / Copy day sheets ------------------------------------------ */
-.food-form { display: flex; flex-direction: column; gap: var(--space-16); }
-.food-form-top { display: flex; gap: var(--space-8); align-items: flex-end; }
-.food-form-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-8); }
-@media (min-width: 601px) { .food-form-grid { grid-template-columns: repeat(6, minmax(0, 1fr)); } }
+/* ---- Copy day sheet ------------------------------------------------------ */
 .copy-row { display: flex; align-items: center; gap: var(--space-8); padding: var(--space-8) 0; cursor: pointer; }
 .copy-row:focus-visible { outline: 2px solid var(--color-primary); outline-offset: 2px; border-radius: 4px; }
+
+/* ---- Add food sheet (redesign 2026-12-11) --------------------------------- */
+/* Solid, never glass (B4). Groups 16 apart, 8 inside a group, 4 from a label
+   to its field. Fields 44 tall with 16px values (also stops iOS zooming). */
+.af { display: flex; flex-direction: column; gap: var(--space-16); }
+.af-group { display: flex; flex-direction: column; gap: var(--space-8); }
+.af-label { font-size: var(--text-sm); font-weight: var(--weight-normal); color: var(--color-muted); }
+.af-field { display: flex; flex-direction: column; gap: var(--space-4); min-width: 0; }
+.add-food-sheet .af-input,
+.add-food-sheet .af-meal-select,
+.add-food-sheet .af-unit {
+  height: 44px; min-height: 44px; font-size: var(--text-body) !important;
+}
+.af-input.is-invalid { border-color: var(--color-error) !important; }
+.af-input::placeholder { color: var(--color-muted); opacity: 1; }
+.af-error { margin: 0; font-size: var(--text-sm); color: var(--color-error); }
+.af-note { margin: 0; font-size: var(--text-sm); color: var(--color-muted); }
+
+.af-meal { display: flex; align-items: center; gap: var(--space-12); }
+.af-meal .af-meal-select { width: 148px; flex: 0 0 148px; }
+.af-adding { margin: 0; min-height: 44px; display: flex; align-items: center; font-size: var(--text-base); color: var(--color-muted); min-width: 0; }
+.af-adding strong { margin-left: var(--space-4); color: var(--color-text); font-weight: var(--weight-medium); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+.af-label-line { display: flex; align-items: center; justify-content: space-between; gap: var(--space-8); margin-bottom: calc(var(--space-4) - var(--space-8)); }
+/* "Enter barcode #": type-only, reads as a control (text-dim, medium), D2
+   progression; its 44px hit area extends invisibly past the label line. */
+.af-barcode-toggle {
+  position: relative; padding: 0; background: none; border: 0; cursor: pointer;
+  font: inherit; font-size: var(--text-sm); font-weight: var(--weight-medium); color: var(--color-text-dim);
+}
+.af-barcode-toggle::after { content: ''; position: absolute; inset: -14px -8px; }
+@media (hover: hover) { .af-barcode-toggle:hover { color: var(--color-text); } }
+.af-barcode-toggle:active { color: var(--color-text); }
+.af-barcode-toggle:focus-visible { outline: 2px solid var(--color-primary); outline-offset: 2px; border-radius: 4px; }
+
+.af-search { position: relative; display: block; }
+.af-search-glyph { position: absolute; left: var(--space-12); top: 50%; transform: translateY(-50%); color: var(--color-muted); pointer-events: none; }
+.add-food-sheet .af-input:focus { outline: 2px solid var(--color-primary); outline-offset: -1px; border-color: var(--color-primary); }
+/* An invalid field keeps its red when focused (focus moves there on a failed submit). */
+.add-food-sheet .af-input.is-invalid:focus { outline-color: var(--color-error); border-color: var(--color-error) !important; }
+
+.af-results {
+  display: flex; flex-direction: column; max-height: 244px; overflow-y: auto; overscroll-behavior: contain;
+  background-color: var(--color-bg); border: 1px solid var(--color-border); border-radius: var(--radius);
+}
+.af-results-note { margin: 0; padding: var(--space-10) var(--space-12); font-size: var(--text-sm); color: var(--color-muted); }
+.af-result {
+  display: flex; flex-direction: column; gap: var(--space-2); width: 100%; min-height: 48px; text-align: left;
+  background: transparent; border: 0; padding: var(--space-8) var(--space-12); cursor: pointer; font: inherit;
+}
+.af-result + .af-result { border-top: 1px solid var(--color-border); }
+@media (hover: hover) { .af-result:hover { background-color: var(--color-surface-2); } }
+.af-result:focus-visible { outline: 2px solid var(--color-primary); outline-offset: -2px; }
+.af-result-name { font-size: var(--text-base); font-weight: var(--weight-medium); color: var(--color-text); }
+.af-result-meta { font-size: var(--text-sm); color: var(--color-muted); }
+
+.af-barcode { display: flex; gap: var(--space-8); }
+.af-barcode .af-input { flex: 1 1 auto; min-width: 0; }
+.add-food-sheet .af-lookup { height: 44px; min-height: 44px; flex: 0 0 auto; }
+
+/* Scan barcode + Saved meals: halves. With no saved meals Scan keeps its half. */
+.af-from { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-8); }
+.add-food-sheet .af-from-btn { width: 100%; position: relative; }
+.add-food-sheet .af-from-btn::after { content: ''; position: absolute; inset: -7px 0; }
+.af-count { color: var(--color-muted); font-weight: var(--weight-normal); }
+
+.af-serving { display: flex; gap: var(--space-8); align-items: flex-end; }
+.af-serving .af-field { flex: 1 1 auto; }
+.add-food-sheet .af-serving .af-unit { width: 96px; flex: 0 0 96px; }
+.af-macros { display: grid; grid-template-columns: minmax(0, 1.4fr) repeat(3, minmax(0, 1fr)); gap: var(--space-8); }
+.af-unit-box { position: relative; display: block; }
+.af-unit-suffix {
+  position: absolute; right: var(--space-12); top: 50%; transform: translateY(-50%);
+  font-size: var(--text-sm); color: var(--color-muted); pointer-events: none;
+}
+
+.af-quick { display: flex; flex-direction: column; gap: var(--space-8); border-top: 1px solid var(--color-border); padding-top: var(--space-16); }
+.af-quick-head {
+  display: inline-flex; align-items: center; gap: var(--space-4); align-self: flex-start; position: relative;
+  padding: 0; background: none; border: 0; cursor: pointer; font: inherit;
+  font-size: var(--text-xs); font-weight: var(--weight-medium); color: var(--color-muted);
+  text-transform: uppercase; letter-spacing: 0.08em;
+}
+.af-quick-head::after { content: ''; position: absolute; inset: -14px -8px; }
+.af-quick-head:focus-visible { outline: 2px solid var(--color-primary); outline-offset: 2px; border-radius: 4px; }
+.af-quick-chev { transition: transform 180ms ease; transform: rotate(-90deg); }
+.af-quick-chev.is-open { transform: none; }
+.af-quick-tiles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-8); }
+.add-food-sheet .af-tile {
+  width: 100%; min-width: 0; height: 48px; min-height: 48px; padding: 0 var(--space-12);
+  justify-content: space-between; text-align: left; white-space: normal;
+}
+.add-food-sheet .af-tile:disabled { opacity: 0.5; }
+.af-tile-text { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
+.af-tile-name { font-size: var(--text-sm); font-weight: var(--weight-medium); color: var(--color-text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.af-tile-meta { font-size: var(--text-xs); font-weight: var(--weight-normal); color: var(--color-muted); white-space: nowrap; }
+.af-tile-plus { flex-shrink: 0; color: var(--color-primary); }
+
+/* The pinned foot: Cancel (ghost), Add entry stretches. */
+.add-food-sheet .modal-footer .af-submit { flex: 1 1 auto; }
+
+/* Below 360: Add-from stacks, macros go 2x2. */
+@media (max-width: 359px) {
+  .af-from { grid-template-columns: minmax(0, 1fr); }
+  .af-macros { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+/* Keyboard up (frame 6): the sheet's bottom sits on the keyboard, so the
+   pinned footer rides on it; the sheet shortens by the same amount and the
+   body scrolls. --kb-inset comes from hooks/useKeyboardInset. */
+@media (max-width: 600px) {
+  .modal-sheet.add-food-sheet.is-tall {
+    height: calc(92dvh - var(--kb-inset, 0px));
+    margin-bottom: var(--kb-inset, 0px);
+    transition: height 160ms ease, margin-bottom 160ms ease;
+  }
+  html.kb-up .add-food-sheet .modal-footer { padding-bottom: var(--space-16); }
+}
+@media (prefers-reduced-motion: reduce) { .modal-sheet.add-food-sheet.is-tall { transition: none; } }
 
 /* ---- The pinned pair ----------------------------------------------------- */
 /* Above the island on a phone (island ~58px tall, 8px off the bottom); at the
