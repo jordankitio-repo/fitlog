@@ -3053,7 +3053,6 @@ function Log({ session, profile, hasSoloPremium = true }) {
         open={measExpanded}
         title="Measurements"
         sheet
-        tall
         onClose={closeMeasurements}
         footer={(
           <>
@@ -3062,7 +3061,7 @@ function Log({ session, profile, hasSoloPremium = true }) {
           </>
         )}
       >
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-12)' }}>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-16)' }}>
           {/* Unit: a labelled select like Serving's and Weight's (QA 9).
               Switching converts the values already typed, as the chips did. */}
           {fieldLabel('Unit', (
@@ -3076,9 +3075,9 @@ function Log({ session, profile, hasSoloPremium = true }) {
               <option value="cm">cm</option>
             </WheelSelect>
           ), { alignSelf: 'flex-start' })}
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: '10px' }}>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 'var(--space-8)' }}>
             {MEASUREMENT_SITES.map(s => (
-              unitField(s.label, meas.unit, { value: meas[s.key], onChange: e => setMeas({ ...meas, [s.key]: e.target.value }), placeholder: '—', key: s.key })
+              unitField(s.label, meas.unit, { value: meas[s.key], onChange: e => setMeas({ ...meas, [s.key]: e.target.value }), key: s.key })
             ))}
           </div>
         </div>
