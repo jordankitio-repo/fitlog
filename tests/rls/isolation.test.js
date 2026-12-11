@@ -435,6 +435,7 @@ describe('erasure contract (service_role clears every personal-data table)', () 
     notifications: { type: 't', title: 't', body: 'b', href: '/' },
     device_connections: { provider: 'apple_health', device_label: 'probe phone' },
     health_data_consents: { kind: 'device_collect', scope: 'apple_health', policy_version: 'probe' },
+    ai_cache: { fn: 'probe', input_hash: 'h', response: { message: 'x' }, expires_at: new Date(Date.now() + 3600e3).toISOString() },
     // device_metric_preferences and device_dismissals are not seedable from this
     // shape (both require a real connection_id) and both cascade from
     // device_connections — asserted directly in deviceSync.test.js.
@@ -448,5 +449,39 @@ describe('erasure contract (service_role clears every personal-data table)', () 
     expect(delErr).toBeNull()
     const { data } = await admin.from(table).select('*').eq('user_id', probe.id)
     expect(data ?? []).toHaveLength(0)
+  })
+
+  // ai_cache has user_id -> auth.users ON DELETE CASCADE (20261210000000), so the
+  // cache cannot outlive the login even if an erasure path skips the table.
+  it('ai_cache rows go with the auth user (cascade)', async () => {
+    const probe = await makeUser('solo', 'erase-ai-cache-cascade')
+    const { error: insErr } = await admin.from('ai_cache').insert({
+      user_id: probe.id, fn: 'probe', input_hash: 'h', response: { message: 'x' },
+      expires_at: new Date(Date.now() + 3600e3).toISOString(),
+    })
+    expect(insErr).toBeNull()
+    const { error: delErr } = await admin.auth.admin.deleteUser(probe.id)
+    expect(delErr).toBeNull()
+    const { data } = await admin.from('ai_cache').select('user_id').eq('user_id', probe.id)
+    expect(data ?? []).toHaveLength(0)
+  })
+
+  it('ai_cache rejects a row for a user that does not exist', async () => {
+    const { error } = await admin.from('ai_cache').insert({
+      user_id: '00000000-0000-0000-0000-00000000dead', fn: 'probe', input_hash: 'h',
+      response: {}, expires_at: new Date(Date.now() + 3600e3).toISOString(),
+    })
+    expect(error).not.toBeNull()
+  })
+
+  it('a signed-in user cannot read or write ai_cache', async () => {
+    const probe = await makeUser('solo', 'ai-cache-locked')
+    all.push(probe)
+    const { data } = await probe.client.from('ai_cache').select('*')
+    expect(data ?? []).toHaveLength(0)
+    const { error } = await probe.client.from('ai_cache').insert({
+      user_id: probe.id, fn: 'probe', input_hash: 'h', response: {}, expires_at: new Date().toISOString(),
+    })
+    expect(error).not.toBeNull()
   })
 })
