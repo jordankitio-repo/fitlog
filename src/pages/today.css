@@ -330,8 +330,9 @@ html.native-app body.no-top-bar main { padding-top: var(--space-16) !important; 
 .af-error { margin: 0; font-size: var(--text-sm); color: var(--color-error); }
 .af-note { margin: 0; font-size: var(--text-sm); color: var(--color-muted); }
 
-.af-meal { display: flex; align-items: center; gap: var(--space-12); }
-.af-meal .af-meal-select { width: 148px; flex: 0 0 148px; }
+/* Meal: label above a full-width select, like every other field (QA item 1). */
+.af-meal { display: flex; flex-direction: column; gap: var(--space-4); }
+.af-meal .af-meal-select { width: 100%; }
 .af-adding { margin: 0; min-height: 44px; display: flex; align-items: center; font-size: var(--text-base); color: var(--color-muted); min-width: 0; }
 .af-adding strong { margin-left: var(--space-4); color: var(--color-text); font-weight: var(--weight-medium); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
