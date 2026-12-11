@@ -1698,6 +1698,13 @@ function Log({ session, profile, hasSoloPremium = true }) {
     display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
   }
 
+  // Saved meals' rename and delete: a 44x44 press area (QA 15). The -10px
+  // top and bottom give the height back so the row does not grow; -4px each
+  // side makes two neighbours meet across the row's 8px gap, not overlap.
+  const savedIconStyle = {
+    width: 44, height: 44, padding: 0, margin: '-10px -4px', justifyContent: 'center', flexShrink: 0,
+  }
+
   // A form field with its name ABOVE it: a real <label>, so tapping it
   // focuses the field and a screen reader reads it.
   const fieldLabel = (text, input, style) => (
@@ -2825,7 +2832,7 @@ function Log({ session, profile, hasSoloPremium = true }) {
                           onChange={e => setSavedMealDraft(e.target.value)}
                           onKeyDown={e => { if (e.key === 'Enter') renameSavedMeal(m.id, savedMealDraft); if (e.key === 'Escape') setEditingSavedMealId(null) }}
                           onBlur={() => renameSavedMeal(m.id, savedMealDraft)}
-                          style={{ ...inputStyle, fontSize: 'var(--text-sm)', padding: '4px 8px' }}
+                          style={inputStyle}
                         />
                       ) : (
                         <p className="saved-name">{m.name}</p>
@@ -2835,9 +2842,9 @@ function Log({ session, profile, hasSoloPremium = true }) {
                       </p>
                     </div>
                     {!editing && (
-                      <IconButton onClick={() => { setEditingSavedMealId(m.id); setSavedMealDraft(m.name) }} aria-label="Rename saved meal" className="saved-icon"><Icon name="pencil" size={16} /></IconButton>
+                      <IconButton onClick={() => { setEditingSavedMealId(m.id); setSavedMealDraft(m.name) }} aria-label="Rename saved meal" className="saved-icon" style={savedIconStyle}><Icon name="pencil" size={16} /></IconButton>
                     )}
-                    <IconButton danger onClick={() => deleteSavedMeal(m.id)} aria-label="Delete saved meal" className="saved-icon"><Icon name="trash" size={16} /></IconButton>
+                    <IconButton danger onClick={() => deleteSavedMeal(m.id)} aria-label="Delete saved meal" className="saved-icon" style={savedIconStyle}><Icon name="trash" size={16} /></IconButton>
                     <Button
                       variant="muted"
                       size="sm"
