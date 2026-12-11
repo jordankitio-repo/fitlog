@@ -315,7 +315,8 @@ html.native-app body.no-top-bar main { padding-top: var(--space-16) !important; 
 
 /* ---- Add food sheet (redesign 2026-12-11) --------------------------------- */
 /* Solid, never glass (B4). Groups 16 apart, 8 inside a group, 4 from a label
-   to its field. Fields 44 tall with 16px values (also stops iOS zooming). */
+   to its field. Fields take their 44px height from controlStyle; here they
+   get 16px values (also stops iOS zooming). */
 .af { display: flex; flex-direction: column; gap: var(--space-16); }
 .af-group { display: flex; flex-direction: column; gap: var(--space-8); }
 .af-label { font-size: var(--text-sm); font-weight: var(--weight-normal); color: var(--color-muted); }
@@ -323,7 +324,7 @@ html.native-app body.no-top-bar main { padding-top: var(--space-16) !important; 
 .add-food-sheet .af-input,
 .add-food-sheet .af-meal-select,
 .add-food-sheet .af-unit {
-  height: 44px; min-height: 44px; font-size: var(--text-body) !important;
+  font-size: var(--text-body) !important;
 }
 .af-input.is-invalid { border-color: var(--color-error) !important; }
 .af-input::placeholder { color: var(--color-muted); opacity: 1; }

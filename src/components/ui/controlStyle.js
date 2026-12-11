@@ -20,4 +20,7 @@ export const controlStyle = {
   fontFamily: 'inherit',
   width: '100%',
   boxSizing: 'border-box',
+  // One field height app-wide, and the 44px touch floor (Today build QA
+  // item 2): fields had come out 42 here and 44 in Add food.
+  minHeight: 44,
 }
