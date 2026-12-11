@@ -35,8 +35,9 @@ describe('todayCells', () => {
     const near = todayCells({ totals, targets, cardioMinutes: 0, steps: 0, weight: { weight: 70.2, unit: 'kg' } })
     expect(near.activity[2]).toMatchObject({ sub: 'At goal', subTone: 'success' })
     const far = todayCells({ totals, targets, cardioMinutes: 0, steps: 0, weight: { weight: 160, unit: 'lbs' } })
-    // 160 lbs is 72.6 kg: 3.1 to go against a 69.5 kg goal.
-    expect(far.activity[2]).toMatchObject({ sub: '3.1 to go', subTone: null })
+    // 160 lbs is 72.6 kg: 3.1 kg to goal against a 69.5 kg goal, in the
+    // GOAL's unit (copy.md #4).
+    expect(far.activity[2]).toMatchObject({ sub: '3.1 kg to goal', subTone: null })
   })
 
   it('keeps the default output unchanged when no filter or coach is given', () => {
@@ -84,5 +85,22 @@ describe('todayCells', () => {
     expect(notRead.activity[2].srSub).toBeUndefined()
     const found = todayCells({ totals, targets, cardioMinutes: 0, steps: null, weight: null, coached: true, lastWeighIn: '2026-12-06', isToday: true, recentWeight: true })
     expect(found.activity[2].srSub).toBeUndefined()
+  })
+})
+
+describe('todayCells: Today redesign', () => {
+  const totals = { calories: 1480, protein: 118, carbs: 140, fat: 48 }
+  it('says "{n} {unit} to goal" on either side of the goal, never "below"', () => {
+    const t = { weight_goal: 80, weight_goal_unit: 'kg' }
+    const cut = todayCells({ totals, targets: t, cardioMinutes: 0, steps: null, weight: { weight: 81.4, unit: 'kg' } })
+    const bulk = todayCells({ totals, targets: t, cardioMinutes: 0, steps: null, weight: { weight: 77.5, unit: 'kg' } })
+    expect(cut.activity.find(a => a.key === 'weight').sub).toBe('1.4 kg to goal')
+    expect(bulk.activity.find(a => a.key === 'weight').sub).toBe('2.5 kg to goal')
+  })
+  it('hands the Nutrition card each bare target, or null', () => {
+    const { macros } = todayCells({ totals, targets: { calories: 2100, protein: 160 }, cardioMinutes: 0, steps: null, weight: null })
+    expect(macros.find(m => m.key === 'calories').target).toBe(2100)
+    expect(macros.find(m => m.key === 'protein').target).toBe(160)
+    expect(macros.find(m => m.key === 'fat').target).toBeNull()
   })
 })

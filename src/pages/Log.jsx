@@ -1380,7 +1380,7 @@ function Log({ session, profile, hasSoloPremium = true }) {
         .eq('id', savedWeight.id)
         .select()
         .single()
-      if (error) { console.error(error); showToast('Couldn\'t save your weight. Try again.', 'error') } else {
+      if (error) { console.error(error); showToast('Couldn\'t save your weight. Try again.', 'error'); return false } else {
         // Health follows the edit for a weigh-in typed here; a scale's reading
         // stays as the scale recorded it (isTypedWeighIn).
         rewriteWeighInInHealth(savedWeight, updated).catch(err => console.error('Error updating weigh-in in Health:', err)).finally(() => { fetchWeight(); bumpRecent() })
@@ -1397,10 +1397,12 @@ function Log({ session, profile, hasSoloPremium = true }) {
         }])
         .select()
         .single()
-      if (error) { console.error(error); showToast('Couldn\'t save your weight. Try again.', 'error') } else {
+      if (error) { console.error(error); showToast('Couldn\'t save your weight. Try again.', 'error'); return false } else {
         writeWeighInToHealth(inserted).catch(err => console.error('Error writing weigh-in to Health:', err)).finally(() => { fetchWeight(); bumpRecent() })
       }
     }
+    // The editor is a sheet now (Today redesign): it closes on success only.
+    return true
   }
 
   async function deleteWeight() {
@@ -1508,10 +1510,11 @@ function Log({ session, profile, hasSoloPremium = true }) {
     if (error) {
       console.error(error)
       showToast('Couldn\'t save your steps. Try again.', 'error')
-      return
+      return false
     }
     fetchSteps()
     bumpRecent()
+    return true
   }
 
   async function deleteSteps() {

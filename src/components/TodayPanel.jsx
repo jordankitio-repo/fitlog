@@ -1,85 +1,124 @@
 import TargetBar from './TargetBar'
 import { Icon } from './ui'
-import { cardStyle } from '../utils/styles'
 import { useCountUp } from '../hooks/useCountUp'
+import { ringArcs } from '../utils/targetScale'
 
-// The day against its targets, at the top of the Today tab, and the way into
-// what was logged.
+// The day against its targets on the Today tab: the Nutrition card (one
+// calorie ring and three macro rows) and the activity tiles.
 //
-// It started on My Progress, where it repeated the Log's own totals one tab
-// over: the reader met calories, macros, steps, cardio and weight twice. Now it
-// is the Log's summary and the Log's index at once. Each part opens the records
-// behind it underneath (Apple Health's summary tile opens its data the same
-// way): the macros open the meals, Cardio the workouts, Steps and Weight their
-// entries. Trends stay on Progress.
+// Today redesign (2026-12-11, docs/features/today-template): the macros were
+// one button that opened the meals underneath. The meals are always on screen
+// now, so the card is no longer a control; the tiles open their editors in a
+// sheet (Steps, Weight) or the workout form (Cardio). Trends stay on Progress.
 //
-// The grouping is F2's: calories, protein, carbs and fat are four parts of ONE
-// number and lay out as a block, and the block is ONE control (they all open
-// the meals). Cardio, steps and weight are three independent readings, so
-// three tiles, one control each.
+// The grouping is still F2's: calories, protein, carbs and fat are four parts
+// of ONE number and share one card. Cardio, steps and weight are independent
+// readings, one tile each.
 //
-// The cell: label, value, sub, bar. Nothing new invented.
+// Every rolling figure on Today lives in this file (reel polish AC 13, held
+// by reelPolishRules.test.js): the ring numeral, the macros and the Weight
+// tile roll; nothing else does.
 
 // A macro figure that rolls to its new total when food is added, edited or
 // removed (reel polish): neutral, no colour change, snaps on a day change and
-// under reduced motion. The four macros and the Weight tile roll; Cardio,
-// Steps and every coach figure stay still. The button's aria-label carries the final values,
-// so a screen reader never hears the numbers in between.
-function RollNum({ num, suffix, rollKey }) {
+// under reduced motion. Labels carry the final values, so a screen reader
+// never hears the numbers in between.
+function RollNum({ num, suffix = '', rollKey }) {
   const shown = useCountUp(num, { resetKey: rollKey })
   return <>{`${shown.toLocaleString()}${suffix}`}</>
 }
 
-function Cell({ label, color, value, num, suffix, rollKey, denom, sub, subTone, pct }) {
+const RING = 120 // px, viewBox units; CSS scales it (--ring-size)
+const STROKE = 12
+const R = (RING - STROKE) / 2
+const C = 2 * Math.PI * R
+
+// One ring per screen, the hero mark for calories (design-verdict change 4,
+// 7). Same semantics as TargetBar, never red: the target is a notch at 80% of
+// the circle, the fill runs past it in the same hue at reduced opacity up to
+// the full circle (125% of target), then stops. The numeral stays
+// --color-text and carries no "over" word. A stroked arc with NO centre fill,
+// so it reads as part of the frosted card (Liquid Glass verdict).
+export function CalorieRing({ cell, rollKey }) {
+  const arcs = ringArcs(cell.pct, C)
+  const eaten = cell.num ?? 0
+  const label = cell.target ? `Calories ${eaten.toLocaleString()} of ${Number(cell.target).toLocaleString()}` : `Calories ${eaten.toLocaleString()}, no target`
+  const arc = (a, opacity) => a.len > 0 && (
+    <circle
+      cx={RING / 2} cy={RING / 2} r={R} fill="none"
+      stroke="currentColor" strokeWidth={STROKE} strokeLinecap="butt"
+      strokeDasharray={`${a.len} ${C}`} strokeDashoffset={-a.start}
+      opacity={opacity}
+      className="cal-ring-arc"
+    />
+  )
+  // The notch: a radial cut through track and fill in the card's own colour,
+  // the gap TargetBar paints, at 288 degrees.
+  const notch = arcs && (() => {
+    const rad = ((arcs.notchDeg - 90) * Math.PI) / 180
+    const x1 = RING / 2 + (R - STROKE / 2 - 1) * Math.cos(rad)
+    const y1 = RING / 2 + (R - STROKE / 2 - 1) * Math.sin(rad)
+    const x2 = RING / 2 + (R + STROKE / 2 + 1) * Math.cos(rad)
+    const y2 = RING / 2 + (R + STROKE / 2 + 1) * Math.sin(rad)
+    return <line x1={x1} y1={y1} x2={x2} y2={y2} className="cal-ring-notch" strokeWidth={2} />
+  })()
   return (
-    <>
-      <span style={{
-        fontSize: 'var(--text-xs)',
-        letterSpacing: '0.08em',
-        textTransform: 'uppercase',
-        // Neutral, not the metric hue: metric tokens are FILL colours and fail
-        // WCAG as text on the light card (calories 1.62:1, fat 2.20:1). The
-        // hue stays on the bar below, where a shape has no contrast floor.
-        color: 'var(--color-muted)',
-        fontWeight: 'var(--weight-medium)',
-        whiteSpace: 'nowrap',
-      }}>
-        {label}
+    <div className="cal-ring" role="img" aria-label={label}>
+      <svg viewBox={`0 0 ${RING} ${RING}`} aria-hidden="true" focusable="false" style={{ color: cell.color }}>
+        <g transform={`rotate(-90 ${RING / 2} ${RING / 2})`}>
+          <circle cx={RING / 2} cy={RING / 2} r={R} fill="none" className="cal-ring-track" strokeWidth={STROKE} />
+          {arcs && arc(arcs.fill, 1)}
+          {arcs && arc(arcs.past, 0.4)}
+        </g>
+        {notch}
+      </svg>
+      <span className="cal-ring-center" aria-hidden="true">
+        <span className="cal-ring-num tnum"><RollNum num={eaten} rollKey={rollKey} /></span>
+        <span className="cal-ring-of">{cell.target ? `of ${Number(cell.target).toLocaleString()} kcal` : cell.sub}</span>
       </span>
-      <span className="tnum tp-value" style={{
-        fontWeight: 'var(--weight-semibold)',
-        color: 'var(--color-text)',
-        lineHeight: 1.1,
-      }}>
-        {num != null ? <RollNum num={num} suffix={suffix || ''} rollKey={rollKey} /> : value}
-        {denom && (
-          <span style={{ fontSize: 'var(--text-base)', color: 'var(--color-muted)', fontWeight: 'var(--weight-normal)' }}>
-            {denom}
-          </span>
-        )}
-      </span>
-      {/* F3: every cell carries a sub -- the target, or its absence. */}
-      <span style={{
-        fontSize: 'var(--text-xs)', lineHeight: 1.5,
-        ...(subTone === 'success'
-          ? { color: 'var(--color-success)', fontWeight: 'var(--weight-medium)' }
-          : { color: 'var(--color-muted)' }),
-      }}>
-        {sub}
-      </span>
-      {pct != null && (
-        <span style={{ display: 'block', marginTop: 'var(--space-2)' }}>
-          <TargetBar pct={pct} color={color} />
-        </span>
-      )}
-    </>
+    </div>
   )
 }
 
-// One reading as a tile of its own, the way Apple Fitness's Summary sets out
-// Sessions and Trainer Tips: a titled box with a chevron, the number large
-// beneath, the target and its bar at the foot. The number stays neutral (B2:
-// a metric hue fails as text); the hue is the bar's.
+// A macro row: label left, "118 / 160 g" right, the TargetBar under it. With
+// no target: the total alone, "No target" in grey, no notch and no bar
+// (design-verdict change 18).
+function MacroRow({ m, rollKey }) {
+  const unit = m.suffix || ''
+  const sr = m.target ? `${m.label} ${m.value} of ${Number(m.target).toLocaleString()}${unit}` : `${m.label} ${m.value}, no target`
+  return (
+    <div className="macro-row" aria-label={sr} role="group">
+      <div className="macro-row-head" aria-hidden="true">
+        <span className="macro-row-label">{m.label}</span>
+        <span className="macro-row-value tnum">
+          <span className="macro-row-num"><RollNum num={m.num} rollKey={rollKey} /></span>
+          {m.target
+            ? <span className="macro-row-of">{` / ${Number(m.target).toLocaleString()} ${unit}`.trimEnd()}</span>
+            : <span className="macro-row-of">{` ${unit}`.trimEnd()}</span>}
+        </span>
+      </div>
+      {m.target
+        ? <TargetBar pct={m.pct} color={m.color} />
+        : <span className="macro-row-none" aria-hidden="true">{m.sub}</span>}
+    </div>
+  )
+}
+
+// The Nutrition card: ring + three macro rows. Calories hidden by the coach
+// (hideCalories): no ring, the three rows full width (change 17).
+export function NutritionCard({ macros = [], rollKey }) {
+  const cal = macros.find(m => m.key === 'calories')
+  const rest = macros.filter(m => m.key !== 'calories')
+  return (
+    <div className={`today-card nutrition-card${cal ? '' : ' is-ringless'}`}>
+      {cal && <CalorieRing cell={cal} rollKey={rollKey} />}
+      <div className="macro-rows">
+        {rest.map(m => <MacroRow key={m.key} m={m} rollKey={rollKey} />)}
+      </div>
+    </div>
+  )
+}
+
 // The Weight figure rolls to a new weigh-in, one decimal, neutral like the
 // macros. In between it shows tenths; at rest it shows the value as logged.
 function RollWeight({ num, value, rollKey }) {
@@ -87,6 +126,10 @@ function RollWeight({ num, value, rollKey }) {
   return <>{shown === num ? value : shown.toFixed(1)}</>
 }
 
+// One reading as a tile of its own: a titled box with a chevron, the number
+// large beneath, the target and its bar at the foot. The number stays neutral
+// (B2: a metric hue fails as text); the hue is the bar's. The tile opens its
+// editor in a sheet, so it says so (aria-haspopup), not aria-expanded.
 function Tile({ label, color, value, num, rollKey, denom, sub, srSub, subTone, pct, ...rest }) {
   return (
     <button {...rest} className="tp-tile ds-control">
@@ -114,41 +157,24 @@ function Tile({ label, color, value, num, rollKey, denom, sub, srSub, subTone, p
   )
 }
 
-// `open` is the part whose records show below ('food', 'cardio', 'steps',
-// 'weight' or null); `onSelect(key)` toggles it. `controls` maps a key to the
-// id of the section it opens, for aria-controls. `rollKey` is the viewed day:
-// the macro figures roll within a day and snap when it changes.
+// The activity tiles, then the link row.
+// `onSelect(key)` opens a tile's editor; `controls` maps a key to the id of the
+// dialog it opens (aria-controls). `rollKey` is the viewed day.
 //
 // `more` is the link row (reel polish): a coached client sees only the tiles
 // their coach turned on, so whatever is hidden can still be logged from here,
-// one tap to the form. [{ key, label, open }] in a fixed order; `onMore(key)`
-// opens it. Text links, no card, no icon: they are a way in, not a reading.
-export default function TodayPanel({ macros = [], activity = [], open, onSelect, controls = {}, rollKey, more = [], onMore, moreLabel }) {
-  const hit = (key) => ({
-    type: 'button',
-    'aria-expanded': open === key,
-    'aria-controls': controls[key],
-    onClick: () => onSelect(key),
-  })
+// one tap to the form. [{ key, label }] in a fixed order; `onMore(key)` opens
+// it. Text links, no card, no icon: they are a way in, not a reading.
+export default function TodayPanel({ activity = [], onSelect, rollKey, more = [], onMore, moreLabel }) {
   return (
     <>
-      {/* Four parts of one number: one card, no dividers, one button. */}
-      {macros.length > 0 && (
-        <div className="tp-panel" style={cardStyle}>
-          <button
-            {...hit('food')}
-            aria-label={`Nutrition: ${macros.map(m => `${m.label} ${m.value} ${m.sub}`).join(', ')}`}
-            className={`tp-hit ds-control tp-macros${macros.length === 3 ? ' is-three' : ''}`}
-          >
-            {macros.map(({ key, ...m }) => <span key={key} className="tp-cell"><Cell {...m} rollKey={rollKey} /></span>)}
-          </button>
-        </div>
-      )}
       {/* Up to three independent readings, one tile each; the row fills
           with however many show, so a hidden tile leaves no gap. */}
       {activity.length > 0 && (
         <div className="tp-tiles" style={{ '--tp-n': activity.length }}>
-          {activity.map(({ key, ...m }) => <Tile key={key} {...hit(key)} {...m} rollKey={rollKey} />)}
+          {activity.map(({ key, ...m }) => (
+            <Tile key={key} type="button" aria-haspopup="dialog" onClick={() => onSelect(key)} {...m} rollKey={rollKey} />
+          ))}
         </div>
       )}
       {more.length > 0 && (
@@ -158,8 +184,7 @@ export default function TodayPanel({ macros = [], activity = [], open, onSelect,
               key={key}
               type="button"
               className="tp-more-btn"
-              aria-expanded={open === key}
-              aria-controls={controls[key]}
+              aria-haspopup="dialog"
               onClick={() => onMore(key)}
             >
               {label}
