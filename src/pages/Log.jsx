@@ -2240,12 +2240,14 @@ function Log({ session, profile, hasSoloPremium = true }) {
           </div>
         </div>
       ) : moveMenu ? (
-        <div style={{ display: 'flex', gap: 'var(--space-8)', flexWrap: 'wrap', alignItems: 'center' }}>
-          <span style={{ fontSize: 'var(--text-sm)', color: 'var(--color-muted)' }}>Move to:</span>
-          {[...MEALS, { key: 'other', label: 'Other' }].map(m => (
-            <Pill key={m.key} onClick={() => moveSelectedToMeal(m.key)}>{m.label}</Pill>
-          ))}
-          <Button onClick={() => setMoveMenu(false)} variant="muted" size="sm">Back</Button>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-8)' }}>
+          <div style={{ display: 'flex', gap: 'var(--space-8)', flexWrap: 'wrap', alignItems: 'center' }}>
+            <span style={{ fontSize: 'var(--text-sm)', color: 'var(--color-muted)' }}>Move to:</span>
+            {[...MEALS, { key: 'other', label: 'Other' }].map(m => (
+              <Pill key={m.key} onClick={() => moveSelectedToMeal(m.key)}>{m.label}</Pill>
+            ))}
+          </div>
+          <div><Button onClick={() => setMoveMenu(false)} variant="muted" size="sm">Back</Button></div>
         </div>
       ) : groupMenu ? (
         <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
