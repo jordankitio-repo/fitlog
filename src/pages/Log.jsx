@@ -26,6 +26,8 @@ import { controlStyle, Icon, IconButton, Pill } from '../components/ui'
 import ActionSheet from '../components/ActionSheet'
 import { useLongPress } from '../hooks/useLongPress'
 import { useTabReturn, TabActiveContext } from '../hooks/useTabReturn'
+import { useDaySwap } from '../hooks/useDaySwap'
+import { TITLE_SHIFT } from '../utils/motion'
 import { revealWhenReady } from '../utils/quickActions'
 import { formatMinutes, convertLengthValue } from '../utils/metricRows'
 import { convertGoalValue } from '../utils/weightTarget'
@@ -408,6 +410,12 @@ function Log({ session, profile, hasSoloPremium = true }) {
   // is about to be replaced by the day it asked for.
   const [loadedDate, setLoadedDate] = useState(null)
   const loadSeq = useRef(0)
+  // Which way the day moved, for the content's slide: -1 back in time (the
+  // new day comes in from the left, as the rail rolls), 1 forward.
+  // Adjusted during render, React's pattern for derived state.
+  const [dirFrom, setDirFrom] = useState(selectedDate)
+  const [dayDir, setDayDir] = useState(0)
+  if (dirFrom !== selectedDate) { setDayDir(selectedDate < dirFrom ? -1 : 1); setDirFrom(selectedDate) }
   useEffect(() => {
     async function loadDay() {
       const seq = ++loadSeq.current
@@ -425,6 +433,35 @@ function Log({ session, profile, hasSoloPremium = true }) {
     fetchSavedMeals()
     fetchLastMeasured()
   }, [selectedDate])
+
+  // The day's content slides with the rail (useDaySwap, day-change motion
+  // §2): out on the press, held until every read for the new day has landed,
+  // then in from the side the rail rolled from. The figures arrive settled:
+  // their roll key is the LANDED day, so nothing counts up on a day change
+  // (§4), and a refill while the content is held is never seen.
+  const colsRef = useRef(null)
+  const dayLanded = !pageLoading && loadedDate === selectedDate
+  const swapSkel = useDaySwap(colsRef, { day: selectedDate, dir: dayDir, landed: dayLanded })
+  const figuresKey = pageLoading ? null : loadedDate
+
+  // The earliest day with records (imported history included), for the day
+  // rail's Home key and its slider minimum; the account's first day when
+  // there are none yet.
+  const [firstDay, setFirstDay] = useState(null)
+  useEffect(() => {
+    const uid = session?.user?.id
+    if (!uid) return undefined
+    let stale = false
+    const first = (table) => supabase.from(table).select('logged_date').eq('user_id', uid)
+      .order('logged_date', { ascending: true }).limit(1)
+    Promise.all([first('nutrition_log'), first('weight_log')]).then((rs) => {
+      if (stale) return
+      const logged = rs.flatMap(r => r.data ?? []).map(r => r.logged_date).filter(Boolean).sort()
+      const joined = profile?.created_at ? toLocalDateString(new Date(profile.created_at)) : null
+      setFirstDay(logged[0] ?? joined)
+    })
+    return () => { stale = true }
+  }, [session?.user?.id, profile?.created_at])
 
   // Back on this tab (kept alive): refresh in place, no placeholders. The day
   // shown is the day the reader left on, and something may have changed it
@@ -2078,7 +2115,9 @@ function Log({ session, profile, hasSoloPremium = true }) {
       <Icon name="plus" strokeWidth={2} /> Log food
     </Button>
   )
-  const showPinnedBar = !isWide && !selectMode && tabActive && !pageLoading && tilesSettled
+  // Placeholders only on the first load: after that a day change keeps the
+  // page (and this bar) in place and slides the content across instead.
+  const showPinnedBar = !isWide && !selectMode && tabActive && loadedDate !== null && tilesSettled
   useEffect(() => {
     if (!showPinnedBar) return undefined
     document.body.classList.add('has-today-bar')
@@ -2355,7 +2394,9 @@ function Log({ session, profile, hasSoloPremium = true }) {
           the one or two things owed today. */}
       <header className="today-head">
         <div className="today-title-row">
-          <div style={{ minWidth: 0 }}>
+          {/* Swaps on the press, with the rail (not the data): in only, from
+              the side the new day came from (day-change motion §3). */}
+          <div key={selectedDate} className="today-title-roll" style={{ minWidth: 0, '--title-dx': `${dayDir * TITLE_SHIFT}px` }}>
             <h1 ref={dayTitleRef} tabIndex={-1} style={{ whiteSpace: 'nowrap', outline: 'none' }}>{dayTitle}</h1>
             {/* The day type, when the plan has one: it is why today's targets
                 differ from yesterday's. */}
@@ -2372,14 +2413,14 @@ function Log({ session, profile, hasSoloPremium = true }) {
             </div>
           )}
         </div>
-        <WeekStrip value={selectedDate} onChange={setSelectedDate} />
+        <WeekStrip value={selectedDate} onChange={setSelectedDate} minDate={firstDay} />
         {(checkinRow || setupRow) && (
           <div className="today-owed">{checkinRow}{setupRow}</div>
         )}
         <p className="sr-only" aria-live="polite">{setupSr}</p>
       </header>
 
-      {pageLoading || !tilesSettled ? (
+      {(pageLoading && loadedDate === null) || !tilesSettled ? (
         // The shapes of the cards to come: the ring card, the meals, one tile row.
         <div className="today-col-main" style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-8)' }}>
           <Skeleton height="152px" />
@@ -2387,7 +2428,15 @@ function Log({ session, profile, hasSoloPremium = true }) {
           <Skeleton height="112px" />
         </div>
       ) : (
-      <div className="today-cols">
+      <div className="today-swap">
+      {swapSkel && (
+        <div className={`today-swap-skel${swapSkel === 'out' ? ' is-leaving' : ''}`} aria-hidden="true">
+          <Skeleton height="152px" />
+          {[...Array(4)].map((_, i) => <Skeleton key={i} height="52px" />)}
+          <Skeleton height="112px" />
+        </div>
+      )}
+      <div className="today-cols" ref={colsRef}>
         <div className="today-col-main">
           {/* Nutrition: the ring and the macros, then the diary. Select sits on
               the heading's line; in select mode it becomes Cancel. */}
@@ -2410,7 +2459,7 @@ function Log({ session, profile, hasSoloPremium = true }) {
               )}
               {isWide && !selectMode && <span className="today-head-pair">{savedBtn}{logFoodBtn}</span>}
             </div>
-            <NutritionCard macros={panelCells.macros} rollKey={selectedDate} />
+            <NutritionCard macros={panelCells.macros} rollKey={figuresKey} />
             {selectBar}
             <div id="log-food" className="today-card diary-card">
               {(entries.length > 0 || suggestionSlots.length > 0) && diaryGroups}
@@ -2431,7 +2480,7 @@ function Log({ session, profile, hasSoloPremium = true }) {
                 {sectionLog('Log a workout', openWorkoutForm)}
               </div>
               {activityTiles.length > 0 && (
-                <TodayPanel activity={activityTiles} onSelect={openEditor} rollKey={selectedDate} />
+                <TodayPanel activity={activityTiles} onSelect={openEditor} rollKey={figuresKey} />
               )}
               <div id="log-cardio" className="today-card session-card">
                 {cardioEntries.length === 0 && <p className="session-empty">No workouts yet.</p>}
@@ -2518,6 +2567,7 @@ function Log({ session, profile, hasSoloPremium = true }) {
             </button>
           </section>
         </div>
+      </div>
       </div>
       )}
 
