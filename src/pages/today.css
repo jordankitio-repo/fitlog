@@ -147,42 +147,103 @@ html.native-app body.no-top-bar main { padding-top: var(--space-16) !important; 
 .macro-row-of { color: var(--color-muted); }
 .macro-row-none { font-size: var(--text-xs); color: var(--color-muted); }
 
-/* ---- Week strip ---------------------------------------------------------- */
-.week-strip { display: flex; align-items: center; gap: var(--space-4); }
-.week-strip-days { flex: 1 1 auto; display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: var(--space-4); touch-action: pan-y; }
-.week-strip-step { display: none !important; }
-@media (min-width: 768px) { .week-strip-step { display: inline-flex !important; } }
-.week-day {
-  appearance: none; font: inherit; cursor: pointer;
-  display: flex; flex-direction: column; align-items: center; gap: var(--space-2);
-  min-height: 48px; padding: var(--space-4) 0;
-  background: none; border: 1px solid transparent; border-radius: var(--radius);
+/* ---- Day rail ------------------------------------------------------------ */
+/* Rolling days under a fixed glass chip (founder pick 2026-12-11). The chip
+   is the selection; nothing on the cells draws a box. Motion spec:
+   docs/features/today-template/day-change-motion.md. WeekStrip.jsx writes the
+   track's transform and each cell's opacity; the CSS only carries timing. */
+.day-rail-row { display: flex; align-items: center; gap: var(--space-4); }
+/* Wide: a fixed row (11 cells + gap + glyph) so the glyph sits at the rail's
+   end, not at the far edge of the column. */
+@media (min-width: 768px) { .day-rail-row { width: 576px; max-width: 100%; } }
+.day-rail {
+  position: relative; flex: 1 1 auto; min-width: 0; max-width: 528px; height: 56px; overflow: hidden;
+  touch-action: pan-y; overscroll-behavior-x: contain;
+  user-select: none; -webkit-user-select: none; cursor: grab;
+  border-radius: var(--radius);
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 18%, #000 82%, transparent);
+  mask-image: linear-gradient(90deg, transparent, #000 18%, #000 82%, transparent);
+}
+.day-rail:active { cursor: grabbing; }
+/* Keyboard focus lights the chip's own edge and the selected number (§6):
+   nothing is drawn outside the chip, so the mask and overflow cannot clip it. */
+.day-rail.ds-control:focus, .day-rail.ds-control:focus-visible { outline: none; }
+.day-rail-chip {
+  position: absolute; top: 0; left: 50%; width: 44px; height: 56px; transform: translateX(-50%);
+  border-radius: var(--radius);
+  background-color: var(--color-surface); border: 1px solid var(--color-border);
+  box-shadow: var(--shadow-card);
+  transition: border-color var(--dur-color) ease;
+}
+/* Glass: the card fill and top-lit edge, no blur (B4: the chip sits on the
+   still ambient layer, so a blur would sample nothing). */
+:root[data-material="glass"] .day-rail-chip {
+  background-color: var(--glass-card-bg);
+  border-color: var(--glass-card-border); border-top-color: var(--glass-card-border-top);
+}
+.day-rail:focus-visible .day-rail-chip,
+:root[data-material="glass"] .day-rail:focus-visible .day-rail-chip { border-color: var(--color-primary); }
+.day-rail-track { position: absolute; inset: 0; will-change: transform; }
+.day-cell {
+  position: absolute; top: 0; width: 44px; height: 56px; padding: 0;
+  appearance: none; font: inherit; background: none; border: 0; cursor: pointer;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--space-2);
   color: var(--color-text);
+  transition: opacity var(--roll-ms, 0ms) var(--ease-glide);
   -webkit-tap-highlight-color: transparent;
 }
-.week-day-name { font-size: var(--text-xs); color: var(--color-text-dim); }
-.week-day-num { font-size: var(--text-body); font-weight: var(--weight-medium); }
-.week-day.is-future { cursor: default; }
-.week-day.is-future .week-day-num, .week-day.is-future .week-day-name { color: var(--color-muted); }
-.week-day.is-selected {
-  border-color: var(--color-primary);
-  background-color: var(--color-surface);
+.day-cell:focus-visible { outline: none; } /* never focused: tabIndex -1, the rail is the control */
+.day-cell-name { font-size: var(--text-xs); color: var(--color-text-dim); transition: color var(--dur-color) ease; }
+.day-cell-num { font-size: var(--text-body); font-weight: var(--weight-medium); transition: color var(--dur-color) ease; }
+/* Selected: the weekday green, the number stays the text colour. */
+.day-cell.is-selected .day-cell-name { color: var(--color-primary); font-weight: var(--weight-medium); }
+.day-cell.is-selected .day-cell-num { color: var(--color-text); font-weight: var(--weight-semibold); }
+.day-rail:focus-visible .day-cell.is-selected .day-cell-num { color: var(--color-primary); }
+/* Today, once the selection has moved off it: its number in green. */
+.day-cell.is-today:not(.is-selected) .day-cell-num { color: var(--color-primary); }
+/* Future: drawn, not pressable; told apart by weight, not a fainter grey (B4). */
+.day-cell.is-future { cursor: default; }
+.day-cell.is-future .day-cell-name, .day-cell.is-future .day-cell-num { color: var(--color-text-dim); }
+.day-cell.is-future .day-cell-num { font-weight: var(--weight-normal); }
+
+/* The day's name (and day type) when the day changes (§3): in only, from
+   the side the new day came from. `--title-dx` is set by Log.jsx. */
+.today-title-roll { animation: today-title-in 240ms var(--ease-glide) both; }
+@keyframes today-title-in { from { opacity: 0; transform: translateX(var(--title-dx, 0px)); } }
+
+/* Slow load (§2): the cards' shapes over the held content, never a flash. */
+.today-swap { position: relative; }
+.today-swap-skel {
+  position: absolute; top: 0; left: 0; right: 0;
+  display: flex; flex-direction: column; gap: var(--space-8);
+  animation: today-skel-in 150ms ease-out both;
 }
-.week-day.is-selected .week-day-name, .week-day.is-selected .week-day-num { color: var(--color-primary); }
-:root[data-material="glass"] .week-day.is-selected {
-  background-color: var(--glass-card-bg);
-  border-top-color: var(--color-primary);
-}
-:root[data-material="glass"] .week-day.is-future .week-day-num,
-:root[data-material="glass"] .week-day.is-future .week-day-name { color: var(--color-text-dim); opacity: 0.7; }
-@media (hover: hover) { .week-day:not(.is-future):not(.is-selected):hover { background-color: color-mix(in srgb, var(--color-text) 5%, transparent); } }
-.week-day:focus-visible { outline: 2px solid var(--color-primary); outline-offset: 2px; }
+.today-swap-skel.is-leaving { animation: today-skel-out 120ms ease-in both; }
+@keyframes today-skel-in { from { opacity: 0; } }
+@keyframes today-skel-out { to { opacity: 0; } }
+
+/* The calendar glyph (§5). Only the glyph's stroke changes: no outline,
+   border, ring or shadow in any state. Keyboard focus adds a soft well. */
 .week-strip-cal {
   position: relative; flex: 0 0 auto; width: 44px; height: 44px; overflow: hidden;
   display: inline-flex; align-items: center; justify-content: center; color: var(--color-text-dim);
+  transition: color var(--dur-color) ease;
 }
-.week-strip-cal input { position: absolute; inset: 0; opacity: 0; width: 100%; height: 100%; cursor: pointer; }
-.week-strip-cal:focus-within { outline: 2px solid var(--color-primary); outline-offset: -2px; border-radius: var(--radius); }
+.week-strip-cal::before {
+  content: ''; position: absolute; width: 36px; height: 36px; border-radius: var(--radius);
+  background-color: transparent; pointer-events: none;
+}
+.week-strip-cal > svg { position: relative; }
+.week-strip-cal input {
+  position: absolute; inset: 0; opacity: 0; width: 100%; height: 100%; cursor: pointer;
+  border: 0; outline: none; box-shadow: none;
+}
+.week-strip-cal input:focus, .week-strip-cal input:focus-visible { outline: none; box-shadow: none; }
+@media (hover: hover) { .week-strip-cal:hover { color: var(--color-text); } }
+.week-strip-cal:active { color: var(--color-primary); transition-duration: 0s; }
+.week-strip-cal.is-open { color: var(--color-primary); }
+.week-strip-cal.is-kbd, .week-strip-cal:has(input:focus-visible) { color: var(--color-primary); }
+.week-strip-cal.is-kbd::before, .week-strip-cal:has(input:focus-visible)::before { background-color: color-mix(in srgb, var(--color-text) 8%, transparent); }
 
 /* ---- Diary --------------------------------------------------------------- */
 .diary-card { display: flex; flex-direction: column; gap: var(--space-16); }
