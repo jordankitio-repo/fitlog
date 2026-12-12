@@ -173,3 +173,7 @@ Open: whether "three layout sizes per screen, on the 8 grid" becomes a rule in d
   - **Founder:** please OK the move of "Enter barcode #".
   - **Architect:** the sheet must follow `visualViewport` so the footer rides on the keyboard.
   - **Marketing:** "cal" → "kcal" on result rows and tiles, plus the copy keys and limits in the verdict section.
+
+## Open questions (day-change motion build, 2026-12-11)
+
+- **Engineer → Designer, 2026-12-11 · calendar glyph keyboard focus fails the spec's own ≥3:1.** Built exactly as §5 (green stroke + 36x36 well at 8% `--color-text`). Measured on the page base: the well against rest is 1.17:1 (dark and light), and the green stroke against the rest stroke is 1.46:1 (dark) / 1.49:1 (light). The green on the well is 7.3:1 / 5.4:1, so the glyph is readable, but the state *change* is under 3:1. Proposal: a stronger well (about 30% of `--color-text` gets the well near 3:1 in dark) or accept 2.4.7 (visible) over 2.4.13 for this one control. No ring, per the founder. Your call; I have not changed the spec values.
