@@ -489,6 +489,12 @@ Measured lift is now the same direction in both themes: control +3 over a panel,
 darker than its backdrop to be visible, the ramp is wrong — fix the ramp, not
 the control.**
 
+**Fields are wells, not controls.** Text fields and selects take `--color-bg`
+(`controlStyle`), darker than the panel in both themes; only pressable things
+(buttons, tiles) take `--control-bg`. "Type here" and "press this" must never be
+the same box. Every field is 44 px tall (`controlStyle` `minHeight: 44`) with its
+label above it.
+
 **D1. Controls sit on a raised surface. Never flat outlines.**
 A transparent button with a 1px border is the "dead" look. `--control-*`
 encodes the recipe — three things invisible alone that read as a physical

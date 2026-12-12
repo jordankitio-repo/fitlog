@@ -1090,3 +1090,58 @@ Severity: **High** = breaks a design-system rule or a 44 px target, visible to t
 **What let the Meal label through, and what I check from now on.** I reviewed the sheet only against my own frames and the spec, so an error in the frames was invisible by construction, and I never laid the new sheet beside its siblings. From now on, before any "satisfied" and before the founder sees a build, I run this cross-surface pass: every form field's label placement, field and button heights, button variants and the sheet header/footer pattern, compared across every sheet the feature touches and the app's existing sheets, with the measurement dump (`qa.mjs`), not only a frame-by-frame compare.
 
 Skills used: gardnr-design (`docs/design-system.md`, D0-D6, E, F, spacing and radius), figma-use + figma-generate-design (frame edits), webapp-testing pattern via Playwright (capture run delegated to a Sonnet IC).
+
+## Re-check (2026-12-11)
+
+Designer. Checked the engineer's fixes (e7d76bf..4f72a23) and marketing's copy on the running build (localhost:5200, local Supabase, b.osei, Wed Dec 9 logged, Fri Dec 11 empty). I re-ran `qa.mjs` unchanged except for the output folder: 132 shots, 0 failures. Each surface was shot at 390x844, 320x568 and 1512x982 in dark and light, and the measurement dump was taken again. Folder: `/private/tmp/claude-501/s/133662375470/scratchpad/today/qa/recheck/` (`shots/`, `measures.json`, `extra/` for the no-entries day and the 320 "Update" fit, `shots-fix/` for the Saved meals re-shoot after my fix).
+
+**Verdict: PASS.** I fixed the one new regression and one broken test myself. Three Lows are left for the engineer. None of them blocks.
+
+### Build QA items
+
+| # | Status | Evidence |
+|---|---|---|
+| 1 | Fixed | Meal label sits `above` a 44 px full-width select at all 3 widths, both themes (`measures.json`, `dark-390-af-1-empty.png`) |
+| 2 | Fixed | Every field in every sheet is 44 tall: Meal, Food, Serving, macros, Workout x4, Steps x2, Weight + unit, Measurements x7, Copy Day, Meal name, rename |
+| 3 | Fixed | Workout, Steps, Weight, Measurements, Copy and Add food all use the Modal footer: 72 px, padding 16/20 + safe area, `md` 39 px buttons, primary stretches. Cancel is ghost; Delete is `danger` (neutral at rest, red on press, D table) |
+| 4 | Fixed | Log/Update {thing}: "Log food", "Log workout", "Update steps", "Update weight", "Log measurements". Copy says "Log 1 item" / "Log 1 item to Wed, Dec 9" and fits at 320 (`light-320-copy-5-pastday.png`) |
+| 5 | Fixed | Saved meals meta uses kcal |
+| 6 | Fixed | Copy macro line is "33g P · 45g C · 15g F" |
+| 7 | Fixed | Units sit inside the box (min, kcal, bpm, mi, in/cm). Labels have no parentheses. At 320 "Calories burned" wraps and the three fields still share one baseline (`light-320-workout.png`) |
+| 8 | Fixed | Weight has a visible label; unit select is 96 px (`light-390-weight.png`) |
+| 9 | Fixed | Measurements unit is a labelled 96 px select; no green chip |
+| 10 | Fixed | No em-dash placeholders. Gaps are 8 in the grid and 16 between groups. The sheet is sized to its form (485 px tall at 1512, `light-1512-meas.png`) |
+| 11 | Fixed | Move to / Log to / or into chips are `Pill` (30 px, 999 radius). Back is a muted `sm` Button. Prompts are `--text-sm` |
+| 12 | Fixed | "Meal name" label sits above a 44 px field; buttons are on their own row (`dark-390-select-3-save.png`) |
+| 13 | Fixed | Select-mode Delete is `danger`; the mixed-meal error uses `.af-error` |
+| 14 | Fixed | Select all is grey (172/172/172 dark), the same progression as Cancel beside it |
+| 15 | Fixed | Rename and delete are 44x44; the rename field is plain `controlStyle` |
+| 16 | Fixed | Copy "Select all" is type-only, at the right end of a head line above the rows, 44 px press area |
+| 17 | Fixed | No-entries line is 14 px, muted, margin 0 (`extra/*-320-copy-noentries.png`) |
+| 18 | Fixed (unit test only) | `emptyDayTitle` returns "Nothing logged on {dayTitle}" for a past day; the seed has no past empty day in view. Today still reads "Nothing logged yet today" (`dark-390-page-empty.png`) |
+| 19 | n/a | Figma only, done earlier |
+| 20 | Fixed | 1512 has nothing beyond the items above |
+| 21, 22 | Pass | Unchanged |
+| 23 | Done | I added the "Fields are wells" line under D0 in `docs/design-system.md` in this pass |
+
+### The engineer's three deviations
+
+- **Profile DOB stays 30 px: accept.** It shares a row with 30 px Pills, and D says a field beside a button takes one height. Profile is outside this redesign. It goes on the Profile page's own backlog, not this branch.
+- **Select-mode placeholders dropped: accept, and I prefer it.** A placeholder that repeats the label is noise. No other field in the Today sheets has one, apart from Add food's "Search a food", which carries an instruction.
+- **Weight's unit select has no visible label, like Serving's: accept.** A unit select directly beside its amount reads as that amount's unit. It keeps `aria-label="Unit"`, and it bottom-aligns to the field (`.af-serving`, `align-items: flex-end`). Measurements is the one place the unit select gets a visible "Unit" label, which is correct there: it stands alone on its row and governs six fields.
+
+### New in this pass
+
+| # | Surface | Finding | Fix | Sev | Who |
+|---|---|---|---|---|---|
+| R1 | Saved meals · 390 and 320, both entry points | The 44 px icons (item 15) narrowed the text column, so the meta broke inside a figure ("44g / C"). Seen in `shots/light-390-saved-3-picker.png` | Non-breaking spaces inside each figure ("1 item", "443 kcal", "33g P"), `Log.jsx:2806, 2860`. Re-shot: lines now break only after a "·" (`shots-fix/light-390-saved-3-picker.png`, `shots-fix/dark-320-saved-3-picker.png`) | Medium | **Fixed, ddd208b** |
+| R2 | Tests | 4f72a23 shortened `measurements.update` to "Update" and broke `todaySheetCopy.test.js` (`/^Update /`): 1 failed of 1158 | The assertion accepts the bare fallback: `/^Update( \|$)/` | n/a | **Fixed, 161268b** |
+| R3 | Page · select mode, Move to… | Back is inline after the five round Pills, so it reads as a sixth destination. In Save and Group, Back sits on its own button row (`light-390-select-2-move.png`) | Wrap the Pills in their own flex row and put Back in a row under it, matching Save/Group (`Log.jsx`, the `moveMenu` branch) | Low | Engineer |
+| R4 | Page · select bar head | `.select-bar-all` keeps `min-height: 32px` (`today.css:270`), under the 44 floor; Copy's Select all is 44 | `min-height: 44px; margin: calc(-1 * var(--space-6)) 0;` so the press area grows without moving the head line | Low | Engineer |
+| R5 | Saved meals · dark | The rename pencil is `--color-faint` (#555 on #141414, about 2.5:1), under the 1.4.11 3:1 floor for a meaningful icon. This comes from the app-wide `.ds-iconbtn` default, not from this branch | System-level: give `.ds-iconbtn` `--color-muted` at rest, or keep faint and accept it as decorative. Not for this branch. Logged for the next design-system pass | Low | Designer (system) |
+
+**Accepted as marketing's call:** the Measurements edit label is the bare "Update" (Cancel + "Update measurements" overflowed at 320 by 10 px). It is the one edit label without its noun. It fits at 182 px with room to spare (`extra/*-320-meas-update-label.png`), and the sheet title says "Measurements" directly above it.
+
+**Cross-sheet consistency (fresh pass):** every field has its label above, except Serving's and Weight's units (see the deviations) and the in-place Saved meals rename (aria-label, an edit in place, accepted). Every field is 44 px. Every form sheet has the same 72 px footer with 39 px `md` buttons. Every in-sheet chip is a 30 px Pill. Every type-only control uses the grey progression. Units sit inside the box everywhere. Macro lines read "Ng P · Ng C · Ng F" and energy reads kcal across the diary, Add food, Saved meals and Copy. Gaps follow the 8/16 rhythm. Nothing else is new.
+
+Skills used: gardnr-design (`docs/design-system.md` D0-D2, button table), webapp-testing pattern via Playwright (`qa.mjs` re-run).
