@@ -17,7 +17,7 @@ describe('todaySheetCopy', () => {
     expect(submitLabel('steps', true)).toBe('Update steps')
     expect(submitLabel('weight', true)).toBe('Update weight')
     expect(submitLabel('measurements', false)).toBe('Log measurements')
-    expect(submitLabel('measurements', true)).toBe('Update measurements')
+    expect(submitLabel('measurements', true)).toBe('Update')
   })
 
   it('fills placeholders and leaves unknown ones in place', () => {

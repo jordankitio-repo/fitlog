@@ -20,7 +20,7 @@ export const SHEET_COPY = {
   'weight.submit': 'Log weight',
   'weight.update': 'Update weight',
   'measurements.submit': 'Log measurements',
-  'measurements.update': 'Update measurements',
+  'measurements.update': 'Update',
   // Copy from another day. Into today: no day named. Into a past day: the
   // page's own day label ({day} = dayTitle, "Mon, Dec 8").
   'copyDay.submit.today.one': 'Log {n} item',
