@@ -123,3 +123,33 @@ Engineer. Built to `day-change-motion.md` (48e930b), starting from the lead's WI
 ## Go-live checklist
 
 No migrations, no edge functions, no new env. The two new reads (earliest `logged_date`, filtered to `user_id`) use the existing RLS. Same as the branch checklist in design-verdict.md.
+
+---
+
+# Build notes: day-change fix round (2026-12-12)
+
+Engineer. Fixes from four non-author reviews (code, designer QA, PM, accessibility) on faedfda..b449982.
+
+## What was fixed
+
+1. **Out-of-order replies (high).** New `src/utils/dayGate.js`: every day-scoped read (entries, day complete, weight, cardio, steps, measurements) captures its day and sets state only through `dayGate.commit(day)`, which drops a reply for a day that is no longer the latest asked for. Tab return, pull to refresh and a device sync ask for the day on screen, so they land at once.
+2. **Refill seen during the out-slide (medium).** `useDaySwap` holds the gate for the 140ms Out and releases it on the Out's `finished`; a read that lands earlier waits. The content's own day (`contentDate`: its targets, day type for suggestions, "Today" or not, the empty-day line) and `pageLoading` also move only once the content is hidden. The title still swaps on the press.
+3. **Midnight twitch.** The rail stores `today` with its placement; when it changes, the rail re-places in 0ms and keeps no extra cells drawn.
+4. **Zero-distance settle.** `place` reports whether a transition will run; when it will not (0 distance or 0ms), `settled()` runs at once.
+5. **h1 focus.** The h1 stays mounted; the day key is on an inner span (and on the day-type line), so focus on the h1 survives a day change.
+6. **Calendar keyboard focus.** The well is filled with `--color-primary-fill`, the glyph `--color-on-primary-fill` (both tokens exist). No ring or border. Mouse and touch stay glyph colour only.
+7. **Fade floor.** `distOpacity` is `max(0.8, 1 − 0.07d)`. Edge mask kept.
+8. **Today's number** is the text colour whatever is selected (rule removed).
+9. **Announcement.** A visually hidden `aria-live="polite"` line carries the day's title once its content lands; not on the first load.
+
+## Files touched
+
+`src/utils/dayGate.js` + test (new), `src/hooks/useDaySwap.js`, `src/pages/Log.jsx`, `src/components/today/WeekStrip.jsx`, `src/utils/weekStrip.js` + test, `src/pages/today.css`, this file.
+
+## Deviations
+
+None from the review asks. The keyboard path on the rail is announced by the slider's `aria-valuetext` and now also by the live line (a short repeat of the day name for keyboard users only).
+
+## Go-live checklist
+
+Unchanged: no migrations, no edge functions, no new env.
