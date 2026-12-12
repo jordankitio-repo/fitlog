@@ -3,7 +3,7 @@ import { createPortal } from 'react-dom'
 import WheelSelect from '../components/WheelSelect'
 import Reveal from '../components/Reveal'
 import { useSearchParams, Link } from 'react-router-dom'
-import { DndContext, DragOverlay, pointerWithin, MouseSensor, TouchSensor, useSensor, useSensors, useDraggable, useDroppable } from '@dnd-kit/core'
+import { DndContext, pointerWithin, MouseSensor, TouchSensor, useSensor, useSensors, useDraggable, useDroppable } from '@dnd-kit/core'
 import { supabase } from '../supabase'
 import BarcodeScanner from '../components/BarcodeScanner'
 import Button from '../components/Button'
@@ -24,6 +24,7 @@ import SuggestionSlot from '../components/SuggestionSlot'
 import { searchFoods as fetchFoodResults } from '../utils/foodSearch'
 import { controlStyle, Icon, IconButton, Pill } from '../components/ui'
 import ActionSheet from '../components/ActionSheet'
+import MotionDragOverlay from '../components/MotionDragOverlay'
 import { useLongPress } from '../hooks/useLongPress'
 import { useTabReturn, TabActiveContext } from '../hooks/useTabReturn'
 import { useDaySwap } from '../hooks/useDaySwap'
@@ -2298,9 +2299,10 @@ function Log({ session, profile, hasSoloPremium = true }) {
         </div>
       ))}
       {/* The lifted copy that follows the finger. */}
-      <DragOverlay>
+      {/* No drop animation under reduced motion (MotionDragOverlay). */}
+      <MotionDragOverlay>
         {dragItem && dragLifted && renderDragPreview(dragItem)}
-      </DragOverlay>
+      </MotionDragOverlay>
     </DndContext>
     </div>
   )

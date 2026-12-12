@@ -85,7 +85,7 @@ export default function Modal({ open, title, onClose, children, maxWidth = 520, 
         style={{ ...cardStyle, maxWidth, width: '100%', ...(height ? { height } : { maxHeight: '85vh' }), display: 'flex', flexDirection: 'column', padding: 0, boxShadow: '0 16px 48px rgba(0, 0, 0, 0.5)' }}
       >
         {header}
-        <div style={{ padding: '16px 20px', overflowY: 'auto', ...(height ? { flex: 1, minHeight: 0 } : null) }}>{children}</div>
+        <div style={{ padding: '16px 20px', overflowY: 'auto', overscrollBehavior: 'contain', ...(height ? { flex: 1, minHeight: 0 } : null) }}>{children}</div>
         {foot}
       </div>
     </div>,
