@@ -207,6 +207,7 @@ html.native-app body.no-top-bar main { padding-top: var(--space-16) !important; 
 /* The day's name (and day type) when the day changes (§3): in only, from
    the side the new day came from. `--title-dx` is set by Log.jsx. */
 .today-title-roll { animation: today-title-in 240ms var(--ease-glide) both; }
+span.today-title-roll { display: inline-block; } /* inside the h1: a transform needs a box */
 @keyframes today-title-in { from { opacity: 0; transform: translateX(var(--title-dx, 0px)); } }
 
 /* Slow load (§2): the cards' shapes over the held content, never a flash. */

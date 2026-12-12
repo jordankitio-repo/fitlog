@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef, useContext } from 'react'
+import { useState, useEffect, useLayoutEffect, useRef, useContext } from 'react'
 import { createPortal } from 'react-dom'
 import WheelSelect from '../components/WheelSelect'
 import Reveal from '../components/Reveal'
@@ -27,6 +27,7 @@ import ActionSheet from '../components/ActionSheet'
 import { useLongPress } from '../hooks/useLongPress'
 import { useTabReturn, TabActiveContext } from '../hooks/useTabReturn'
 import { useDaySwap } from '../hooks/useDaySwap'
+import { createDayGate } from '../utils/dayGate'
 import { TITLE_SHIFT } from '../utils/motion'
 import { revealWhenReady } from '../utils/quickActions'
 import { formatMinutes, convertLengthValue } from '../utils/metricRows'
@@ -131,6 +132,13 @@ function DroppableMeal({ slot, target, children }) {
       {children}
     </div>
   )
+}
+
+// The page's name for a day: "Today", or the day the strip moved to.
+function dayTitleOf(date) {
+  return date === toLocalDateString(new Date())
+    ? 'Today'
+    : parseLocalDateString(date).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' })
 }
 
 function Log({ session, profile, hasSoloPremium = true }) {
@@ -416,23 +424,45 @@ function Log({ session, profile, hasSoloPremium = true }) {
   const [dirFrom, setDirFrom] = useState(selectedDate)
   const [dayDir, setDayDir] = useState(0)
   if (dirFrom !== selectedDate) { setDayDir(selectedDate < dirFrom ? -1 : 1); setDirFrom(selectedDate) }
+  // Every day-scoped read sets state only through the gate (utils/dayGate):
+  // a reply for a day the reader has stepped past is dropped, and nothing
+  // lands while the content is still sliding out.
+  const [dayGate] = useState(() => createDayGate(selectedDate))
+  useLayoutEffect(() => { dayGate.setLatest(selectedDate) }, [dayGate, selectedDate])
+  // The day the content shows (its targets, "Today" or not). It moves to the
+  // selected day once the content is hidden, never while it can be seen.
+  const [contentDate, setContentDate] = useState(selectedDate)
+  // The day's name for screen readers, once its content has landed. Not on
+  // the first load: the page's own title is read then.
+  const [dayLive, setDayLive] = useState('')
+  const dayLiveReady = useRef(false)
   useEffect(() => {
     async function loadDay() {
+      const date = selectedDate
       const seq = ++loadSeq.current
-      setPageLoading(true)
+      const hidden = dayGate.commit(date).then((ok) => {
+        if (!ok || seq !== loadSeq.current) return
+        setPageLoading(true)
+        setContentDate(date)
+      })
       await Promise.allSettled([
+        hidden,
         fetchEntries(), fetchDayComplete(), fetchWeight(),
         fetchCardioEntries(), fetchSteps(), fetchMeasurements(),
         // With the entries, so suggestion slots paint in the same frame.
         fetchSuggestions(),
       ])
-      if (seq === loadSeq.current) { setPageLoading(false); setLoadedDate(selectedDate) }
+      if (seq === loadSeq.current && dayGate.isLatest(date)) {
+        setPageLoading(false); setLoadedDate(date)
+        if (dayLiveReady.current) setDayLive(dayTitleOf(date))
+        dayLiveReady.current = true
+      }
     }
     loadDay()
     fetchFrequentFoods()
     fetchSavedMeals()
     fetchLastMeasured()
-  }, [selectedDate])
+  }, [selectedDate, dayGate])
 
   // The day's content slides with the rail (useDaySwap, day-change motion
   // §2): out on the press, held until every read for the new day has landed,
@@ -441,7 +471,7 @@ function Log({ session, profile, hasSoloPremium = true }) {
   // (§4), and a refill while the content is held is never seen.
   const colsRef = useRef(null)
   const dayLanded = !pageLoading && loadedDate === selectedDate
-  const swapSkel = useDaySwap(colsRef, { day: selectedDate, dir: dayDir, landed: dayLanded })
+  const swapSkel = useDaySwap(colsRef, { day: selectedDate, dir: dayDir, landed: dayLanded, gate: dayGate })
   const figuresKey = pageLoading ? null : loadedDate
 
   // The earliest day with records (imported history included), for the day
@@ -713,9 +743,11 @@ function Log({ session, profile, hasSoloPremium = true }) {
 
   // Nutrition functions
   async function fetchEntries() {
+    const date = selectedDate
     const { data, error } = await supabase
       .from('nutrition_log').select('*')
-      .eq('logged_date', selectedDate).order('created_at', { ascending: true })
+      .eq('logged_date', date).order('created_at', { ascending: true })
+    if (!(await dayGate.commit(date))) return
     if (error) console.error('Error fetching:', error)
     else setEntries(data)
   }
@@ -1119,9 +1151,11 @@ function Log({ session, profile, hasSoloPremium = true }) {
 
   async function fetchDayComplete() {
     if (!session?.user?.id) return
+    const date = selectedDate
     const { data } = await supabase
       .from('day_complete').select('logged_date')
-      .eq('user_id', session.user.id).eq('logged_date', selectedDate).maybeSingle()
+      .eq('user_id', session.user.id).eq('logged_date', date).maybeSingle()
+    if (!(await dayGate.commit(date))) return
     setDayComplete(Boolean(data))
   }
 
@@ -1416,12 +1450,14 @@ function Log({ session, profile, hasSoloPremium = true }) {
 
   // Weight functions
   async function fetchWeight() {
+    const date = selectedDate
     const { data, error } = await supabase
       .from('weight_log')
       .select('*')
-      .eq('logged_date', selectedDate)
+      .eq('logged_date', date)
       .order('created_at', { ascending: false })
       .limit(1)
+    if (!(await dayGate.commit(date))) return
     if (error) { console.error(error); return }
     const row = data?.[0] ?? null
     if (row) { setSavedWeight(row); setWeight(row.weight.toString()); setWeightUnit(row.unit) }
@@ -1483,8 +1519,10 @@ function Log({ session, profile, hasSoloPremium = true }) {
 
   // Cardio functions
   async function fetchCardioEntries() {
+    const date = selectedDate
     const { data, error } = await supabase.from('cardio_log').select('*')
-      .eq('logged_date', selectedDate).order('created_at', { ascending: true })
+      .eq('logged_date', date).order('created_at', { ascending: true })
+    if (!(await dayGate.commit(date))) return
     if (error) console.error(error)
     else setCardioEntries(data)
   }
@@ -1544,10 +1582,12 @@ function Log({ session, profile, hasSoloPremium = true }) {
   async function fetchSteps() {
     if (!session?.user?.id) return
 
+    const date = selectedDate
     const { data, error } = await supabase.from('steps_log').select('*')
       .eq('user_id', session.user.id)
-      .eq('logged_date', selectedDate)
+      .eq('logged_date', date)
       .maybeSingle()
+    if (!(await dayGate.commit(date))) return
     if (error) { console.error(error); return }
     if (data) { setSavedSteps(data); setSteps(data.steps.toString()); setDistance(data.distance?.toString() || '') }
     else { setSavedSteps(null); setSteps(''); setDistance('') }
@@ -1602,8 +1642,10 @@ function Log({ session, profile, hasSoloPremium = true }) {
 
   async function fetchMeasurements() {
     if (!session?.user?.id) return
+    const date = selectedDate
     const { data, error } = await supabase.from('body_measurements').select('*')
-      .eq('user_id', session.user.id).eq('logged_date', selectedDate).maybeSingle()
+      .eq('user_id', session.user.id).eq('logged_date', date).maybeSingle()
+    if (!(await dayGate.commit(date))) return
     if (error) { console.error(error); return }
     if (data) {
       setSavedMeas(data)
@@ -1649,8 +1691,11 @@ function Log({ session, profile, hasSoloPremium = true }) {
   const totalFat = entries.reduce((s, e) => s + (e.fat || 0), 0)
 
   // The panel at the top of the page (components/TodayPanel).
-  const dayTargets = targetsOnDay(targets, targetOn, selectedDate)
-  const isTodayView = selectedDate === toLocalDateString(new Date())
+  // The content's day (contentDate), not the selected one: it changes only
+  // while the content is hidden. The title's day type follows the press.
+  const dayTargets = targetsOnDay(targets, targetOn, contentDate)
+  const titleTargets = targetsOnDay(targets, targetOn, selectedDate)
+  const isTodayView = contentDate === toLocalDateString(new Date())
   // Which activity tiles show (reel polish): a coached client sees only what
   // the coach turned on or the client logs; everyone else sees all three.
   const show = activityVisibility({
@@ -1716,9 +1761,7 @@ function Log({ session, profile, hasSoloPremium = true }) {
   }
   // The page is named for its day: "Today", or the day the strip moved to.
   // (No date line under it: founder 2026-12-11, the strip already shows it.)
-  const dayTitle = selectedDate === toLocalDateString(new Date())
-    ? 'Today'
-    : parseLocalDateString(selectedDate).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' })
+  const dayTitle = dayTitleOf(selectedDate)
 
   // One canonical control style for the whole app (src/components/ui/Field.jsx).
   const inputStyle = controlStyle
@@ -2336,7 +2379,7 @@ function Log({ session, profile, hasSoloPremium = true }) {
   // their own gets "Log your first meal"; otherwise the shipped hint line.
   const diaryEmpty = entries.length === 0 && suggestionSlots.length === 0 && (
     <div className="diary-empty">
-      <p className="diary-empty-title">{emptyDayTitle(isTodayView, dayTitle)}</p>
+      <p className="diary-empty-title">{emptyDayTitle(isTodayView, dayTitleOf(contentDate))}</p>
       {firstMeal ? (
         <>
           <Button variant="primary" size="md" onClick={openAddFood}>{copy('firstMeal.button')}</Button>
@@ -2396,12 +2439,16 @@ function Log({ session, profile, hasSoloPremium = true }) {
         <div className="today-title-row">
           {/* Swaps on the press, with the rail (not the data): in only, from
               the side the new day came from (day-change motion §3). */}
-          <div key={selectedDate} className="today-title-roll" style={{ minWidth: 0, '--title-dx': `${dayDir * TITLE_SHIFT}px` }}>
-            <h1 ref={dayTitleRef} tabIndex={-1} style={{ whiteSpace: 'nowrap', outline: 'none' }}>{dayTitle}</h1>
+          {/* The h1 itself stays mounted (it can hold focus, after the
+              setup row's dismiss); only its text and the day type remount. */}
+          <div style={{ minWidth: 0, '--title-dx': `${dayDir * TITLE_SHIFT}px` }}>
+            <h1 ref={dayTitleRef} tabIndex={-1} style={{ whiteSpace: 'nowrap', outline: 'none' }}>
+              <span key={selectedDate} className="today-title-roll">{dayTitle}</span>
+            </h1>
             {/* The day type, when the plan has one: it is why today's targets
                 differ from yesterday's. */}
-            {dayTargets?.day_type && (
-              <p className="today-daytype">{dayTypeLabel(dayTargets.day_type)}</p>
+            {titleTargets?.day_type && (
+              <p key={selectedDate} className="today-daytype today-title-roll">{dayTypeLabel(titleTargets.day_type)}</p>
             )}
           </div>
           {isMobile && tabActive && (
@@ -2418,6 +2465,7 @@ function Log({ session, profile, hasSoloPremium = true }) {
           <div className="today-owed">{checkinRow}{setupRow}</div>
         )}
         <p className="sr-only" aria-live="polite">{setupSr}</p>
+        <p className="sr-only" aria-live="polite">{dayLive}</p>
       </header>
 
       {(pageLoading && loadedDate === null) || !tilesSettled ? (

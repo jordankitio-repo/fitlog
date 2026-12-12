@@ -23,9 +23,10 @@ import {
 // the element afterwards (fill none on the In).
 //
 // `day` the selected day, `dir` -1 back in time / 1 forward, `landed` the
-// day's reads are all on screen. Returns the skeleton state: false, 'in' or
-// 'out' (fading away).
-export function useDaySwap(ref, { day, dir, landed }) {
+// day's reads are all on screen, `gate` (utils/dayGate) is held for the Out,
+// so no read for the new day changes the content while it is still visible.
+// Returns the skeleton state: false, 'in' or 'out' (fading away).
+export function useDaySwap(ref, { day, dir, landed, gate }) {
   const s = useRef({ day, phase: 'idle', anims: [], skelShown: false, skelAt: 0, timer: 0, skelTimer: 0 })
   const live = useRef(null)
   live.current = { dir, landed }
@@ -33,8 +34,8 @@ export function useDaySwap(ref, { day, dir, landed }) {
 
   useEffect(() => {
     const st = s.current
-    return () => { clearTimeout(st.timer); clearTimeout(st.skelTimer) }
-  }, [])
+    return () => { clearTimeout(st.timer); clearTimeout(st.skelTimer); gate?.release() }
+  }, []) // eslint-disable-line react-hooks/exhaustive-deps
 
   function swapAnims(next) {
     const st = s.current
@@ -116,9 +117,11 @@ export function useDaySwap(ref, { day, dir, landed }) {
     )
     swapAnims([out])
     st.phase = 'out'
+    gate?.hold()
     out.onfinish = () => {
       if (st.anims[0] !== out) return
       st.phase = 'hold'
+      gate?.release() // the content is hidden: the new day's reads may land
       tryIn()
     }
   }, [day]) // eslint-disable-line react-hooks/exhaustive-deps
