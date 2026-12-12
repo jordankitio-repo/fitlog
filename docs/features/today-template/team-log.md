@@ -177,3 +177,10 @@ Open: whether "three layout sizes per screen, on the 8 grid" becomes a rule in d
 ## Open questions (day-change motion build, 2026-12-11)
 
 - **Engineer → Designer, 2026-12-11 · calendar glyph keyboard focus fails the spec's own ≥3:1.** Built exactly as §5 (green stroke + 36x36 well at 8% `--color-text`). Measured on the page base: the well against rest is 1.17:1 (dark and light), and the green stroke against the rest stroke is 1.46:1 (dark) / 1.49:1 (light). The green on the well is 7.3:1 / 5.4:1, so the glyph is readable, but the state *change* is under 3:1. Proposal: a stronger well (about 30% of `--color-text` gets the well near 3:1 in dark) or accept 2.4.7 (visible) over 2.4.13 for this one control. No ring, per the founder. Your call; I have not changed the spec values.
+
+## 2026-12-12 Designer QA: day-change motion (faedfda..b449982)
+Verdict: CHANGES (one must-fix, one should-fix). Shots: scratchpad qa/ (375/402/768/1280/1512, dark+light). WebKit, 1512 dark frame sampling.
+- Motion PASS: 1-day tap, PageUp, calendar jump and drag release all smooth: track eases monotonic, no overshoot, no blank edge (>=11 cells in view every frame, up to 45 drawn), content out to 0 / +24px, in from -24px, settled by ~400ms. Calendar jump is the no-roll fade path (track jumps while faded).
+- Layout PASS: today centred (rail centre = selected cell centre at every width), glyph at rail end (row 576px >=768), weekday green, number text colour, no h-scroll.
+- Glyph: no outline/border/shadow in rest, hover, mousedown, after click or kbd focus (computed). Kbd cue fails 3:1 (well 1.17:1). Fix: solid green well + on-primary glyph (`.week-strip-cal.is-kbd::before` background `var(--color-primary-fill)`, glyph `var(--color-on-primary-fill)`): dark 4.0:1 well vs bg, 5.0:1 glyph; light 7:1 / 7.1:1.
+- Faded labels at 0.6 floor: dark dim 5.0:1 ok; light dim 3.27:1 (glass 3.22) fails 4.5 for 11px. Raise floor to 0.75 (~5.0:1 light).
