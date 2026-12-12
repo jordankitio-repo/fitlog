@@ -80,4 +80,23 @@ export async function setCached(
   } catch (error) {
     console.error('ai_cache write failed:', error)
   }
+  await purgeExpired()
+}
+
+// Expired rows are derived health data (replies generated from a food log), so
+// they are deleted, not just skipped on read. Swept on every write; the daily
+// purge-expired-ai-cache job covers quiet periods. Best-effort: a failed sweep
+// must never fail the user's request.
+export async function purgeExpired(): Promise<void> {
+  try {
+    const supabaseUrl = Deno.env.get('SUPABASE_URL') ?? ''
+    const query = `expires_at=lte.${encodeURIComponent(new Date().toISOString())}`
+    const result = await fetch(`${supabaseUrl}/rest/v1/ai_cache?${query}`, {
+      method: 'DELETE',
+      headers: { ...serviceHeaders(), Prefer: 'return=minimal' },
+    })
+    if (!result.ok) console.error('ai_cache purge failed:', result.status)
+  } catch (error) {
+    console.error('ai_cache purge failed:', error)
+  }
 }
