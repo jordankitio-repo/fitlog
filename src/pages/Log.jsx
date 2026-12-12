@@ -2542,7 +2542,6 @@ function Log({ session, profile, hasSoloPremium = true }) {
         open={nutritionExpanded}
         title={editingEntry ? editingEntry.food : 'Add food'}
         sheet
-        tall
         className="add-food-sheet"
         onClose={closeAddFood}
         footer={(
@@ -2804,7 +2803,7 @@ function Log({ session, profile, hasSoloPremium = true }) {
                       <div style={{ flex: 1, minWidth: 0 }}>
                         <p className="saved-name">{sg.name}</p>
                         <p className="saved-meta">
-                          {MEAL_LABEL[sg.meal]} · {sg.items.length} item{sg.items.length === 1 ? '' : 's'}{!hideCalories ? ` · ${Math.round(t.calories)} kcal` : ''} · {Math.round(t.protein)}g P · {Math.round(t.carbs)}g C · {Math.round(t.fat)}g F
+                          {MEAL_LABEL[sg.meal]} · {sg.items.length}&nbsp;item{sg.items.length === 1 ? '' : 's'}{!hideCalories ? ` · ${Math.round(t.calories)}\u00a0kcal` : ''} · {Math.round(t.protein)}g&nbsp;P · {Math.round(t.carbs)}g&nbsp;C · {Math.round(t.fat)}g&nbsp;F
                         </p>
                       </div>
                       <Button
@@ -2858,7 +2857,7 @@ function Log({ session, profile, hasSoloPremium = true }) {
                         <p className="saved-name">{m.name}</p>
                       )}
                       <p className="saved-meta">
-                        {m.items.length} item{m.items.length === 1 ? '' : 's'}{!hideCalories ? ` · ${t.calories} kcal` : ''} · {t.protein}g P · {t.carbs}g C · {t.fat}g F
+                        {m.items.length}&nbsp;item{m.items.length === 1 ? '' : 's'}{!hideCalories ? ` · ${t.calories}\u00a0kcal` : ''} · {t.protein}g&nbsp;P · {t.carbs}g&nbsp;C · {t.fat}g&nbsp;F
                       </p>
                     </div>
                     {!editing && (
@@ -2893,7 +2892,6 @@ function Log({ session, profile, hasSoloPremium = true }) {
         open={showCopyPanel}
         title="Copy from another day"
         sheet
-        tall
         onClose={closeCopyDay}
         footer={selectedCopyIds.size > 0 && (
           <Button onClick={copySelectedToToday} variant="primary" size="md" loading={copyLoading} className="sheet-submit">
@@ -2918,9 +2916,13 @@ function Log({ session, profile, hasSoloPremium = true }) {
             />
           ))}
           {/* Select all: the type-only control at the right end of a head
-              line above the rows, out of the Day field's row (QA 16). */}
+              line above the rows, out of the Day field's row (QA 16), with
+              the count at its left (Figma "Copy from another day sheet"). */}
           {copyEntries.length > 0 && (
             <div className="copy-head">
+              <span className="copy-count">
+                {selectedCopyIds.size > 0 ? `${selectedCopyIds.size} of ${copyEntries.length} ticked` : `${copyEntries.length} ${copyEntries.length === 1 ? 'entry' : 'entries'}`}
+              </span>
               <button
                 type="button"
                 className="diary-add ds-control"
@@ -2933,7 +2935,7 @@ function Log({ session, profile, hasSoloPremium = true }) {
           {copyFromDate && copyEntries.length === 0 && (
             <p style={{ fontSize: 'var(--text-base)', color: 'var(--color-muted)', margin: 0 }}>No entries for this day.</p>
           )}
-          {copyEntries.map(e => {
+          {copyEntries.length > 0 && <div className="copy-list">{copyEntries.map(e => {
             const on = selectedCopyIds.has(e.id)
             const toggle = () => {
               const next = new Set(selectedCopyIds)
@@ -2958,7 +2960,7 @@ function Log({ session, profile, hasSoloPremium = true }) {
                 {!hideCalories && <span className="food-kcal tnum" style={{ color: 'var(--color-muted)', fontWeight: 'var(--weight-normal)' }}>{e.calories} kcal</span>}
               </div>
             )
-          })}
+          })}</div>}
         </div>
       </Modal>
 
