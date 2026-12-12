@@ -144,6 +144,14 @@
   --color-on-accent: #06240f; /* dark text/icons on a filled accent (primary/error/…) */
 
   --radius: 8px;
+  /* Motion (Today day-change spec §0). `--ease-glide` is the house curve the
+     sheets, push panels and onboarding already use as a literal. JS reads the
+     same numbers from src/utils/motion.js. */
+  --ease-glide: cubic-bezier(0.32, 0.72, 0, 1);
+  --ease-exit: cubic-bezier(0.4, 0, 1, 1);
+  --dur-exit: 140ms;
+  --dur-enter: 280ms;
+  --dur-color: 150ms;
   /* Spacing scale — numeric names, because the value IS the name. The type ramp
      learned this the hard way: its t-shirt names are NOT size-ordered
      (--text-base 14px is smaller than --text-body 16px) and need a warning
