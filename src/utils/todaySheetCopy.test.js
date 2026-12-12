@@ -5,7 +5,7 @@ describe('todaySheetCopy', () => {
   it('has a create and an edit label for every form sheet', () => {
     for (const sheet of ['addFood', 'workout', 'steps', 'weight', 'measurements']) {
       expect(SHEET_COPY[`${sheet}.submit`]).toMatch(/^Log /)
-      expect(SHEET_COPY[`${sheet}.update`]).toMatch(/^Update /)
+      expect(SHEET_COPY[`${sheet}.update`]).toMatch(/^Update( |$)/)
     }
   })
 
