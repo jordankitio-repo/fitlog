@@ -55,7 +55,7 @@ edited. Never say who builds Gardnr or how many people are behind it.
 >
 > Looking forward to hearing from you soon.
 >
-> -Gardnr team 🌱
+> -Jordan, Gardnr team
 
 No deadline in the ask on purpose. When they say yes, reply with a meeting link.
 
