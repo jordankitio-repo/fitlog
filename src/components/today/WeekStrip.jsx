@@ -1,3 +1,4 @@
+import { openDatePicker } from '../../utils/openDatePicker'
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { Icon } from '../ui'
 import { toLocalDateString } from '../../utils/dateHelpers'
@@ -328,7 +329,7 @@ export default function WeekStrip({ value, onChange, minDate }) {
           aria-label={`Pick a day, showing ${valueText}`}
           value={value}
           max={today}
-          onClick={() => setCalOpen(true)}
+          onClick={(e) => { setCalOpen(true); openDatePicker(e.currentTarget) }}
           onKeyDown={(e) => { if (e.key === 'Escape') setCalOpen(false) }}
           onChange={(e) => {
             setCalOpen(false)

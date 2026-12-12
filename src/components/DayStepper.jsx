@@ -1,3 +1,4 @@
+import { openDatePicker } from '../utils/openDatePicker'
 import Button from './Button'
 import { Icon } from './ui'
 import { parseLocalDateString, toLocalDateString } from '../utils/dateHelpers'
@@ -45,6 +46,7 @@ export default function DayStepper({ value, onChange, compact = false }) {
           aria-label={`Pick a day, showing ${label}`}
           value={value}
           max={today}
+          onClick={(e) => openDatePicker(e.currentTarget)}
           onChange={(e) => { if (e.target.value) onChange(e.target.value) }}
           style={{ position: 'absolute', inset: 0, opacity: 0, cursor: 'pointer', width: '100%', height: '100%' }}
         />
