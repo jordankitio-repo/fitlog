@@ -138,6 +138,8 @@ export function wheelStep(state, { dx, t, atToday }) {
 
 // A day's opacity by its distance (in days, fractional while dragging) from
 // the chip. Opacity only: a scale put the 11px weekday under the type floor.
+// Floor 0.8 keeps the dimmest label at 4.5:1 in light; the rail's ends still
+// fade out through the edge mask.
 export function distOpacity(dist) {
-  return Math.max(0.6, 1 - 0.13 * Math.abs(dist))
+  return Math.max(0.8, 1 - 0.07 * Math.abs(dist))
 }

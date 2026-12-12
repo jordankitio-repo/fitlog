@@ -165,10 +165,11 @@ describe('wheelStep', () => {
 })
 
 describe('distOpacity', () => {
-  it('fades with distance to a floor of 0.6', () => {
+  it('fades with distance to a floor of 0.8', () => {
     expect(distOpacity(0)).toBe(1)
-    expect(distOpacity(1)).toBeCloseTo(0.87)
-    expect(distOpacity(-2)).toBeCloseTo(0.74)
-    expect(distOpacity(5)).toBe(0.6)
+    expect(distOpacity(1)).toBeCloseTo(0.93)
+    expect(distOpacity(-2)).toBeCloseTo(0.86)
+    expect(distOpacity(3)).toBe(0.8)
+    expect(distOpacity(5)).toBe(0.8)
   })
 })

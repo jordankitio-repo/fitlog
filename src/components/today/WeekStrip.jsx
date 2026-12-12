@@ -11,7 +11,8 @@ import {
 // DayStepper). Founder pick 2026-12-11, "rolling days under the glass":
 // a rail of days that rolls under a fixed glass chip in the middle. The
 // selected day sits in the chip (today, on arrival), its weekday green and
-// its number the text colour; days fade a little with distance and the
+// its number the text colour (today's number too, wherever the selection
+// is: the title names the day); days fade a little with distance and the
 // rail's ends fade out (a mask, F8). The calendar glyph at the end jumps
 // anywhere. Motion: docs/features/today-template/day-change-motion.md §1.
 //
@@ -56,10 +57,13 @@ export default function WeekStrip({ value, onChange, minDate }) {
   // more each side, so no frame shows an undrawn edge.
   const [from, setFrom] = useState([])
   const [wide, setWide] = useState(false)
-  const [lastOff, setLastOff] = useState(selOff)
-  if (lastOff !== selOff) { // React's adjust-during-render pattern
-    setLastOff(selOff)
-    if (!prefersReducedMotion()) setFrom(f => (f.includes(lastOff) ? f : [...f, lastOff])) // reduced: a cut, nothing in between
+  // Offsets count from today, so at midnight every one shifts by a day: that
+  // re-places the rail with no motion and nothing kept drawn.
+  const [last, setLast] = useState({ off: selOff, today })
+  if (last.off !== selOff || last.today !== today) { // React's adjust-during-render pattern
+    setLast({ off: selOff, today })
+    if (last.today !== today) setFrom([])
+    else if (!prefersReducedMotion()) setFrom(f => (f.includes(last.off) ? f : [...f, last.off])) // reduced: a cut, nothing in between
   }
   const span = reach + (wide ? FAR + 3 : 0)
   const days = useMemo(
@@ -72,23 +76,29 @@ export default function WeekStrip({ value, onChange, minDate }) {
   // 'drag' settles, 'jump' cuts, anything else rolls (or cuts past FAR).
   const how = useRef(null)
   const pos = useRef(selOff) // the centre the track was last placed at
-  const placed = useRef({ width: 0, off: selOff })
+  const placed = useRef({ width: 0, off: selOff, today })
   const fade = useRef(null) // a long jump's fade, while it runs
   const g = useRef(null) // the gesture under way
   const frame = useRef(0)
 
   // Put the track's centre at day `c` (fractional while dragging), moving
-  // over `ms`, and fade each day by its distance from there.
+  // over `ms`, and fade each day by its distance from there. Returns whether
+  // a transition will run (and so end in a transitionend).
   function place(c, ms) {
     const track = trackRef.current
-    if (!track) return
+    if (!track) return false
+    const moves = ms > 0 && c !== pos.current
     pos.current = c
     const x = live.current.width / 2 - CELL / 2 - c * PITCH
     track.style.transition = ms ? `transform ${ms}ms ${EASE_GLIDE}` : 'none'
     track.style.setProperty('--roll-ms', `${ms}ms`)
     track.style.transform = `translate3d(${x}px, 0, 0)`
     paint(c)
+    return moves
   }
+  // A roll or settle: drop the extra days now when there is nothing to move
+  // (no transitionend would come to do it).
+  function glide(c, ms) { if (!place(c, ms)) settled() }
   function paint(c) {
     for (const cell of trackRef.current.children) cell.style.opacity = distOpacity(Number(cell.dataset.off) - c)
   }
@@ -111,19 +121,19 @@ export default function WeekStrip({ value, onChange, minDate }) {
     if (!trackRef.current || !width) return
     const mode = how.current
     how.current = null
-    const last = placed.current
-    if (last.width !== width) { // first paint or a resize: no motion
-      placed.current = { width, off: selOff }
+    const was = placed.current
+    if (was.width !== width || was.today !== today) { // first paint, a resize or midnight: no motion
+      placed.current = { width, off: selOff, today }
       place(selOff, 0)
       return
     }
-    if (last.off === selOff) { paint(pos.current); return } // new cells only: leave any roll running
-    placed.current = { width, off: selOff }
+    if (was.off === selOff) { paint(pos.current); return } // new cells only: leave any roll running
+    placed.current = { width, off: selOff, today }
     if (prefersReducedMotion()) { place(selOff, 0); return }
-    if (mode === 'drag') { place(selOff, settleMs((selOff - pos.current) * PITCH)); return }
-    if (mode === 'jump' || Math.abs(selOff - last.off) > FAR) { jump(); return }
-    place(selOff, rollMs(selOff - last.off))
-  }, [selOff, width, days]) // eslint-disable-line react-hooks/exhaustive-deps
+    if (mode === 'drag') { glide(selOff, settleMs((selOff - pos.current) * PITCH)); return }
+    if (mode === 'jump' || Math.abs(selOff - was.off) > FAR) { jump(); return }
+    glide(selOff, rollMs(selOff - was.off))
+  }, [selOff, width, days, today]) // eslint-disable-line react-hooks/exhaustive-deps
 
   // The roll or settle has landed: drop the days only it needed.
   const onTransitionEnd = (e) => {
@@ -192,7 +202,7 @@ export default function WeekStrip({ value, onChange, minDate }) {
     const reduce = prefersReducedMotion()
     if (reduce) setWide(false) // the release jumps: no settle to wait for
     if (next !== v) { how.current = 'drag'; onChange(next); return }
-    place(off, reduce ? 0 : settleMs(s.drag))
+    glide(off, reduce ? 0 : settleMs(s.drag))
   }
 
   // ---- Trackpad --------------------------------------------------------------
