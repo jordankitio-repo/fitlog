@@ -91,7 +91,7 @@ export async function displayUnitFor(userId) {
 }
 
 const dayLabel = (iso) => parseLocalDateString(iso).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })
-export const shortDate = (iso) => parseLocalDateString(iso).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })
+export { shortDate } from './dateHelpers'
 export const stampDate = (ts) => new Date(ts).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })
 
 // The before/after image for a pair, as a JPEG Blob. `paths` is

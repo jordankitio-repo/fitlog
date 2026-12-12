@@ -36,6 +36,8 @@ export const COACH_PLANS = [
     name: '6 months',
     amount: '$264',
     permo: '$44/mo',
+    // The monthly price this row undercuts, struck through beside its own.
+    was: '$49',
     billed: 'Billed $264 every 6 months',
     save: 'Save $30',
     renews: 'every 6 months',
@@ -48,6 +50,9 @@ export const COACH_PLANS = [
     name: 'Annual',
     amount: '$490',
     permo: '$41/mo',
+    was: '$49',
+    // The one label on the page: the lowest per-month price, preselected.
+    best: true,
     billed: 'Billed $490 yearly',
     save: 'Save $98',
     renews: 'yearly',

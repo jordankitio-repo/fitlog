@@ -2232,11 +2232,16 @@ body.has-chat-fab .ds-toast { bottom: 92px; }
 .cv-note-group.is-flagged > svg { color: var(--color-warning); }
 .cv-note-group-count { color: var(--color-muted); font-weight: var(--weight-normal); }
 .cv-note-group.is-notes { margin-top: var(--space-8); padding-top: var(--space-16); border-top: 1px solid var(--color-border); }
-/* The weekly-report draft, previewed as the client's report page shows it. */
-.cv-report-preview {
-  background-color: var(--color-surface); border: 1px solid var(--color-border);
-  border-radius: var(--radius); padding: var(--space-16) var(--space-20);
-}
+/* The weekly-report draft, previewed as the client's report page shows it.
+   No border, fill or indent of its own (reel polish V1, amended in design
+   review F2): it sits in the draft's --color-bg well, where a box of the same
+   fill was invisible and only left an unexplained indent. */
+.cv-report-preview { padding: 0; }
+/* "Built from ..." above an AI draft: figures only, one muted line. Breaks
+   between segments, never inside one; enlarged text drops the check-in. */
+.bf-line { margin: 0 0 var(--space-8); font-size: var(--text-xs); line-height: 1.5; color: var(--color-muted); }
+.bf-seg { white-space: nowrap; }
+html[data-text-grown] .bf-line .bf-checkin { display: none; }
 .cvp-card {
   background-color: var(--color-surface);
   border: 1px solid var(--color-border);
@@ -2460,15 +2465,14 @@ body.has-chat-fab .ds-toast { bottom: 92px; }
   min-height: 100vh; min-height: 100dvh;
   display: flex; flex-direction: column; align-items: center; justify-content: center;
   padding: var(--space-24) var(--space-16);
-  background:
-    radial-gradient(120% 75% at 50% -10%, var(--color-primary-dim), transparent 55%),
-    var(--color-bg);
+  /* Plain: the brand wash that sat behind the card was a glow (reel polish). */
+  background: var(--color-bg);
 }
 .pw-card {
   width: 100%; max-width: 480px;
   background: var(--color-surface);
   border: 1px solid var(--color-border);
-  border-radius: 20px; padding: var(--space-32) var(--space-32) 0;
+  border-radius: var(--radius); padding: var(--space-32) var(--space-32) 0;
   box-shadow: var(--shadow-card);
 }
 .pw-head { text-align: center; margin-bottom: var(--space-24); }
@@ -2518,7 +2522,11 @@ body.has-chat-fab .ds-toast { bottom: 92px; }
 .pw-plan-name { font-size: var(--text-body); font-weight: var(--weight-medium); }
 .pw-plan-billed { font-size: var(--text-sm); color: var(--color-muted); }
 .pw-plan-price { font-size: var(--text-lg); font-weight: var(--weight-semibold); letter-spacing: -0.01em; }
-.pw-plan-save { font-size: var(--text-sm); font-weight: var(--weight-medium); color: var(--color-primary); }
+.pw-plan-save { font-size: var(--text-sm); color: var(--color-muted); }
+/* The monthly price a longer plan undercuts, and the page's one label. Plain
+   text, never a pill: one green word per row, the saving stays muted. */
+.pw-plan-was { font-size: var(--text-sm); font-weight: var(--weight-normal); color: var(--color-muted); margin-right: var(--space-6); }
+.pw-plan-best { margin-left: var(--space-8); font-size: var(--text-xs); font-weight: var(--weight-medium); color: var(--color-primary); }
 
 .pw-section { margin-bottom: var(--space-24); }
 .pw-eyebrow {
@@ -2575,7 +2583,7 @@ body.has-chat-fab .ds-toast { bottom: 92px; }
 }
 .pw-modal {
   background: var(--color-surface); border: 1px solid var(--color-border);
-  border-radius: 16px; padding: var(--space-24); max-width: 400px; width: 100%; text-align: center;
+  border-radius: var(--radius); padding: var(--space-24); max-width: 400px; width: 100%; text-align: center;
   box-shadow: var(--shadow-dropdown);
 }
 .pw-modal h2 { font-size: var(--text-subhead); font-weight: var(--weight-semibold); margin: 0 0 var(--space-12); color: var(--color-text); }
@@ -2583,18 +2591,19 @@ body.has-chat-fab .ds-toast { bottom: 92px; }
 .pw-modal-actions { display: flex; gap: var(--space-12); justify-content: center; }
 
 /* Layout. Below 1024px the card is one column and the two groups dissolve
-   (display: contents) so `order` can interleave them: title, plans, trial,
-   features, button. From 1024px they are the two columns of a checkout:
+   (display: contents) so `order` can interleave them: title, what's
+   included, plans, trial, button. From 1024px they are the two columns of a checkout:
    what you get on the left, the plans and the button together on the right,
    and the whole card fits a laptop screen without scrolling. */
 .pw-card { display: flex; flex-direction: column; }
 .pw-left, .pw-right { display: contents; }
 .pw-head { order: 1; }
-.pw-error { order: 2; }
-.pw-plans { order: 3; }
-.pw-left .pw-section { order: 4; }
-.pw-cta { order: 5; }
-.pw-foot { order: 6; }
+.pw-incl { order: 2; }
+.pw-error { order: 3; }
+.pw-plans { order: 4; }
+.pw-how { order: 5; }
+.pw-cta { order: 6; }
+.pw-foot { order: 7; }
 
 @media (min-width: 1024px) {
   .pw-card {
@@ -2697,7 +2706,7 @@ html[data-text-grown] .tp-panel .tp-macros:not(.is-three) { grid-template-column
    across at every width (a 2-column grid would strand Weight, F2), stacked
    when the text is enlarged. Each is the card itself as a button. The bar sits
    at the foot so the three bars share a line whatever the sub says. */
-.tp-tiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-12); }
+.tp-tiles { display: grid; grid-template-columns: repeat(var(--tp-n, 3), minmax(0, 1fr)); gap: var(--space-12); }
 html[data-text-grown] .tp-tiles { grid-template-columns: minmax(0, 1fr); }
 .tp-tile {
   appearance: none; font: inherit; color: inherit; text-align: left; cursor: pointer;
@@ -2728,7 +2737,20 @@ html[data-text-grown] .tp-tiles { grid-template-columns: minmax(0, 1fr); }
 }
 .tp-tile[aria-expanded="true"] .tp-tile-chev { transform: rotate(90deg); }
 .tp-tile .tp-value { margin-top: var(--space-4); }
-.tp-tile-foot { display: flex; flex-direction: column; gap: var(--space-6); margin-top: auto; }
+.tp-tile-foot { display: flex; flex-direction: column; gap: var(--space-6); margin-top: auto; min-height: calc(var(--text-xs) * 1.5); }
+/* The link row under the tiles (reel polish): what a coached client's Today
+   hides can still be logged from here. Text links, no card, border or icon;
+   underlined so the affordance is not colour alone. Muted, not faint: faint
+   fails contrast as text. Gaps are layout only, no separator characters. */
+.tp-more { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-4) var(--space-16); margin-top: var(--space-4); }
+.tp-more-btn {
+  min-height: 44px; padding: 0 var(--space-4); background: none; border: 0; cursor: pointer;
+  font: inherit; font-size: var(--text-sm); font-weight: var(--weight-medium); color: var(--color-muted);
+  text-decoration: underline; text-underline-offset: 3px;
+}
+@media (hover: hover) { .tp-more-btn:hover { color: var(--color-text-dim); } }
+.tp-more-btn:active { color: var(--color-text); }
+.tp-more-btn:focus-visible { outline: 2px solid var(--color-primary); outline-offset: 2px; }
 @media (max-width: 420px) {
   .tp-tile { padding: var(--space-10); }
   .tp-tile .tp-value { font-size: var(--text-lg); }
@@ -2991,7 +3013,7 @@ html.native-app .gnav {
   display: flex; align-items: center; gap: var(--space-12);
   width: 100%; min-height: 48px;
   padding: var(--space-12) var(--space-16);
-  background: none; border: none; border-radius: 10px;
+  background: none; border: none; border-radius: var(--radius);
   color: var(--color-text); font-family: inherit;
   font-size: var(--text-base); text-align: left; cursor: pointer;
 }
@@ -3006,7 +3028,7 @@ html.native-app .gnav {
    so the eye lands on what the sheet was opened FOR. */
 .sheet-action.cancel {
   margin-top: var(--space-4); border-top: 1px solid var(--color-border);
-  border-radius: 0 0 10px 10px; color: var(--color-muted); justify-content: center;
+  border-radius: 0 0 var(--radius) var(--radius); color: var(--color-muted); justify-content: center;
 }
 
 /* ---- Pull to refresh (components/PullToRefresh.jsx) ----------------------

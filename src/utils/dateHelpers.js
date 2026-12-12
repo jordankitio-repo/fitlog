@@ -125,3 +125,8 @@ export function formatDateRange(start, end) {
 
   return `${start.toLocaleDateString('en-US', { ...monthDay, year: 'numeric' })} - ${end.toLocaleDateString('en-US', { ...monthDay, year: 'numeric' })}`
 }
+
+// "Dec 8": a local YYYY-MM-DD in US order, no year. Lives here (it began in
+// utils/photoShare, which re-exports it) so pure helpers can use it without
+// pulling in the Supabase client.
+export const shortDate = (iso) => parseLocalDateString(iso).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })

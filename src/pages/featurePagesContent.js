@@ -342,7 +342,13 @@ const tiles = (cardio, steps, weight) => [
   { label: 'Steps', value: steps[0], sub: 'of 10,000', metric: steps[1] ? 'steps' : undefined, pct: steps[1] },
   weight,
 ]
-const notLogged = { label: 'Weight', value: null, sub: 'Not logged' } // todayCells.js:29
+// A coached client is never told "Not logged" about the scale (reel polish,
+// todayCells `coached`): with a weight goal set and no weigh-in in 14 days the
+// sub is empty. Gia's coach set a goal, so her tile shows, blank.
+const noWeighIn = { label: 'Weight', value: null, sub: '' } // todayCells.js weightSub, coached
+// The link row under the tiles: what the coach did not turn on can still be
+// logged from Today (reel polish; utils/reelPolishCopy.js REEL_TODAY).
+const moreLinks = ['Log a workout', 'Log steps', 'Log weight']
 
 // The coach's desktop roster (CoachDashboard.jsx).
 const rosterStrings = {
@@ -364,10 +370,10 @@ export const featureMocks = {
     // Gia's Today on day 1, breakfast in; two days later, nothing logged.
     logged: { ...todayStrings,
       macros: macros([['447', 0.22], ['33g', 0.22], ['45g', 0.23], ['15g', 0.22]]),
-      tiles: tiles(['0', 0], ['2,140', 0.21], notLogged),
+      tiles: tiles(['0', 0], ['2,140', 0.21], noWeighIn),
       meals: [{ meal: 'Breakfast', food: 'Greek yoghurt, berries, granola', line: '1 serving · 33g P · 45g C · 15g F', kcal: '447' }], // sample; meals.js:5
     },
-    empty: { ...todayStrings, macros: macros(zero), tiles: tiles(['0', 0], [null, 0], notLogged) },
+    empty: { ...todayStrings, macros: macros(zero), tiles: tiles(['0', 0], [null, 0], noWeighIn) },
     nudge: 'Nudge',                               // source: CoachDashboard.jsx:867; shown at 2+ days, nudgeReason.js:13
     // Sample roster (team-log PM ruling A). Status words: attentionLevel.js:67-70, :91, :106.
     rows: {
@@ -602,16 +608,16 @@ export const featureMocks = {
     consent: ['By accepting, you confirm you’re 18+ and agree to our ', 'Terms of Service', ' and ', 'Privacy Policy', '.'], // source: Join.jsx:350-355
     // Today with the coach's targets set and nothing logged, ever: the
     // first-meal state (utils/firstRun.js isFirstMeal; Log.jsx:2305-2334).
+    // Coach Alex set calories and macros only and Maya has logged nothing, so
+    // her Today shows no activity tiles, only the link row (reel polish,
+    // utils/activityVisibility.js).
     todayM: { ...todayStrings,
       firstMeal: 'Log your first meal',           // source: firstRun.js:39
       firstLine: 'Alex sees what you log.',       // source: firstRun.js:40 ('{coachFirst} sees what you log.')
       scroll: 64,                                 // scrolled past the title row, so the card's buttons clear the tab bar (canvas px)
       macros: macros(zero, ['2,000', '150g', '200g', '60g']),
-      tiles: [
-        { label: 'Cardio', value: '0', unit: 'min', sub: 'No target', metric: 'cardio', pct: 0 }, // todayCells.js:9
-        { label: 'Steps', value: null, sub: 'No target' },
-        notLogged,
-      ],
+      tiles: [],
+      more: moreLinks,
     },
   },
 }

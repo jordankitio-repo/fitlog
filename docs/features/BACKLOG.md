@@ -18,6 +18,7 @@ Source: CalCoach review (2026-12-03). Gardnr already wins on free/no card/no cli
 | 8 | Landing features menu + flow graphics | live (2026-12-04) | [spec](landing-features-menu/spec.md) · [sign-off](landing-features-menu/signoff.md) |
 | 9 | Feature pages (4 pages, two-sided animations) | live (2026-12-04) | [spec](feature-pages/spec.md) · [sign-off](feature-pages/signoff.md) |
 | 10 | Data-flow: light destinations for the two landing flows | awaiting go-live | [spec](data-flow/spec.md) · [signoff](data-flow/signoff.md) |
+| 11 | Reel polish (day-1 client Today, milestone copy, quiet feedback) | in build | [spec](reel-polish/spec.md) · [signoff](reel-polish/signoff.md) · [team-log](reel-polish/team-log.md) · [research](reel-polish/research/) |
 
 Order of work: #7 and #8 rank ahead of #4 and #5 (founder, 2026-12-04, kahunas-review Q1).
 
@@ -65,9 +66,24 @@ Live 2026-12-04. Founder decisions: Gardnr-sized Features menu (9 live items; Su
 
 Built on `feat/landing-features-menu` by its own team. Its spec lives on that branch, not here. A Gardnr-sized "Features" dropdown (about 8 live features in Spot / See why / Act, plus Switch), each jumping to a short block on the landing page. A graphic flow per workflow (a step list beside a device that acts each step out, looping), similar to the reference but not a copy. Claims stay limited to what the code does: no offline, push or "no app store" claims, and no competitor named.
 
+## 11. Reel polish — in build (round 1 sign-off: 2 fixes asked)
+
+Source: nine design-advice reels the founder sent (2026-12-09, `docs/team/reel-design-ideas.md`). Coach: useful, not core. Social: weak overall, but strong on two items. Most of the advice (tab bar, edge swipe, sheets, skeletons, Dynamic Type, launch splash, reduced motion, Face ID) is already in the code. What's left is small:
+- a coached client's Today shows Cardio and Steps only when the coach set those targets (or the client logs them);
+- the streak milestone loses its identity and loss-aversion copy and its 🔥;
+- Today totals roll neutrally, about 0.2 s, never on weight;
+- haptics on three moments, iOS app only;
+- one more bottom sheet;
+- a "Built from" figures line on AI drafts (architect permitting);
+- a reel-5 cleanup audit of the coach screens and website, with the website mocks kept true.
+
+Cut: the pricing page and paywall (decision 2026-12-03, and billing is off), confetti, coloured calorie totals, peek and shared-element motion, and email drips. No migration, no function deploy. Founder questions Q1-Q4 are in the team log.
+
 ## Parked from the 2026-12-04 review (with triggers)
 
 Not on the ordered list. Each one comes in when its trigger fires.
+
+- **Milestones on total days logged, not the streak** (coach lead, reel-polish C4, 2026-12-09). A missed Saturday should not cost a client a milestone. Needs a change to what `milestone-reached` counts, so a founder deploy. Trigger: reel polish live and the first coached clients past 30 days.
 
 **Next**
 - **Push notifications** (web push first). Order: message alerts, then nudges and check-in reminders, then quiet hours. Size: large, about 1.5 cycles. Trigger: a coach says clients ignore email. It goes ahead of offline logging (founder Q3). On iOS it only works once the app is on the home screen, which is one reason #7 comes first.

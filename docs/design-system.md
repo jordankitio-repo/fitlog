@@ -58,10 +58,11 @@ preferences; treat them as broken output.
    from the set so it cannot come back. Same rule for any glyph pair: if two
    marks mean the same thing, keep one.
 
-4. **Emoji as icons.** 🧮 🔖 ✅ have all been rejected. Icons are **monochrome
-   feather/line SVG with `stroke="currentColor"`**, matching the nav rail and
-   save-icon glyph style. (Emoji already in the streak card are a pre-existing
-   decorative exception, not a precedent.)
+4. **Emoji as icons.** 🧮 🔖 ✅ have all been rejected, and so has 🔥 on the
+   milestone card. There is no emoji exception anywhere in the app. Icons are
+   **monochrome feather/line SVG with `stroke="currentColor"`**, matching the
+   nav rail and save-icon glyph style. The milestone card carries its text
+   only.
 
 5. **Bespoke one-off styling** where a primitive exists. See below.
 
@@ -160,14 +161,14 @@ UI read as calmer and more deliberate was the *setting*, not the face. If a
 screen here feels heavier than a reference you admire, check the weights before
 reaching for a new font.
 
-Three documented size exceptions, all iconography rather than text, allowed
+Two documented size exceptions, both iconography rather than text, allowed
 because each scales with its own shape instead of sitting on the ramp: the 9px
-`i` glyph in its 14px badge, the `Avatar` monogram at `size * 0.4`, and the
-streak card's emoji at `2rem`/`2.5rem` (32/40px), which sizes to the card's
-medallion and steps up at the 7-day mark. **The list is the sanction** — an
-off-ramp size carrying only an `eslint-disable` and no entry here is how a
-one-off survives; it was the emoji that was missing, found by measuring the
-rendered page rather than reading the source.
+`i` glyph in its 14px badge and the `Avatar` monogram at `size * 0.4`. (The
+milestone card's 32/40px emoji exception was removed 2026-12-09 with the emoji.)
+**The list is the sanction** — an off-ramp size carrying only an
+`eslint-disable` and no entry here is how a one-off survives; it was the emoji
+that was missing, found by measuring the rendered page rather than reading the
+source.
 
 ---
 

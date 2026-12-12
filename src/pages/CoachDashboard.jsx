@@ -1155,9 +1155,10 @@ CHECK-IN is their latest adherence and energy, out of 10.`}>Clients</InfoTip></h
           </div>
         )}
         {soloAccountDetected && (
+          // A tinted well, no border of its own: it sits inside the invite
+          // panel, and a second bordered surface there was a card in a card.
           <div style={{
             padding: 'var(--space-16)',
-            border: '1px solid var(--color-border)',
             borderRadius: 'var(--radius)',
             backgroundColor: 'var(--color-bg)',
             display: 'flex',
@@ -1207,7 +1208,9 @@ CHECK-IN is their latest adherence and energy, out of 10.`}>Clients</InfoTip></h
             </p>
             <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-8)' }}>
               <p style={{ fontSize: 'var(--text-base)', color: 'var(--color-muted)', wordBreak: 'break-all', margin: 0 }}>{inviteLink}</p>
-            <button
+            <Button
+              variant="muted"
+              size="sm"
               onClick={async () => {
                 try {
                   await navigator.clipboard.writeText(inviteLink)
@@ -1217,10 +1220,10 @@ CHECK-IN is their latest adherence and energy, out of 10.`}>Clients</InfoTip></h
                   showToast('Couldn\'t copy. Select the link and copy it manually.', 'error')
                 }
               }}
-              style={{ backgroundColor: 'transparent', border: '1px solid var(--color-border)', borderRadius: 'var(--radius)', padding: 'var(--space-4) var(--space-10)', cursor: 'pointer', fontSize: 'var(--text-sm)', color: linkCopied ? 'var(--color-success)' : 'var(--color-text)', whiteSpace: 'nowrap', transition: 'color 120ms' }}
+              style={{ whiteSpace: 'nowrap', ...(linkCopied && { color: 'var(--color-success)' }) }}
             >
               {linkCopied ? 'Copied' : 'Copy'}
-            </button>
+            </Button>
             </div>
           </div>
         )}

@@ -336,7 +336,10 @@
 .lp-k-mfill.is-cardio { background: #3b82f6; }
 .lp-k-mfill.is-steps { background: #a855f7; }
 .lp-k-mfill.is-grey { background: #6b6b6b; }
-.lp-k-tiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin-bottom: 18px; }
+.lp-k-tiles { display: grid; grid-template-columns: repeat(var(--k-n, 3), minmax(0, 1fr)); gap: 10px; margin-bottom: 18px; }
+/* The link row a coached client sees for tiles their coach did not turn on. */
+.lp-k-more { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 16px; min-height: 36px; margin: 0 0 18px !important; font-size: 13px; font-weight: 500; color: var(--k-muted); }
+.lp-k-more span { text-decoration: underline; text-underline-offset: 3px; }
 .lp-k-tile { display: flex; flex-direction: column; height: 120px; padding: 12px; }
 .lp-k-tile-h { display: flex; justify-content: space-between; align-items: center; font-size: 17px; font-weight: 600; }
 .lp-k-round { display: inline-flex; align-items: center; justify-content: center; width: 24px; height: 24px; border-radius: 50%; background: #2a2a2a; color: var(--k-dim); }
