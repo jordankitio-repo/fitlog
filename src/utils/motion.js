@@ -60,3 +60,29 @@ export function prefersReducedMotion() {
 export function scrollBehavior() {
   return prefersReducedMotion() ? 'auto' : 'smooth'
 }
+
+// The Today day-change motion (docs/features/today-template/day-change-motion.md
+// §0). The same numbers as the `--ease-*` / `--dur-*` tokens in index.css, so
+// Web Animations and rAF code never carry literals of their own.
+export const EASE_GLIDE = 'cubic-bezier(0.32, 0.72, 0, 1)' // the house curve
+export const EASE_EXIT = 'cubic-bezier(0.4, 0, 1, 1)'
+export const DUR_EXIT = 140 // content out
+export const DUR_ENTER = 280 // content in, transform
+export const DUR_ENTER_FADE = 200 // content in, opacity
+export const DUR_COLOR = 150
+// Reduced motion: opacity only, shorter (§7).
+export const DUR_EXIT_REDUCED = 90
+export const DUR_ENTER_REDUCED = 120
+// Content travel (§2), title travel (§3), title fade-in (§3).
+export const CONTENT_SHIFT = 24
+export const TITLE_SHIFT = 8
+export const DUR_TITLE = 240
+// Slow load (§2): the skeleton shows only if data is this late, stays at least
+// this long once shown, fades in and out at these speeds.
+export const SKELETON_DELAY = 400
+export const SKELETON_MIN = 300
+export const DUR_SKELETON_IN = 150
+export const DUR_SKELETON_OUT = 120
+// Rail long jump (§1): cells out, cut, cells in.
+export const DUR_RAIL_FADE_OUT = 100
+export const DUR_RAIL_FADE_IN = 180

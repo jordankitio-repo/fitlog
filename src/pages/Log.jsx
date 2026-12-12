@@ -1,4 +1,5 @@
-import { useState, useEffect, useRef, useContext } from 'react'
+import { useState, useEffect, useLayoutEffect, useRef, useContext } from 'react'
+import { createPortal } from 'react-dom'
 import WheelSelect from '../components/WheelSelect'
 import Reveal from '../components/Reveal'
 import { useSearchParams, Link } from 'react-router-dom'
@@ -13,18 +14,21 @@ import Modal from '../components/Modal'
 import SoloUpgrade from '../components/SoloUpgrade'
 import { toLocalDateString, parseLocalDateString, addDays } from '../utils/dateHelpers'
 import { measurementStatus } from '../utils/measurementCadence'
-import { cardStyle } from '../utils/styles'
 import { refreshNotifications } from '../utils/notifyRefresh'
+import { quickAddRow } from '../utils/quickAdd'
 import { MEALS, mealForHour, groupEntriesByMeal, groupLoggedMeals, formatServing } from '../utils/meals'
 import { itemsFromEntries, entriesFromItems, mealTotals, mealSignature } from '../utils/savedMeals'
 import { inlineForSlots, sortSuggestions, MEAL_LABEL } from '../utils/suggestedMeals'
 import { suggestedMealsCopy } from '../utils/suggestedMealsCopy'
 import SuggestionSlot from '../components/SuggestionSlot'
 import { searchFoods as fetchFoodResults } from '../utils/foodSearch'
-import { controlStyle, Icon, IconButton } from '../components/ui'
+import { controlStyle, Icon, IconButton, Pill } from '../components/ui'
 import ActionSheet from '../components/ActionSheet'
 import { useLongPress } from '../hooks/useLongPress'
 import { useTabReturn, TabActiveContext } from '../hooks/useTabReturn'
+import { useDaySwap } from '../hooks/useDaySwap'
+import { createDayGate } from '../utils/dayGate'
+import { TITLE_SHIFT } from '../utils/motion'
 import { revealWhenReady } from '../utils/quickActions'
 import { formatMinutes, convertLengthValue } from '../utils/metricRows'
 import { convertGoalValue } from '../utils/weightTarget'
@@ -34,8 +38,16 @@ import {
   syncAppleHealth, undismissDeviceRows, writeWeighInToHealth,
 } from '../utils/healthSync'
 import PullToRefresh from '../components/PullToRefresh'
-import DayStepper from '../components/DayStepper'
-import TodayPanel from '../components/TodayPanel'
+import TodayPanel, { NutritionCard } from '../components/TodayPanel'
+import WeekStrip from '../components/today/WeekStrip'
+import AmbientLayer from '../components/today/AmbientLayer'
+import NotificationCenter from '../components/NotificationCenter'
+import Avatar from '../components/Avatar'
+import { useGlassMaterial } from '../hooks/useGlassMaterial'
+import { useKeyboardOpen } from '../hooks/useKeyboardOpen'
+import { useKeyboardInset } from '../hooks/useKeyboardInset'
+import { savedMealsMode, SAVED_FROM_PAGE, SAVED_FROM_ADD_FOOD } from '../utils/savedMealsTarget'
+import './today.css'
 import { METRIC_SOURCES } from '../utils/metricSources'
 import { PhotoSlots } from '../components/ProgressPhotos'
 import { todayCells } from '../utils/todayCells'
@@ -44,6 +56,7 @@ import { hapticSuccess, hapticError } from '../utils/haptics'
 import { REEL_TODAY } from '../utils/reelPolishCopy'
 import { fetchTargetLookup, targetsOnDay, dayTypeLabel } from '../utils/targetHistory'
 import { t as copy, firstName, hasOwnLog, isFirstMeal } from '../utils/firstRun'
+import { submitLabel, copySubmitLabel, emptyDayTitle } from '../utils/todaySheetCopy'
 import { computeClientAlerts } from '../utils/clientStats'
 import { cadenceLabel } from '../utils/cadence'
 import { formatDueDay, showDayCompleteHint } from '../utils/firstWeek'
@@ -64,6 +77,9 @@ const EXERCISE_TYPES = [
 // Typed-in workouts that do not count toward the cardio target, matching how
 // an imported one is classified (HealthPlugin.swift's workoutTypes): an hour of
 // strength or yoga is real training, but it is not an hour of cardio.
+// The Activity tiles' order on Today (Figma 32:51): steps, cardio, weight.
+const TILE_ORDER = ['steps', 'cardio', 'weight']
+
 const NON_CARDIO_TYPES = new Set(['Strength Training', 'Yoga'])
 
 // Tape-measurement sites (body composition). Order = display order.
@@ -116,6 +132,13 @@ function DroppableMeal({ slot, target, children }) {
       {children}
     </div>
   )
+}
+
+// The page's name for a day: "Today", or the day the strip moved to.
+function dayTitleOf(date) {
+  return date === toLocalDateString(new Date())
+    ? 'Today'
+    : parseLocalDateString(date).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' })
 }
 
 function Log({ session, profile, hasSoloPremium = true }) {
@@ -262,6 +285,12 @@ function Log({ session, profile, hasSoloPremium = true }) {
   const bindLongPress = useLongPress()
   // Same breakpoint the bottom tab bar uses (components/NavBar.jsx).
   const isMobile = useMediaQuery('(max-width: 600px)')
+  // Two columns, and the Saved meals + Log food pair in the Nutrition header
+  // instead of pinned (design-verdict change 16).
+  const isWide = useMediaQuery('(min-width: 1280px)')
+  const keyboardOpen = useKeyboardOpen()
+  // Where the Saved meals sheet was opened from (utils/savedMealsTarget).
+  const [savedOrigin, setSavedOrigin] = useState(SAVED_FROM_PAGE)
   // Mouse drags from the grip after a few px. Touch lifts a row after the SAME
   // hold the menu uses, and a finger that travels 10px first is a scroll: the
   // sensor cancels without preventing anything, so the list scrolls as usual.
@@ -315,8 +344,10 @@ function Log({ session, profile, hasSoloPremium = true }) {
   const [checkinOwed, setCheckinOwed] = useState(null)
   // Which records show under the Today panel: 'food', 'cardio', 'steps',
   // 'weight', or null. The meals by default, the thing most opened.
-  const [openSection, setOpenSection] = useState('food')
+  const [openSection, setOpenSection] = useState(null)
   const [nutritionExpanded, setNutritionExpanded] = useState(false)
+  // The Add food sheet rides on the keyboard (frame 6): --kb-inset on <html>.
+  useKeyboardInset(nutritionExpanded)
   const [savingEntry, setSavingEntry] = useState(false)
   const submittingEntryRef = useRef(false) // synchronous double-submit guard (state updates are async)
   const [cardioExpanded, setCardioExpanded] = useState(false)
@@ -387,23 +418,80 @@ function Log({ session, profile, hasSoloPremium = true }) {
   // is about to be replaced by the day it asked for.
   const [loadedDate, setLoadedDate] = useState(null)
   const loadSeq = useRef(0)
+  // Which way the day moved, for the content's slide: -1 back in time (the
+  // new day comes in from the left, as the rail rolls), 1 forward.
+  // Adjusted during render, React's pattern for derived state.
+  const [dirFrom, setDirFrom] = useState(selectedDate)
+  const [dayDir, setDayDir] = useState(0)
+  if (dirFrom !== selectedDate) { setDayDir(selectedDate < dirFrom ? -1 : 1); setDirFrom(selectedDate) }
+  // Every day-scoped read sets state only through the gate (utils/dayGate):
+  // a reply for a day the reader has stepped past is dropped, and nothing
+  // lands while the content is still sliding out.
+  const [dayGate] = useState(() => createDayGate(selectedDate))
+  useLayoutEffect(() => { dayGate.setLatest(selectedDate) }, [dayGate, selectedDate])
+  // The day the content shows (its targets, "Today" or not). It moves to the
+  // selected day once the content is hidden, never while it can be seen.
+  const [contentDate, setContentDate] = useState(selectedDate)
+  // The day's name for screen readers, once its content has landed. Not on
+  // the first load: the page's own title is read then.
+  const [dayLive, setDayLive] = useState('')
+  const dayLiveReady = useRef(false)
   useEffect(() => {
     async function loadDay() {
+      const date = selectedDate
       const seq = ++loadSeq.current
-      setPageLoading(true)
+      const hidden = dayGate.commit(date).then((ok) => {
+        if (!ok || seq !== loadSeq.current) return
+        setPageLoading(true)
+        setContentDate(date)
+      })
       await Promise.allSettled([
+        hidden,
         fetchEntries(), fetchDayComplete(), fetchWeight(),
         fetchCardioEntries(), fetchSteps(), fetchMeasurements(),
         // With the entries, so suggestion slots paint in the same frame.
         fetchSuggestions(),
       ])
-      if (seq === loadSeq.current) { setPageLoading(false); setLoadedDate(selectedDate) }
+      if (seq === loadSeq.current && dayGate.isLatest(date)) {
+        setPageLoading(false); setLoadedDate(date)
+        if (dayLiveReady.current) setDayLive(dayTitleOf(date))
+        dayLiveReady.current = true
+      }
     }
     loadDay()
     fetchFrequentFoods()
     fetchSavedMeals()
     fetchLastMeasured()
-  }, [selectedDate])
+  }, [selectedDate, dayGate])
+
+  // The day's content slides with the rail (useDaySwap, day-change motion
+  // §2): out on the press, held until every read for the new day has landed,
+  // then in from the side the rail rolled from. The figures arrive settled:
+  // their roll key is the LANDED day, so nothing counts up on a day change
+  // (§4), and a refill while the content is held is never seen.
+  const colsRef = useRef(null)
+  const dayLanded = !pageLoading && loadedDate === selectedDate
+  const swapSkel = useDaySwap(colsRef, { day: selectedDate, dir: dayDir, landed: dayLanded, gate: dayGate })
+  const figuresKey = pageLoading ? null : loadedDate
+
+  // The earliest day with records (imported history included), for the day
+  // rail's Home key and its slider minimum; the account's first day when
+  // there are none yet.
+  const [firstDay, setFirstDay] = useState(null)
+  useEffect(() => {
+    const uid = session?.user?.id
+    if (!uid) return undefined
+    let stale = false
+    const first = (table) => supabase.from(table).select('logged_date').eq('user_id', uid)
+      .order('logged_date', { ascending: true }).limit(1)
+    Promise.all([first('nutrition_log'), first('weight_log')]).then((rs) => {
+      if (stale) return
+      const logged = rs.flatMap(r => r.data ?? []).map(r => r.logged_date).filter(Boolean).sort()
+      const joined = profile?.created_at ? toLocalDateString(new Date(profile.created_at)) : null
+      setFirstDay(logged[0] ?? joined)
+    })
+    return () => { stale = true }
+  }, [session?.user?.id, profile?.created_at])
 
   // Back on this tab (kept alive): refresh in place, no placeholders. The day
   // shown is the day the reader left on, and something may have changed it
@@ -456,9 +544,12 @@ function Log({ session, profile, hasSoloPremium = true }) {
   // once today's records are on screen. Only while this is the tab on screen:
   // the Log is kept alive, and a hidden one must not act on another page's URL.
   const tabActive = useContext(TabActiveContext)
+  // Liquid Glass on Today only, and only while Today is on screen (B4).
+  const glassOn = useGlassMaterial(tabActive)
   const [searchParams, setSearchParams] = useSearchParams()
   const [pendingAction, setPendingAction] = useState(null)
   const foodInputRef = useRef(null)
+  const caloriesInputRef = useRef(null)
   const weightInputRef = useRef(null)
   useEffect(() => {
     function takeAction() {
@@ -477,8 +568,8 @@ function Log({ session, profile, hasSoloPremium = true }) {
       if (!pendingAction || pageLoading || loadedDate !== toLocalDateString(new Date())) return
       const action = pendingAction
       setPendingAction(null)
-      if (action === 'add-food') { setOpenSection('food'); setShowCopyPanel(false); setNutritionExpanded(true) }
-      if (action === 'scan') { setOpenSection('food'); setShowCopyPanel(false); setNutritionExpanded(true); setShowScanner(true) }
+      if (action === 'add-food') { setShowCopyPanel(false); setNutritionExpanded(true) }
+      if (action === 'scan') { setShowCopyPanel(false); setNutritionExpanded(true); setShowScanner(true) }
       if (action === 'log-weight') setOpenSection('weight')
       // From Progress's empty photos card: today's front / side / back.
       if (action === 'photos') setPhotoSheet(true)
@@ -652,9 +743,11 @@ function Log({ session, profile, hasSoloPremium = true }) {
 
   // Nutrition functions
   async function fetchEntries() {
+    const date = selectedDate
     const { data, error } = await supabase
       .from('nutrition_log').select('*')
-      .eq('logged_date', selectedDate).order('created_at', { ascending: true })
+      .eq('logged_date', date).order('created_at', { ascending: true })
+    if (!(await dayGate.commit(date))) return
     if (error) console.error('Error fetching:', error)
     else setEntries(data)
   }
@@ -694,18 +787,10 @@ function Log({ session, profile, hasSoloPremium = true }) {
   async function quickAddFood(item, key) {
     setQuickAddKey(key)
     const { data: { session: currentSession } } = await supabase.auth.getSession()
-    const { error } = await supabase.from('nutrition_log').insert([{
-      food: item.food,
-      calories: item.calories,
-      protein: item.protein,
-      carbs: item.carbs,
-      fat: item.fat,
-      serving_size: item.serving_size,
-      serving_unit: item.serving_unit,
-      meal: mealForHour(new Date().getHours()),
-      logged_date: selectedDate,
-      user_id: currentSession.user.id,
-    }])
+    // Into the sheet's Meal (utils/quickAdd), not the hour's.
+    const { error } = await supabase.from('nutrition_log').insert([
+      quickAddRow(item, { meal, date: selectedDate, userId: currentSession.user.id }),
+    ])
     if (error) { console.error('Error quick-adding food:', error); showToast('Couldn\'t add that. Try again.', 'error') }
     else { fetchEntries(); fetchFrequentFoods(); refreshNotifications() }
     setQuickAddKey(null)
@@ -926,16 +1011,27 @@ function Log({ session, profile, hasSoloPremium = true }) {
   // one expandable container (a logged meal).
   async function logSavedMeal(m, mealKey) {
     setLoggingMealId(m.id)
+    const loggedMealId = crypto.randomUUID()
     const { data: { session: cs } } = await supabase.auth.getSession()
     const { error } = await supabase.from('nutrition_log').insert(
       entriesFromItems(m.items, {
         userId: cs.user.id, date: selectedDate, meal: mealKey === 'other' ? null : (mealKey || meal),
-        loggedMealId: crypto.randomUUID(), loggedMealName: m.name,
+        loggedMealId, loggedMealName: m.name,
       }),
     )
     if (error) { console.error('Error logging saved meal:', error); showToast('Something went wrong. Try again.', 'error') }
-    else { fetchEntries(); fetchFrequentFoods(); refreshNotifications(); setShowSavedMeals(false) }
+    else {
+      // Focus the new container and announce it, as a logged suggestion does.
+      const slot = mealKey === 'other' ? null : (mealKey || meal)
+      pendingMealFocus.current = loggedMealId
+      const announce = suggestedMealsCopy.client.today.loggedAnnounce(m.name, slot ? MEAL_LABEL[slot] : 'Other')
+      setSuggestAnnounce('')
+      setTimeout(() => setSuggestAnnounce(announce), 100)
+      fetchEntries(); fetchFrequentFoods(); refreshNotifications(); setShowSavedMeals(false)
+    }
     setLoggingMealId(null); setLogPickId(null)
+    // The caller (Saved meals from inside Add food) closes both sheets on true.
+    return !error
   }
 
   // One-tap log of a coach's suggested meal: the saved-meal path, linked to
@@ -943,7 +1039,7 @@ function Log({ session, profile, hasSoloPremium = true }) {
   // of last 14 days" counts it. An ordinary logged-meal container after that:
   // the client edits or deletes it like any other.
   async function logSuggestion(s, mealKey) {
-    if (loggingMealId) return
+    if (loggingMealId) return false
     setLoggingMealId(s.id)
     const slot = mealKey === 'other' ? null : (mealKey || s.meal)
     const loggedMealId = crypto.randomUUID()
@@ -967,6 +1063,7 @@ function Log({ session, profile, hasSoloPremium = true }) {
       fetchEntries(); fetchFrequentFoods(); refreshNotifications(); setShowSavedMeals(false)
     }
     setLoggingMealId(null); setLogPickId(null)
+    return !error
   }
 
   // After a suggestion lands, focus the new container's expand button.
@@ -1054,9 +1151,11 @@ function Log({ session, profile, hasSoloPremium = true }) {
 
   async function fetchDayComplete() {
     if (!session?.user?.id) return
+    const date = selectedDate
     const { data } = await supabase
       .from('day_complete').select('logged_date')
-      .eq('user_id', session.user.id).eq('logged_date', selectedDate).maybeSingle()
+      .eq('user_id', session.user.id).eq('logged_date', date).maybeSingle()
+    if (!(await dayGate.commit(date))) return
     setDayComplete(Boolean(data))
   }
 
@@ -1173,6 +1272,8 @@ function Log({ session, profile, hasSoloPremium = true }) {
 
     if (Object.keys(newErrors).length > 0) {
       setNutritionErrors(newErrors)
+      // Focus the first invalid field (Food, then Calories): WCAG 3.3.1.
+      ;(newErrors.food ? foodInputRef : caloriesInputRef).current?.focus()
       return
     }
     setNutritionErrors({})
@@ -1349,12 +1450,14 @@ function Log({ session, profile, hasSoloPremium = true }) {
 
   // Weight functions
   async function fetchWeight() {
+    const date = selectedDate
     const { data, error } = await supabase
       .from('weight_log')
       .select('*')
-      .eq('logged_date', selectedDate)
+      .eq('logged_date', date)
       .order('created_at', { ascending: false })
       .limit(1)
+    if (!(await dayGate.commit(date))) return
     if (error) { console.error(error); return }
     const row = data?.[0] ?? null
     if (row) { setSavedWeight(row); setWeight(row.weight.toString()); setWeightUnit(row.unit) }
@@ -1380,7 +1483,7 @@ function Log({ session, profile, hasSoloPremium = true }) {
         .eq('id', savedWeight.id)
         .select()
         .single()
-      if (error) { console.error(error); showToast('Couldn\'t save your weight. Try again.', 'error') } else {
+      if (error) { console.error(error); showToast('Couldn\'t save your weight. Try again.', 'error'); return false } else {
         // Health follows the edit for a weigh-in typed here; a scale's reading
         // stays as the scale recorded it (isTypedWeighIn).
         rewriteWeighInInHealth(savedWeight, updated).catch(err => console.error('Error updating weigh-in in Health:', err)).finally(() => { fetchWeight(); bumpRecent() })
@@ -1397,10 +1500,12 @@ function Log({ session, profile, hasSoloPremium = true }) {
         }])
         .select()
         .single()
-      if (error) { console.error(error); showToast('Couldn\'t save your weight. Try again.', 'error') } else {
+      if (error) { console.error(error); showToast('Couldn\'t save your weight. Try again.', 'error'); return false } else {
         writeWeighInToHealth(inserted).catch(err => console.error('Error writing weigh-in to Health:', err)).finally(() => { fetchWeight(); bumpRecent() })
       }
     }
+    // The editor is a sheet now (Today redesign): it closes on success only.
+    return true
   }
 
   async function deleteWeight() {
@@ -1414,8 +1519,10 @@ function Log({ session, profile, hasSoloPremium = true }) {
 
   // Cardio functions
   async function fetchCardioEntries() {
+    const date = selectedDate
     const { data, error } = await supabase.from('cardio_log').select('*')
-      .eq('logged_date', selectedDate).order('created_at', { ascending: true })
+      .eq('logged_date', date).order('created_at', { ascending: true })
+    if (!(await dayGate.commit(date))) return
     if (error) console.error(error)
     else setCardioEntries(data)
   }
@@ -1475,10 +1582,12 @@ function Log({ session, profile, hasSoloPremium = true }) {
   async function fetchSteps() {
     if (!session?.user?.id) return
 
+    const date = selectedDate
     const { data, error } = await supabase.from('steps_log').select('*')
       .eq('user_id', session.user.id)
-      .eq('logged_date', selectedDate)
+      .eq('logged_date', date)
       .maybeSingle()
+    if (!(await dayGate.commit(date))) return
     if (error) { console.error(error); return }
     if (data) { setSavedSteps(data); setSteps(data.steps.toString()); setDistance(data.distance?.toString() || '') }
     else { setSavedSteps(null); setSteps(''); setDistance('') }
@@ -1508,10 +1617,11 @@ function Log({ session, profile, hasSoloPremium = true }) {
     if (error) {
       console.error(error)
       showToast('Couldn\'t save your steps. Try again.', 'error')
-      return
+      return false
     }
     fetchSteps()
     bumpRecent()
+    return true
   }
 
   async function deleteSteps() {
@@ -1532,8 +1642,10 @@ function Log({ session, profile, hasSoloPremium = true }) {
 
   async function fetchMeasurements() {
     if (!session?.user?.id) return
+    const date = selectedDate
     const { data, error } = await supabase.from('body_measurements').select('*')
-      .eq('user_id', session.user.id).eq('logged_date', selectedDate).maybeSingle()
+      .eq('user_id', session.user.id).eq('logged_date', date).maybeSingle()
+    if (!(await dayGate.commit(date))) return
     if (error) { console.error(error); return }
     if (data) {
       setSavedMeas(data)
@@ -1579,8 +1691,11 @@ function Log({ session, profile, hasSoloPremium = true }) {
   const totalFat = entries.reduce((s, e) => s + (e.fat || 0), 0)
 
   // The panel at the top of the page (components/TodayPanel).
-  const dayTargets = targetsOnDay(targets, targetOn, selectedDate)
-  const isTodayView = selectedDate === toLocalDateString(new Date())
+  // The content's day (contentDate), not the selected one: it changes only
+  // while the content is hidden. The title's day type follows the press.
+  const dayTargets = targetsOnDay(targets, targetOn, contentDate)
+  const titleTargets = targetsOnDay(targets, targetOn, selectedDate)
+  const isTodayView = contentDate === toLocalDateString(new Date())
   // Which activity tiles show (reel polish): a coached client sees only what
   // the coach turned on or the client logs; everyone else sees all three.
   const show = activityVisibility({
@@ -1614,69 +1729,93 @@ function Log({ session, profile, hasSoloPremium = true }) {
     !show.steps && { key: 'steps', label: REEL_TODAY.stepsLink },
     !show.weight && { key: 'weight', label: REEL_TODAY.weightLink },
   ].filter(Boolean)
-  // One tap to the form: the workout link opens the section with its form
-  // already open (the section otherwise opens on "+ Log workout").
-  function openFromLink(key) {
-    setOpenSection(o => (o === key ? null : key))
-    if (key === 'cardio' && openSection !== 'cardio') setCardioExpanded(true)
+
+  // Today redesign: Activity and Workouts are ONE section (founder decision
+  // 2026-12-10). The tiles act as its chart and each session is listed under
+  // them. It renders when a tile shows or the day has a session; a solo user
+  // always has it (all three tiles). When it renders, its "+ Log" header
+  // button replaces the link row's "Log a workout" (design-verdict decision 4).
+  const activityTiles = [...panelCells.activity].sort((a, b) => TILE_ORDER.indexOf(a.key) - TILE_ORDER.indexOf(b.key))
+  const activityShown = activityTiles.length > 0 || cardioEntries.length > 0
+  const activityLinks = activityShown ? moreLinks.filter(l => l.key !== 'cardio') : moreLinks
+
+  // The workout form, fresh. (An open edit is dropped, as Cancel does.)
+  function openWorkoutForm() {
+    setEditingCardio(null); setDuration(''); setCaloriesBurned(''); setAvgHeartRate('')
+    setCardioExpanded(true)
   }
-  // The page is named for its day: "Today", or the day the stepper moved to.
-  const dayTitle = selectedDate === toLocalDateString(new Date())
-    ? 'Today'
-    : parseLocalDateString(selectedDate).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' })
+  // A tile or a link opens its editor in a sheet: Steps and Weight their own,
+  // Cardio the workout form (the same one the header's "+ Log" opens).
+  function openEditor(key) {
+    if (key === 'cardio') openWorkoutForm()
+    else setOpenSection(key)
+  }
+  const openFromLink = openEditor
+  // Closing a Steps or Weight sheet without saving puts the field back to what
+  // is logged, so a half-typed number never waits for the next open.
+  function closeEditor() {
+    const was = openSection
+    setOpenSection(null)
+    if (was === 'weight') fetchWeight()
+    if (was === 'steps') fetchSteps()
+  }
+  // The page is named for its day: "Today", or the day the strip moved to.
+  // (No date line under it: founder 2026-12-11, the strip already shows it.)
+  const dayTitle = dayTitleOf(selectedDate)
 
   // One canonical control style for the whole app (src/components/ui/Field.jsx).
   const inputStyle = controlStyle
-
-  const sectionStyle = {
-    ...cardStyle,
-    display: 'flex', flexDirection: 'column', gap: 'var(--space-md)'
-  }
 
   const iconBtnStyle = {
     background: 'none', border: 'none', cursor: 'pointer',
     padding: '4px 6px', fontSize: 'var(--text-base)', color: 'var(--color-muted)'
   }
   // The phone's one row control. The glyph is the same size as before, but
-  // the press area is 44x44 (Apple's floor; it was ~28x24, and four of them
-  // stacked in a column took aim). Negative margins give the extra area back,
-  // so the row's height and the glyph's position do not move.
+  // the press area is 44x44 (Apple's floor). Negative margins give the extra
+  // area back, so the row's height and the glyph's position do not move.
   const moreBtnStyle = {
     ...iconBtnStyle, color: 'var(--color-text-dim)', width: 44, height: 44, padding: 0, margin: '-8px -8px -8px -8px',
     display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
   }
-  // Where a Body and activity row's TEXT starts: the 28px mark plus the row's
-  // 10px gap. Rules, the WORKOUTS label and "+ Log workout" all start here.
-  const MARK_INSET_PX = 28 + 10
 
-  // A form field with its name ABOVE it. These forms named their fields only
-  // by placeholder, which vanishes the moment there is a value: a filled-in
-  // food read "97 / 1 / 23 / 0 / 100" with nothing to say which was protein.
-  // Same small muted label the Measurements form uses; a real <label>, so
-  // tapping it focuses the field and a screen reader reads it.
-  const fieldLabel = (text, input, style) => (
-    <label style={{ display: 'flex', flexDirection: 'column', gap: '4px', minWidth: 0, ...style }}>
+  // A labelled number field with its unit inside the box, as Add food's
+  // macros (QA 7): the suffix is aria-hidden, so the unit rides in the
+  // field's accessible name instead ("Duration, min").
+  const unitField = (text, unit, { value, onChange, inputMode, placeholder, style, key } = {}) => fieldLabel(text, (
+    <span className="af-unit-box">
+      <input
+        type="number"
+        inputMode={inputMode}
+        aria-label={`${text}, ${unit}`}
+        value={value}
+        onChange={onChange}
+        placeholder={placeholder}
+        style={{ ...inputStyle, paddingRight: unit.length > 2 ? 'calc(var(--space-32) + var(--space-16))' : 'var(--space-32)' }}
+      />
+      <span className="af-unit-suffix" aria-hidden="true">{unit}</span>
+    </span>
+  ), { ...style, key })
+
+  // Saved meals' rename and delete: a 44x44 press area (QA 15). The -10px
+  // top and bottom give the height back so the row does not grow; -4px each
+  // side makes two neighbours meet across the row's 8px gap, not overlap.
+  const savedIconStyle = {
+    width: 44, height: 44, padding: 0, margin: '-10px -4px', justifyContent: 'center', flexShrink: 0,
+  }
+
+  // A form field with its name ABOVE it: a real <label>, so tapping it
+  // focuses the field and a screen reader reads it.
+  const fieldLabel = (text, input, { key, ...style } = {}) => (
+    <label key={key} style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-4)', minWidth: 0, ...style }}>
       <span style={{ fontSize: 'var(--text-sm)', color: 'var(--color-muted)' }}>{text}</span>
       {input}
     </label>
   )
 
-  // The number at the right of a cardio or steps row: .trend-value at its
-  // phone size, so a session reads the way a Trends row on My Progress does.
-  const rowValueStyle = {
-    fontSize: 'var(--text-md)', fontWeight: 'var(--weight-semibold)',
-    color: 'var(--color-text)', whiteSpace: 'nowrap', flexShrink: 0,
-  }
-
-  const selectLinkStyle = {
-    background: 'transparent', border: 'none', color: 'var(--color-primary)',
-    fontSize: 'var(--text-xs)', fontWeight: 600, cursor: 'pointer', fontFamily: 'inherit', padding: '2px 0',
-  }
-  const pillBtnStyle = {
-    background: 'var(--color-surface)', border: '1px solid var(--color-border)', color: 'var(--color-text)',
-    borderRadius: 'var(--radius)', padding: '4px 10px', fontSize: 'var(--text-xs)', fontWeight: 600,
-    cursor: 'pointer', fontFamily: 'inherit',
-  }
+  // The workout and measurements sheets close from the header X, the
+  // backdrop and the footer's Cancel alike.
+  const closeWorkout = () => { setCardioExpanded(false); if (editingCardio) { setEditingCardio(null); setDuration(''); setCaloriesBurned(''); setAvgHeartRate('') } }
+  const closeMeasurements = () => { setMeasExpanded(false); fetchMeasurements() }
 
   // Meal slots that already exist on this day (the only valid move targets — you
   // can't slide an item into a category that was never created).
@@ -1684,10 +1823,11 @@ function Log({ session, profile, hasSoloPremium = true }) {
 
   // Suggested meals inline: each EMPTY slot of the day being viewed shows the
   // coach's suggestions for it that match the day's type (ux.md §5), only in
-  // the diary's resting mode (the guard Quick add and Saved meals use) and
-  // only once the day has loaded, so nothing pops in.
+  // the diary's resting mode and only once the day has loaded, so nothing pops
+  // in. The add-food and copy forms are sheets now, so they no longer hide the
+  // slots behind them.
   const liveDayTypeNames = (targets?.day_plans || []).map(p => p?.name).filter(Boolean)
-  const suggestionSlots = (!selectMode && !nutritionExpanded && !showCopyPanel && !pageLoading)
+  const suggestionSlots = (!selectMode && !pageLoading)
     ? inlineForSlots(entries, suggestions, { dayType: dayTargets?.day_type ?? null, liveNames: liveDayTypeNames, activeCoachId })
     : []
   const SLOT_ORDER = [...MEALS.map(m => m.key), 'other']
@@ -1699,8 +1839,17 @@ function Log({ session, profile, hasSoloPremium = true }) {
   const sortedSuggestions = sortSuggestions(suggestions)
   const currentCoachSuggestions = activeCoachId ? sortedSuggestions.filter(x => x.coach_id === activeCoachId) : []
   const pastCoachSuggestions = sortedSuggestions.filter(x => !activeCoachId || x.coach_id !== activeCoachId)
-  function openSavedAtCoach() {
+  const savedCount = savedMeals.length + suggestions.length
+  // The Saved meals sheet's mode: the shipped "Log to:" picker from the page,
+  // or straight into the Add food sheet's meal (utils/savedMealsTarget).
+  const savedMode = savedMealsMode(savedOrigin, meal)
+  function openSavedMeals(origin) {
+    setSavedOrigin(origin)
+    setLogPickId(null)
     setShowSavedMeals(true)
+  }
+  function openSavedAtCoach() {
+    openSavedMeals(SAVED_FROM_PAGE)
     requestAnimationFrame(() => requestAnimationFrame(() => {
       const body = savedMealsBodyRef.current
       const head = body?.querySelector('[data-saved-group]')
@@ -1708,74 +1857,68 @@ function Log({ session, profile, hasSoloPremium = true }) {
       head?.parentElement?.querySelector('[data-saved-coach-log]')?.focus()
     }))
   }
-  // Each slot heading's "+": opens the add-food form with this meal chosen.
-  const slotAddButton = (group) => (
+  // Log from the Saved meals sheet. From inside Add food, a successful log
+  // closes BOTH sheets: the saved meal was the food being added, and a
+  // half-empty Add food form left open invites a duplicate. On error both
+  // stay open (the shipped toast says why).
+  async function logFromSaved(kind, item, slot) {
+    const ok = kind === 'suggestion' ? await logSuggestion(item, slot) : await logSavedMeal(item, slot)
+    if (ok && savedMode.closeAddFood) {
+      setNutritionExpanded(false); setEditingEntry(null); clearNutritionForm()
+    }
+  }
+  // Open the Add food sheet on a meal: the slot's "Add food to this meal", or
+  // the pinned "Log food" (meal by the hour).
+  function openAddFoodFor(mealKey) {
+    clearNutritionForm()
+    setEditingEntry(null)
+    if (mealKey) setMeal(mealKey)
+    setShowCopyPanel(false)
+    setNutritionExpanded(true)
+    revealWhenReady(() => foodInputRef.current)
+  }
+  function closeAddFood() {
+    setNutritionExpanded(false); setEditingEntry(null); clearNutritionForm()
+    setShowScanner(false); setShowBarcodeInput(false); setLookupError('')
+  }
+  function openCopyDay() {
+    // Default to yesterday (the usual "copy yesterday's meals") so the field
+    // isn't blank and its entries load immediately.
+    const y = toLocalDateString(new Date(Date.now() - 86400000))
+    setCopyEntries([]); setSelectedCopyIds(new Set())
+    setCopyFromDate(y); fetchCopyEntries(y)
+    setShowCopyPanel(true)
+  }
+  function closeCopyDay() {
+    setShowCopyPanel(false); setCopyEntries([]); setSelectedCopyIds(new Set()); setCopyFromDate('')
+  }
+  // "Add food to this meal" under each slot: type-only, muted (~5:1, polish
+  // pass), with a 44px press area. It opens Add food with this meal chosen.
+  const slotAddRow = (group) => MEALS.some(m => m.key === group.key) && (
     <button
       type="button"
-      className="ds-control ds-fixbtn"
+      className="diary-add ds-control"
       aria-label={`Add food to ${group.label}`}
-      onClick={() => { setMeal(group.key); setShowCopyPanel(false); setNutritionExpanded(true); revealWhenReady(() => foodInputRef.current) }}
-      // A bare "+", labelled for screen readers by
-      // aria-label. The padding is the 44pt touch area
-      // Apple asks for, cancelled out by the margin so
-      // the heading does not grow.
-      style={{ display: 'inline-flex', alignItems: 'center', padding: '14px', margin: '-14px' }}
+      onClick={() => openAddFoodFor(group.key)}
     >
-      <Icon name="plus" size={16} strokeWidth={2} />
+      <Icon name="plus" size={14} strokeWidth={2} /> Add food to this meal
     </button>
   )
   const slotLabel = (k) => MEALS.find(m => m.key === k)?.label ?? 'Other'
+  // A slot's total on the right of its heading, only when it adds something:
+  // over a single item it repeats that item's own number. With calories hidden
+  // by the coach it is the slot's protein instead (design-verdict blocker 1).
+  const slotTotal = (group) => {
+    if (groupLoggedMeals(group.entries).length <= 1) return null
+    if (!hideCalories) return `${Number(group.calories || 0).toLocaleString()} kcal`
+    return `${group.entries.reduce((s, e) => s + (e.protein || 0), 0)}g P`
+  }
 
-  // One row of the Body and activity card: a name left, the number right,
-  // then the actions -- the Trends row's shape. `logged: false` is the empty
-  // state, which says so (F3) and carries a Log button where the number goes.
-  // `first` drops the top rule: rules separate records, not card from heading.
-  // One row of the Body and activity card, on a fixed grid so every row lines
-  // up with every other:
-  //
-  //   [mark] Title  note                 value  [more]
-  //   [mark] sub-line
-  //
-  // The value sits on the TITLE's baseline, not centred between the two lines
-  // where it lined up with nothing. The rule above a row starts at the text
-  // column (MARK_INSET_PX), as iOS insets separators past a row's icon, so the
-  // icon reads as part of its row; the WORKOUTS label and "+ Log workout" start
-  // on that same column. `logged: false` is the empty state: "Not logged"
-  // (F3) and a Log button where the value goes. `first` drops the rule.
-  function renderMetricRow({ key, title, sub, value, mark, logged = true, first = false, onLog, onEdit, onDelete }) {
-    // The metric's hue as a FILL (a 16% disc behind its glyph), the mark the
-    // Trends rows on My Progress open with. Never on the text: metric tokens
-    // fail contrast as type on a light card (design-system B2).
-    const markEl = (
-      <span className="trend-mark" style={{ color: `var(--color-${mark.metric})`, gridColumn: 1, gridRow: '1 / span 2', alignSelf: 'center' }} aria-hidden="true">
-        <Icon name={mark.glyph} size={16} />
-      </span>
-    )
-    const rule = !first && (
-      <span aria-hidden="true" style={{ position: 'absolute', top: 0, left: MARK_INSET_PX, right: 0, borderTop: '1px solid var(--color-border)' }} />
-    )
-    const grid = {
-      position: 'relative', display: 'grid', gridTemplateColumns: '28px minmax(0, 1fr) auto auto',
-      columnGap: '10px', rowGap: '2px', alignItems: 'baseline', padding: '10px 0',
-    }
-    const titleEl = (
-      <p style={{ gridColumn: 2, gridRow: 1, fontWeight: 600, color: 'var(--color-text)', fontSize: 'var(--text-base)', minWidth: 0 }}>
-        {title}
-      </p>
-    )
-    const subEl = (text) => (
-      <p style={{ gridColumn: '2 / span 3', gridRow: 2, fontSize: 'var(--text-sm)', minWidth: 0 }}>{text}</p>
-    )
-    if (!logged) {
-      return (
-        <div key={key} style={grid}>
-          {rule}{markEl}{titleEl}{subEl('Not logged')}
-          <div style={{ gridColumn: '3 / span 2', gridRow: '1 / span 2', alignSelf: 'center' }}>
-            <Button onClick={onLog} variant="muted" size="sm">Log</Button>
-          </div>
-        </div>
-      )
-    }
+  // One session row in the Activity card: title, minutes on the right, the
+  // detail line under it (kcal, heart rate, distance, source), and the
+  // actions: one "…" on a phone (the sheet a hold also opens), pencil and
+  // trash on a desktop. `first` drops the hairline above it.
+  function renderMetricRow({ key, title, sub, value, first = false, onEdit, onDelete }) {
     const openSheet = () => setSheet({
       title,
       actions: [
@@ -1784,25 +1927,20 @@ function Log({ session, profile, hasSoloPremium = true }) {
       ],
     })
     return (
-      <div key={key} {...bindLongPress(openSheet)} className="long-pressable" style={grid}>
-        {rule}{markEl}{titleEl}
-        <span className="tnum" style={{ ...rowValueStyle, gridColumn: 3, gridRow: 1 }}>{value}</span>
-        {/* Same split as a food row: the phone gets one button that opens the
-            sheet the long press opens; the desktop keeps the named icons. */}
-        <div data-no-longpress style={{ gridColumn: 4, gridRow: 1, alignSelf: 'center', display: 'flex', gap: '2px' }}>
+      <div key={key} {...bindLongPress(openSheet)} className={`long-pressable session-row${first ? ' is-first' : ''}`}>
+        <p className="session-title">{title}</p>
+        <span className="session-value tnum">{value}</span>
+        <div data-no-longpress className="session-actions">
           {isMobile ? (
-            // Vertical margins wide enough that the 44pt press area takes no
-            // height in the grid: otherwise it sets the title line's height
-            // and pushes the sub-line away from its title.
-            <button onClick={openSheet} style={{ ...moreBtnStyle, margin: '-22px -8px' }} aria-label={`Actions for ${title}`} title="Actions"><Icon name="more" size={20} /></button>
+            <button onClick={openSheet} style={{ ...moreBtnStyle, margin: '-22px -8px' }} aria-label={`Actions for ${title}`}><Icon name="more" size={20} /></button>
           ) : (
             <>
-              <button onClick={onEdit} style={iconBtnStyle} aria-label={`Edit ${title}`} title="Edit"><Icon name="pencil" /></button>
-              <button onClick={onDelete} style={{ ...iconBtnStyle, color: 'var(--color-error)' }} aria-label={`Delete ${title}`} title="Delete"><Icon name="trash" /></button>
+              <button onClick={onEdit} style={iconBtnStyle} aria-label={`Edit ${title}`}><Icon name="pencil" /></button>
+              <button onClick={onDelete} style={{ ...iconBtnStyle, color: 'var(--color-error)' }} aria-label={`Delete ${title}`}><Icon name="trash" /></button>
             </>
           )}
         </div>
-        {subEl(sub)}
+        <p className="session-sub">{sub}</p>
       </div>
     )
   }
@@ -1824,6 +1962,7 @@ function Log({ session, profile, hasSoloPremium = true }) {
         { label: 'Edit', icon: 'pencil', onSelect: () => startEdit(entry) },
         { label: 'Delete', icon: 'trash', destructive: true, onSelect: () => deleteEntry(entry.id) },
       ],
+      note: 'Hold and drag a row to move it to another meal.',
     }
   }
   function mealSheet(item) {
@@ -1861,79 +2000,59 @@ function Log({ session, profile, hasSoloPremium = true }) {
     // is not draggable and keeps the plain hold-for-menu.
     const entryPress = selectMode ? {} : bindLongPress(() => setSheet(foodSheet(entry)), drag ? { touch: 'lift' } : undefined)
     return (
-      <div key={entry.id} ref={drag?.setNodeRef} style={{ borderBottom: '1px solid var(--color-border)', ...drag?.dragStyle }}>
+      <div key={entry.id} ref={drag?.setNodeRef} style={drag?.dragStyle}>
        <div
         {...entryPress}
         {...(selectMode ? {} : drag?.rowProps)}
-        className="long-pressable"
+        className="long-pressable food-row"
+        role={selectMode ? 'checkbox' : undefined}
+        aria-checked={selectMode ? checked : undefined}
+        tabIndex={selectMode ? 0 : undefined}
+        onKeyDown={selectMode ? (e) => { if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); toggleSelect(entry.id) } } : undefined}
         onClick={(e) => {
           // The hook's onClick swallows the click the browser synthesises after
           // a hold, so the row's own tap does not fire behind the open sheet.
-          entryPress.onClick(e)
+          entryPress.onClick?.(e)
           if (!e.defaultPrevented && selectMode) toggleSelect(entry.id)
         }}
-        style={{ display: 'flex', alignItems: 'center', gap: '10px', padding: '10px 0', cursor: selectMode ? 'pointer' : 'default' }}
+        style={{ cursor: selectMode ? 'pointer' : 'default' }}
       >
         {selectMode && (
-          <span style={{ flexShrink: 0, width: 18, height: 18, borderRadius: 5, border: `1.5px solid ${checked ? 'var(--color-primary)' : 'var(--color-border)'}`, background: checked ? 'var(--color-primary)' : 'transparent', color: 'var(--color-on-accent)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 'var(--text-xs)' }}>{checked ? <Icon name="check" size={12} strokeWidth={3} /> : ''}</span>
+          <span className={`food-check${checked ? ' is-on' : ''}`} aria-hidden="true">{checked && <Icon name="check" size={14} strokeWidth={3} />}</span>
         )}
-        {/* Calories are the row's number, on the right, the way Weight and
-            Steps carry theirs (and MyFitnessPal its foods): with kcal inside
-            the sub-line it ran to two lines on a phone. The sub-line keeps the
-            serving and macros, on ONE line; if a long serving still overflows,
-            it ellipsises rather than wrapping. */}
         <div style={{ flex: 1, minWidth: 0 }}>
-          <p style={{ fontWeight: 600, color: 'var(--color-text)', fontSize: 'var(--text-base)' }}>{entry.food}</p>
-          <p className="log-macro-line" style={{ fontSize: 'var(--text-sm)', marginTop: '2px' }}>
+          <p className="food-name">{entry.food}</p>
+          <p className="log-macro-line food-meta">
             {formatServing(entry.serving_size, entry.serving_unit)}
             {` · ${entry.protein || 0}g P · ${entry.carbs || 0}g C · ${entry.fat || 0}g F`}
           </p>
         </div>
         {!hideCalories && (
-          <span className="tnum" style={{ flexShrink: 0, fontSize: 'var(--text-base)', fontWeight: 'var(--weight-semibold)', color: 'var(--color-text)', alignSelf: 'flex-start', marginTop: '1px' }}>
-            {Number(entry.calories || 0).toLocaleString()} <span style={{ fontSize: 'var(--text-sm)', fontWeight: 'var(--weight-normal)', color: 'var(--color-muted)' }}>kcal</span>
-          </span>
+          <span className="food-kcal tnum">{Number(entry.calories || 0).toLocaleString()} kcal</span>
         )}
-        {/* A PHONE GETS ONE CONTROL, NOT FOUR.
-            Four buttons were ~118px of a ~370px row -- a third of its width --
-            which is what pushed the macro line into wrapping and orphaned
-            "12g F" onto a line of its own. Shrinking them recovers ~16px and
-            the line still wraps; the count was the problem, not the size.
-            They all have a home now: this opens the SAME sheet the long press
-            does. So the gesture is a shortcut rather than the only way in, and
-            a VoiceOver user still has a real button to land on.
-            A desktop keeps all four -- it has the room, a mouse is precise
-            enough for them, and hover reveals their titles. */}
+        {/* A phone gets one control, not four: the same sheet the long press
+            opens. A desktop keeps all four. */}
         {!selectMode && isMobile && (
           <div data-no-longpress style={{ flexShrink: 0 }}>
-            <button
-              onClick={() => setSheet(foodSheet(entry))}
-              style={moreBtnStyle}
-              aria-label={`Actions for ${entry.food}`}
-              title="Actions"
-            ><Icon name="more" size={20} /></button>
+            <button onClick={() => setSheet(foodSheet(entry))} style={moreBtnStyle} aria-label={`Actions for ${entry.food}`}><Icon name="more" size={20} /></button>
           </div>
         )}
         {!selectMode && !isMobile && (
           <div data-no-longpress style={{ display: 'flex', gap: '2px', flexShrink: 0 }}>
-            <button
-              onClick={() => prefillFromEntry(entry)}
-              style={{ ...iconBtnStyle, fontSize: 'var(--text-body)' }}
-              title="Re-log"
-            ><Icon name="repeat" /></button>
+            <button onClick={() => prefillFromEntry(entry)} style={{ ...iconBtnStyle, fontSize: 'var(--text-body)' }} aria-label={`Re-log ${entry.food}`}><Icon name="repeat" /></button>
             {moveTargets.length > 0 && (
-              <button {...drag?.handleProps} onClick={() => setMoveItemId(moveOpen ? null : entry.id)} style={{ ...iconBtnStyle, fontSize: 'var(--text-body)', letterSpacing: '-2px', touchAction: 'none', cursor: 'grab', color: moveOpen ? 'var(--color-primary)' : 'var(--color-muted)' }} aria-label="Move to another meal" title="Drag to a meal, or tap for options"><Icon name="grip" /></button>
+              <button {...drag?.handleProps} onClick={() => setMoveItemId(moveOpen ? null : entry.id)} style={{ ...iconBtnStyle, fontSize: 'var(--text-body)', letterSpacing: '-2px', touchAction: 'none', cursor: 'grab', color: moveOpen ? 'var(--color-primary)' : 'var(--color-muted)' }} aria-label="Move to another meal"><Icon name="grip" /></button>
             )}
-            <button onClick={() => startEdit(entry)} style={iconBtnStyle} aria-label="Edit entry" title="Edit"><Icon name="pencil" /></button>
-            <button onClick={() => deleteEntry(entry.id)} style={{ ...iconBtnStyle, color: 'var(--color-error)' }} aria-label="Delete entry" title="Delete"><Icon name="trash" /></button>
+            <button onClick={() => startEdit(entry)} style={iconBtnStyle} aria-label="Edit entry"><Icon name="pencil" /></button>
+            <button onClick={() => deleteEntry(entry.id)} style={{ ...iconBtnStyle, color: 'var(--color-error)' }} aria-label="Delete entry"><Icon name="trash" /></button>
           </div>
         )}
        </div>
         {!selectMode && moveOpen && moveTargets.length > 0 && (
-          <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap', alignItems: 'center', padding: '0 0 10px' }}>
-            <span style={{ fontSize: 'var(--text-xs)', color: 'var(--color-muted)' }}>Move to:</span>
+          <div style={{ display: 'flex', gap: 'var(--space-8)', flexWrap: 'wrap', alignItems: 'center', padding: '0 0 10px' }}>
+            <span style={{ fontSize: 'var(--text-sm)', color: 'var(--color-muted)' }}>Move to:</span>
             {moveTargets.map(k => (
-              <button key={k} onClick={() => moveEntryToMeal(entry.id, k)} style={pillBtnStyle}>{slotLabel(k)}</button>
+              <Pill key={k} onClick={() => moveEntryToMeal(entry.id, k)}>{slotLabel(k)}</Pill>
             ))}
           </div>
         )}
@@ -1961,589 +2080,708 @@ function Log({ session, profile, hasSoloPremium = true }) {
     )
   }
 
-  // A logged meal rendered as one collapsible container item.
+  // A logged meal rendered as one collapsible container item: name and item
+  // count, kcal on the right, a chevron that turns as it opens, then "…".
   function renderLoggedMeal(item, drag = null) {
     const open = expandedMeals.has(item.id)
     const currentSlot = item.entries[0]?.meal || 'other'
     const moveTargets = presentMealSlots.filter(k => k !== currentSlot)
     const moveOpen = moveItemId === item.id
     const mealPress = bindLongPress(() => setSheet(mealSheet(item)), drag ? { touch: 'lift' } : undefined)
+    const protein = item.entries.reduce((s, e) => s + (e.protein || 0), 0)
+    const count = `${item.entries.length} item${item.entries.length === 1 ? '' : 's'}`
     return (
-      <div key={item.id} ref={drag?.setNodeRef} style={{ borderBottom: '1px solid var(--color-border)', ...drag?.dragStyle }}>
-        <div {...mealPress} {...drag?.rowProps} className="long-pressable" style={{ display: 'flex', alignItems: 'center', gap: '10px', padding: '10px 0' }}>
+      <div key={item.id} ref={drag?.setNodeRef} style={drag?.dragStyle}>
+        <div {...mealPress} {...drag?.rowProps} className="long-pressable food-row">
           <button
             type="button"
             onClick={() => toggleMealExpand(item.id)}
             data-meal-toggle={item.id}
             aria-expanded={open}
             aria-label={`${open ? 'Collapse' : 'Expand'} ${item.name}`}
-            style={{ flex: 1, minWidth: 0, display: 'flex', alignItems: 'center', gap: '10px', background: 'none', border: 'none', padding: 0, cursor: 'pointer', textAlign: 'left', font: 'inherit', color: 'inherit' }}
+            className="meal-toggle ds-control"
           >
-            <span aria-hidden="true" style={{ flexShrink: 0, color: 'var(--color-muted)', fontSize: 'var(--text-sm)', width: 12 }}>{open ? '▾' : '▸'}</span>
-          <div style={{ flex: 1, minWidth: 0 }}>
-            <p style={{ fontWeight: 700, color: 'var(--color-text)', fontSize: 'var(--text-base)', display: 'flex', alignItems: 'center', gap: 'var(--space-6)' }}><Icon name="utensils" style={{ color: 'var(--color-muted)' }} /> {item.name}</p>
-            <p className="log-macro-line" style={{ fontSize: 'var(--text-sm)', marginTop: '2px', color: 'var(--color-muted)' }}>
-              {item.entries.length} item{item.entries.length === 1 ? '' : 's'}
-              {(() => {
-                const p = item.entries.reduce((s, e) => s + (e.protein || 0), 0)
-                const c = item.entries.reduce((s, e) => s + (e.carbs || 0), 0)
-                const f = item.entries.reduce((s, e) => s + (e.fat || 0), 0)
-                return ` · ${p}g P · ${c}g C · ${f}g F`
-              })()}
-            </p>
-          </div>
-          {!hideCalories && (
-            <span className="tnum" style={{ flexShrink: 0, fontSize: 'var(--text-base)', fontWeight: 'var(--weight-semibold)', color: 'var(--color-text)', alignSelf: 'flex-start', marginTop: '1px' }}>
-              {Number(item.calories || 0).toLocaleString()} <span style={{ fontSize: 'var(--text-sm)', fontWeight: 'var(--weight-normal)', color: 'var(--color-muted)' }}>kcal</span>
+            <span style={{ flex: 1, minWidth: 0 }}>
+              <span className="food-name" style={{ display: 'block' }}>{item.name}</span>
+              <span className="log-macro-line food-meta" style={{ display: 'block' }}>{hideCalories ? `${count} · ${protein}g P` : count}</span>
             </span>
-          )}
+            {!hideCalories && <span className="food-kcal tnum">{Number(item.calories || 0).toLocaleString()} kcal</span>}
+            <Icon name="down" size={16} className={`meal-chev${open ? ' is-open' : ''}`} />
           </button>
-          {/* The phone gets the food rows' one button, not four: the same sheet
-              a hold opens. This row had been missed when the food rows
-              collapsed, and kept its grip by accident. */}
           {isMobile ? (
             <div data-no-longpress style={{ flexShrink: 0 }}>
-              <button onClick={() => setSheet(mealSheet(item))} style={moreBtnStyle} aria-label={`Actions for ${item.name}`} title="Actions"><Icon name="more" size={20} /></button>
+              <button onClick={() => setSheet(mealSheet(item))} style={moreBtnStyle} aria-label={`Actions for ${item.name}`}><Icon name="more" size={20} /></button>
             </div>
           ) : (
             <div data-no-longpress style={{ display: 'flex', gap: '2px', flexShrink: 0 }}>
-              <button onClick={() => repeatLoggedMeal(item)} style={{ ...iconBtnStyle, fontSize: 'var(--text-body)' }} title="Repeat meal" aria-label="Repeat meal"><Icon name="repeat" /></button>
-              <button onClick={() => saveContainerAsMeal(item)} style={{ ...iconBtnStyle, display: 'inline-flex', alignItems: 'center' }} title="Save as a reusable meal" aria-label="Save as a reusable meal">
-                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                  <path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z" />
-                  <polyline points="17 21 17 13 7 13 7 21" />
-                  <polyline points="7 3 7 8 15 8" />
-                </svg>
-              </button>
+              <button onClick={() => repeatLoggedMeal(item)} style={{ ...iconBtnStyle, fontSize: 'var(--text-body)' }} aria-label="Repeat meal"><Icon name="repeat" /></button>
+              <button onClick={() => saveContainerAsMeal(item)} style={{ ...iconBtnStyle, display: 'inline-flex', alignItems: 'center' }} aria-label="Save as a reusable meal"><Icon name="bookmark" /></button>
               {moveTargets.length > 0 && (
-                <button {...drag?.handleProps} onClick={() => setMoveItemId(moveOpen ? null : item.id)} style={{ ...iconBtnStyle, fontSize: 'var(--text-body)', letterSpacing: '-2px', touchAction: 'none', cursor: 'grab', color: moveOpen ? 'var(--color-primary)' : 'var(--color-muted)' }} aria-label="Move to another meal" title="Drag to a meal, or tap for options"><Icon name="grip" /></button>
+                <button {...drag?.handleProps} onClick={() => setMoveItemId(moveOpen ? null : item.id)} style={{ ...iconBtnStyle, fontSize: 'var(--text-body)', letterSpacing: '-2px', touchAction: 'none', cursor: 'grab', color: moveOpen ? 'var(--color-primary)' : 'var(--color-muted)' }} aria-label="Move to another meal"><Icon name="grip" /></button>
               )}
-              <button onClick={() => deleteLoggedMeal(item.id)} style={{ ...iconBtnStyle, color: 'var(--color-error)' }} aria-label="Delete meal" title="Delete meal"><Icon name="trash" /></button>
+              <button onClick={() => deleteLoggedMeal(item.id)} style={{ ...iconBtnStyle, color: 'var(--color-error)' }} aria-label="Delete meal"><Icon name="trash" /></button>
             </div>
           )}
         </div>
         {moveOpen && moveTargets.length > 0 && (
-          <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap', alignItems: 'center', padding: '0 0 10px 22px' }}>
-            <span style={{ fontSize: 'var(--text-xs)', color: 'var(--color-muted)' }}>Move to:</span>
+          <div style={{ display: 'flex', gap: 'var(--space-8)', flexWrap: 'wrap', alignItems: 'center', padding: '0 0 10px' }}>
+            <span style={{ fontSize: 'var(--text-sm)', color: 'var(--color-muted)' }}>Move to:</span>
             {moveTargets.map(k => (
-              <button key={k} onClick={() => moveLoggedMealToMeal(item, k)} style={pillBtnStyle}>{slotLabel(k)}</button>
+              <Pill key={k} onClick={() => moveLoggedMealToMeal(item, k)}>{slotLabel(k)}</Pill>
             ))}
           </div>
         )}
         <Reveal open={open}>
-          <div style={{ paddingLeft: '22px' }}>
+          <div style={{ paddingLeft: 'var(--space-16)' }}>
             {item.entries.map(e => renderFoodEntry(e, true))}
-            <button onClick={() => addToMeal(item)} style={{ ...selectLinkStyle, padding: '8px 0' }}>+ Add food to this meal</button>
+            <button onClick={() => addToMeal(item)} className="diary-add ds-control">
+              <Icon name="plus" size={14} strokeWidth={2} /> Add food to {item.name}
+            </button>
           </div>
         </Reveal>
       </div>
     )
   }
 
-  return (
-    <PullToRefresh onRefresh={pullRefresh}>
-    <div className="page-fade-in" style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
+  // ---- Pieces of the page --------------------------------------------------
 
-      {/* Header: the day's name, and the stepper to move it. The middle of the
-          stepper is the calendar glyph here, not "Today": the title already
-          says which day, and the two side by side read "Today  ‹ Today ›".
-          Shared with the client record: components/DayStepper. */}
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 'var(--space-12)', flexWrap: 'wrap', rowGap: 'var(--space-8)' }}>
-        {/* The day type under the day's name, when the plan has one: it is
-            why today's targets differ from yesterday's. */}
-        <div>
-          <h1 ref={dayTitleRef} tabIndex={-1} style={{ whiteSpace: 'nowrap', outline: 'none' }}>{dayTitle}</h1>
-          {dayTargets?.day_type && (
-            <p style={{ margin: 'var(--space-2) 0 0', fontSize: 'var(--text-sm)', color: 'var(--color-muted)' }}>{dayTypeLabel(dayTargets.day_type)}</p>
-          )}
-        </div>
-        <DayStepper value={selectedDate} onChange={setSelectedDate} compact />
-      </div>
+  // The Saved meals + Log food pair: pinned above the island below 1280, in
+  // the Nutrition header from 1280 (design-verdict changes 12, 16). Saved
+  // meals is muted (never outline), Log food the one filled green on the page.
+  const savedBtn = savedCount > 0 && (
+    <Button variant="muted" size={isWide ? 'sm' : 'md'} className="today-pin" onClick={() => openSavedMeals(SAVED_FROM_PAGE)} ariaLabel={`Saved meals, ${savedCount}`}>
+      <Icon name="bookmark" /> Saved meals <span className="today-pin-count">({savedCount})</span>
+    </Button>
+  )
+  const logFoodBtn = (
+    <Button variant="primary" size={isWide ? 'sm' : 'md'} className="today-pin today-pin-accent" onClick={() => openAddFoodFor(null)}>
+      <Icon name="plus" strokeWidth={2} /> Log food
+    </Button>
+  )
+  // Placeholders only on the first load: after that a day change keeps the
+  // page (and this bar) in place and slides the content across instead.
+  const showPinnedBar = !isWide && !selectMode && tabActive && loadedDate !== null && tilesSettled
+  useEffect(() => {
+    if (!showPinnedBar) return undefined
+    document.body.classList.add('has-today-bar')
+    return () => document.body.classList.remove('has-today-bar')
+  }, [showPinnedBar])
 
-      {pageLoading || !tilesSettled ? (
-        // The shapes of the cards to come: the panel, then the meals.
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-16)' }}>
-          <Skeleton height="200px" />
-          {[...Array(3)].map((_, i) => <Skeleton key={i} height="56px" />)}
-        </div>
-      ) : (<>
-      {/* The day against its targets, and the index to its records: each part
-          opens what is behind it below (components/TodayPanel). It replaces
-          the Body and activity card and the nutrition totals, which said the
-          same numbers without the targets' bars, and the copy of this panel
-          that sat on Progress. */}
-      <TodayPanel
-        {...panelCells}
-        open={openSection}
-        onSelect={(key) => setOpenSection(o => (o === key ? null : key))}
-        controls={{ food: 'log-food', cardio: 'log-cardio', steps: 'log-steps', weight: 'log-weight' }}
-        rollKey={selectedDate}
-        more={moreLinks}
-        onMore={openFromLink}
-        moreLabel={REEL_TODAY.linksLabel}
-      />
+  // A glass chip: a small control sitting on the ambient layer takes the glass
+  // card fill and edge (B4), never a thinner white. Solid: the shipped control.
+  const chipStyle = {
+    backgroundColor: 'var(--today-chip-bg)', border: '1px solid var(--today-chip-bd)', borderTopColor: 'var(--today-chip-bd-top)',
+  }
+  const sectionLog = (ariaLabel, onClick) => (
+    <Button variant="muted" size="sm" ariaLabel={ariaLabel} onClick={onClick} style={chipStyle}>
+      <Icon name="plus" strokeWidth={2} /> Log
+    </Button>
+  )
 
-      {/* The one other thing owed today: a check-in in its due window. A
-          pointer to Progress, not a card; today only, gone once submitted. */}
-      {profile?.role === 'client' && activeCoachId && checkinOwed && selectedDate === toLocalDateString(new Date()) && (
-        <Link to="/?focus=checkin" className="today-due ds-control">
-          {firstWeekCopy.client.today.checkinDue(cadenceLabel(checkinOwed.interval), formatDueDay(checkinOwed.dueDate))}
-          <Icon name="right" size={12} strokeWidth={2.5} aria-hidden="true" />
-        </Link>
-      )}
+  const canAI = entries.length > 0 && profile?.role !== 'client'
+  const dayHintCopy = coachFirst ? firstWeekCopy.client.today.dayCompleteHint(coachFirst) : firstWeekCopy.client.today.dayCompleteHintNoName
 
-      {/* Client setup guide: one pointer to the Home Screen steps, only in an
-          iOS browser tab (never the home-screen app or the native app), today
-          only. Not install state: we can't know, so the client dismisses it. */}
-      {showSetupRow({
-        role: profile?.role, platform: setupPlatform, dismissed: setupDismissed,
-        isToday: selectedDate === toLocalDateString(new Date()), loading: pageLoading,
-      }) && (
-        <div className="today-setup">
-          <Link to="/profile/data#setup-guide" className="today-due today-setup-link ds-control">
-            {TODAY_SETUP.row}
-            <Icon name="right" size={12} strokeWidth={2.5} aria-hidden="true" />
-          </Link>
-          <IconButton
-            aria-label={TODAY_SETUP.dismissAria}
-            onClick={() => {
-              writeSetupRowDismissed()
-              setSetupDismissed(true)
-              setSetupSr(TODAY_SETUP.dismissedSr)
-              dayTitleRef.current?.focus({ preventScroll: true })
-            }}
+  // The diary footer, on ONE line (founder, round 4). Coached: Copy day, then
+  // Mark day complete. Solo: AI, Copy day, Mark day complete; below 768 the AI
+  // and Copy buttons are icon-only so the row fits at 320. Mark is always last
+  // and takes the rest of the row on a phone. Hidden on an empty day, as
+  // shipped, so the row is Copy day alone.
+  const diaryFooter = (
+    <div className="diary-foot-wrap">
+      <div className={`diary-foot${canAI ? ' is-solo' : ''}`}>
+        {canAI && hasSoloPremium && (
+          <Button
+            onClick={getAIFeedback}
+            variant="ai"
+            size="sm"
+            loading={loading}
+            className="diary-foot-btn diary-foot-iconic"
+            ariaLabel={loading ? 'Analyzing' : 'Get AI feedback'}
+            aria-busy={loading || undefined}
           >
-            <Icon name="x" size={14} />
-          </IconButton>
-        </div>
+            {!loading && <Icon name="sparkle" />}<span className="diary-foot-label">Get AI feedback</span>
+          </Button>
+        )}
+        <Button
+          onClick={openCopyDay}
+          variant="muted"
+          size="sm"
+          className={`diary-foot-btn${canAI ? ' diary-foot-iconic' : ''}`}
+          ariaLabel="Copy day"
+          aria-haspopup="dialog"
+        >
+          <Icon name="copy" /><span className="diary-foot-label">Copy day</span>
+        </Button>
+        {entries.length > 0 && (
+          <Button
+            onClick={toggleDayComplete}
+            variant={dayComplete ? 'primary' : 'muted'}
+            size="sm"
+            loading={dayCompleteSaving}
+            className="diary-foot-btn diary-foot-mark"
+            ariaLabel={dayComplete ? 'Day complete. Tap to undo' : undefined}
+            aria-pressed={dayComplete}
+            aria-describedby={dayHint ? 'day-complete-hint' : undefined}
+          >
+            <Icon name="check" className="diary-foot-check" />{dayComplete ? 'Day complete' : 'Mark day complete'}
+          </Button>
+        )}
+      </div>
+      {/* Until it has been used once: the coach sees it. Derived from
+          day_complete rows, no stored flag. */}
+      {entries.length > 0 && dayHint && (
+        <p id="day-complete-hint" className="day-complete-hint">{dayHintCopy}</p>
       )}
-      <p className="sr-only" aria-live="polite">{setupSr}</p>
-
-      {/* Workouts: every session, cardio or not (the Watch records judo and
-          strength too, and a log that hid them would misrepresent the day).
-          Only the cardio ones add up against the target, in the panel above,
-          so the list carries no total of its own. */}
-      {openSection === 'cardio' && (
-        <div id="log-cardio" style={sectionStyle}>
-          <h2>Workouts</h2>
-          <div>
-          {cardioEntries.map((e, i) => renderMetricRow({
-            key: e.id, title: e.exercise_type, first: i === 0, mark: { metric: 'cardio', glyph: 'heart' },
-            // What recorded it ("Apple Watch") says more than where it came
-            // through ("Apple Health"), so it wins when the device named one.
-            sub: [
-              e.calories_burned && `${e.calories_burned} kcal`,
-              e.avg_heart_rate && (e.max_heart_rate
-                ? `${e.avg_heart_rate} avg · ${e.max_heart_rate} max bpm`
-                : `${e.avg_heart_rate} bpm avg`),
-              e.distance && `${Number(e.distance)} mi`,
-              e.counts_as_cardio === false && 'Not cardio',
-              e.recorded_by || sourceOf(e),
-            ].filter(Boolean).join(' · ') || 'No calories or heart rate',
-            value: formatMinutes(e.duration),
-            onEdit: () => startEditCardio(e), onDelete: () => deleteCardio(e.id),
-          }))}
-          {cardioEntries.length === 0 && !cardioExpanded && (
-            <p style={{ fontSize: 'var(--text-sm)' }}>No workouts yet.</p>
-          )}
-          {cardioExpanded && (
-            <div style={{ padding: '10px 0', ...(cardioEntries.length > 0 && { borderTop: '1px solid var(--color-border)' }) }}>
-              <p style={{ fontWeight: 600, color: 'var(--color-text)', fontSize: 'var(--text-base)', marginBottom: '8px' }}>{editingCardio ? editingCardio.exercise_type : 'New workout'}</p>
-              <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
-                {fieldLabel('Activity', <WheelSelect value={exerciseType} onChange={(e) => setExerciseType(e.target.value)} style={{ ...inputStyle, cursor: 'pointer' }}>
-                  {/* An imported name the short list lacks ("Pickleball") stays
-                      selectable, or editing the row would quietly rename it to
-                      the first option. */}
-                  {(editingCardio && !EXERCISE_TYPES.includes(editingCardio.exercise_type)
-                    ? [editingCardio.exercise_type, ...EXERCISE_TYPES]
-                    : EXERCISE_TYPES
-                  ).map(t => <option key={t} value={t}>{t}</option>)}
-                </WheelSelect>)}
-                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(120px, 1fr))', gap: '8px' }}>
-                  {fieldLabel('Duration (min)', <input type="number" value={duration} onChange={(e) => setDuration(e.target.value)} style={inputStyle} />)}
-                  {fieldLabel('Calories burned', <input type="number" value={caloriesBurned} onChange={(e) => setCaloriesBurned(e.target.value)} style={inputStyle} />)}
-                  {fieldLabel('Avg heart rate (bpm)', <input type="number" value={avgHeartRate} onChange={(e) => setAvgHeartRate(e.target.value)} style={inputStyle} />)}
-                </div>
-                <div style={{ display: 'flex', gap: '8px', justifyContent: 'flex-end' }}>
-                  <Button
-                    onClick={() => { setCardioExpanded(false); if (editingCardio) { setEditingCardio(null); setDuration(''); setCaloriesBurned(''); setAvgHeartRate('') } }}
-                    variant="ghost"
-                    size="sm"
-                  >Cancel</Button>
-                  <Button onClick={() => { logCardio(); setCardioExpanded(false) }} variant="primary" size="sm">
-                    {editingCardio ? 'Update session' : 'Log session'}
-                  </Button>
-                </div>
-              </div>
-            </div>
-          )}
-          </div>
-          {!cardioExpanded && (
-            <Button onClick={() => setCardioExpanded(true)} variant="muted" size="sm" style={{ alignSelf: 'flex-start' }}>+ Log workout</Button>
-          )}
-        </div>
-      )}
-
-      {/* Steps and Weight: one record a day each, so opening one IS its editor,
-          filled in with what is logged (Apple Health's "Add Data" sheet, which
-          also shows the number in the field rather than restating it beside
-          the field). The value itself is in the panel above; the line under
-          the heading says only what the panel cannot: when, and from where. */}
-      {openSection === 'steps' && (
-        <div id="log-steps" style={sectionStyle}>
-          <div>
-            <h2>Steps</h2>
-            {savedSteps && sourceOf(savedSteps) && (
-              <p style={{ fontSize: 'var(--text-sm)', marginTop: '2px' }}>From {sourceOf(savedSteps)}</p>
-            )}
-          </div>
-          <div style={{ display: 'flex', gap: '8px' }}>
-            {fieldLabel('Total', <input type="number" inputMode="numeric" value={steps} onChange={(e) => setSteps(e.target.value)} style={inputStyle} />, { flex: 2 })}
-            {fieldLabel('Distance (mi)', <input type="number" inputMode="decimal" value={distance} onChange={(e) => setDistance(e.target.value)} style={inputStyle} />, { flex: 1 })}
-          </div>
-          <div style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
-            {savedSteps && <Button onClick={deleteSteps} variant="danger" size="sm">Delete</Button>}
-            <Button onClick={saveSteps} variant="primary" size="sm" style={{ marginLeft: 'auto' }}>{savedSteps ? 'Update' : 'Log steps'}</Button>
-          </div>
-        </div>
-      )}
-
-      {openSection === 'weight' && (
-        <div id="log-weight" style={sectionStyle}>
-          <div>
-            <h2>Weight</h2>
-            {savedWeight && (savedWeight.weighed_at || sourceOf(savedWeight)) && (
-              <p style={{ fontSize: 'var(--text-sm)', marginTop: '2px' }}>
-                {[savedWeight.weighed_at && `Weighed ${formatTime(savedWeight.weighed_at)}`, sourceOf(savedWeight) && (savedWeight.source === 'import' ? 'Imported' : `from ${sourceOf(savedWeight)}`)].filter(Boolean).join(' ')}
-              </p>
-            )}
-          </div>
-          <div style={{ display: 'flex', gap: '8px' }}>
-            <input ref={weightInputRef} type="number" inputMode="decimal" aria-label="Weight" value={weight} onChange={(e) => setWeight(e.target.value)} style={{ ...inputStyle, flex: 1, minWidth: 0 }} />
-            <WheelSelect aria-label="Unit" value={weightUnit} onChange={(e) => { setWeight(convertGoalValue(weight, weightUnit, e.target.value)); setWeightUnit(e.target.value) }} style={{ ...inputStyle, width: '80px', cursor: 'pointer' }}>
-              <option value="lbs">lb</option>
-              <option value="kg">kg</option>
-            </WheelSelect>
-          </div>
-          <div style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
-            {savedWeight && <Button onClick={deleteWeight} variant="danger" size="sm">Delete</Button>}
-            <Button onClick={saveWeight} variant="primary" size="sm" style={{ marginLeft: 'auto' }}>{savedWeight ? 'Update' : 'Log weight'}</Button>
-          </div>
-        </div>
-      )}
-
-      {/* Nutrition: the meals, opened by the macros */}
-      {openSection === 'food' && (
-      <div id="log-food" style={sectionStyle}>
-        {/* Select sits on the heading's line: on a row of its own it left a
-            gap the height of a row between the heading and the first meal. */}
-        <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-12)' }}>
-          <h2 style={{ flex: 1 }}>Nutrition</h2>
-          {entries.length > 0 && !nutritionExpanded && !showCopyPanel && !selectMode && (
-            <button
-              onClick={() => setSelectMode(true)}
-              aria-label="Select entries to group, move or save as a meal"
-              style={{
-                marginLeft: 'auto', display: 'inline-flex', alignItems: 'center', gap: '6px',
-                background: 'var(--color-surface)', border: '1px solid var(--color-border)',
-                color: 'var(--color-muted)', borderRadius: '999px', padding: '4px 12px',
-                fontSize: 'var(--text-xs)', fontWeight: 600, cursor: 'pointer', fontFamily: 'inherit',
-              }}
-            >
-              <Icon name="check" /> Select
-            </button>
-          )}
-        </div>
-
-        {/* Food entries, grouped by meal (with multi-select). Empty slots
-            with a coach's suggested meal render too (ux.md U4). */}
-        {(entries.length > 0 || suggestionSlots.length > 0) && (
-          <div style={{ display: 'flex', flexDirection: 'column' }}>
-            {!nutritionExpanded && !showCopyPanel && selectMode && (
-              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '6px 0 2px' }}>
-                <span style={{ fontSize: 'var(--text-xs)', color: 'var(--color-muted)' }}>{selectedIds.size} selected</span>
-                <div style={{ display: 'flex', gap: '14px' }}>
-                  <button onClick={selectAllInDay} style={selectLinkStyle}>{selectedIds.size === entries.length ? 'Clear' : 'Select all'}</button>
-                  <button onClick={exitSelect} style={selectLinkStyle}>Cancel</button>
-                </div>
-              </div>
-            )}
-            {selectMode ? (
-              groupEntriesByMeal(entries).map(group => (
-                <div key={group.key}>
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', padding: '10px 0 2px' }}>
-                    <span style={{ fontSize: 'var(--text-xs)', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.06em', color: 'var(--color-muted)' }}>{group.label}</span>
-                    {/* A meal's total only when it adds something: over a single item it
-                            repeats that item's own number. */}
-                        {!hideCalories && groupLoggedMeals(group.entries).length > 1 && <span style={{ fontSize: 'var(--text-xs)', color: 'var(--color-muted)' }}>{Number(group.calories || 0).toLocaleString()} kcal</span>}
-                  </div>
-                  {group.entries.map(entry => renderFoodEntry(entry))}
-                </div>
-              ))
-            ) : (
-              <div onClickCapture={(e) => { if (Date.now() < suppressClickUntil.current) { e.preventDefault(); e.stopPropagation() } }}>
-              <DndContext
-                sensors={dndSensors}
-                collisionDetection={pointerWithin}
-                onDragStart={handleDiaryDragStart}
-                onDragMove={handleDiaryDragMove}
-                onDragCancel={() => { setDragItem(null); setDragLifted(false) }}
-                onDragEnd={handleDiaryDragEnd}
-              >
-                {diarySlots.map(group => group.suggest ? (
-                  <DroppableMeal key={group.key} slot={group.key} target={dragLifted && !!dragItem && itemSlot(dragItem) !== group.key}>
-                    <SuggestionSlot
-                      slot={group.suggest}
-                      past={!activeCoachId}
-                      hideCalories={hideCalories}
-                      loggingId={loggingMealId}
-                      onLog={(sg) => logSuggestion(sg, group.key)}
-                      onMore={openSavedAtCoach}
-                      addButton={slotAddButton(group)}
-                    />
-                  </DroppableMeal>
-                ) : (
-                  <DroppableMeal key={group.key} slot={group.key} target={dragLifted && !!dragItem && itemSlot(dragItem) !== group.key}>
-                    {/* Each meal carries its own "+" to add to it, the way
-                        MyFitnessPal's diary does: the only "+ Add food" was
-                        under the whole day, so by dinner a client scrolled
-                        past every entry to log the next. Opens the form with
-                        this meal already chosen. Type-only (D2), so a row of
-                        four headings does not become four buttons. */}
-                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', gap: 'var(--space-12)', padding: '10px 0 2px' }}>
-                      <span style={{ fontSize: 'var(--text-xs)', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.06em', color: 'var(--color-muted)' }}>{group.label}</span>
-                      <span style={{ display: 'inline-flex', alignItems: 'center', gap: 'var(--space-12)', marginLeft: 'auto' }}>
-                        {/* A meal's total only when it adds something: over a single item it
-                            repeats that item's own number. */}
-                        {!hideCalories && groupLoggedMeals(group.entries).length > 1 && <span style={{ fontSize: 'var(--text-xs)', color: 'var(--color-muted)' }}>{Number(group.calories || 0).toLocaleString()} kcal</span>}
-                        {MEALS.some(m => m.key === group.key) && slotAddButton(group)}
-                      </span>
-                    </div>
-                    {groupLoggedMeals(group.entries).map(item => item.type === 'meal'
-                      ? <DraggableItem key={item.id} id={item.id} item={item} lifted={dragLifted}>{d => renderLoggedMeal(item, d)}</DraggableItem>
-                      : <DraggableItem key={item.entry.id} id={item.entry.id} item={item} lifted={dragLifted}>{d => renderFoodEntry(item.entry, false, d)}</DraggableItem>
-                    )}
-                  </DroppableMeal>
-                ))}
-                {/* The lifted copy that follows the finger. Not the row itself,
-                    so it can look picked up -- surface, the dropdown shadow, a
-                    hair larger -- while the original holds its place, faded. */}
-                <DragOverlay>
-                  {dragItem && dragLifted && renderDragPreview(dragItem)}
-                </DragOverlay>
-              </DndContext>
-              </div>
-            )}
-
-            {/* Bulk action bar */}
-            {selectMode && selectedIds.size > 0 && (
-              <div style={{ paddingTop: '10px' }}>
-                {showSaveMeal ? (
-                  <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
-                    <input type="text" placeholder="Name this meal" value={saveMealName} onChange={e => setSaveMealName(e.target.value)} style={{ ...inputStyle, flex: 1, minWidth: '160px' }} />
-                    <Button onClick={saveSelectedAsMeal} variant="primary" size="sm" loading={savingMeal} disabled={!saveMealName.trim()}>Save meal</Button>
-                    <Button onClick={() => setShowSaveMeal(false)} variant="muted" size="sm">Back</Button>
-                  </div>
-                ) : moveMenu ? (
-                  <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap', alignItems: 'center' }}>
-                    <span style={{ fontSize: 'var(--text-xs)', color: 'var(--color-muted)' }}>Move to:</span>
-                    {[...MEALS, { key: 'other', label: 'Other' }].map(m => (
-                      <button key={m.key} onClick={() => moveSelectedToMeal(m.key)} style={pillBtnStyle}>{m.label}</button>
-                    ))}
-                    <button onClick={() => setMoveMenu(false)} style={selectLinkStyle}>Back</button>
-                  </div>
-                ) : groupMenu ? (
-                  <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
-                    {selectedContainerIds().size > 1 ? (
-                      <>
-                        <p style={{ fontSize: 'var(--text-xs)', color: 'var(--color-error)', margin: 0 }}>
-                          These are in different meals. Choose items from one meal to group them.
-                        </p>
-                        <div><Button onClick={() => setGroupMenu(false)} variant="muted" size="sm">Back</Button></div>
-                      </>
-                    ) : (
-                      <>
-                        <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
-                          <input type="text" placeholder="New meal name" value={saveMealName} onChange={e => setSaveMealName(e.target.value)} style={{ ...inputStyle, flex: 1, minWidth: '160px' }} />
-                          <Button onClick={groupSelectedAsMeal} variant="primary" size="sm" loading={savingMeal} disabled={!saveMealName.trim()}>Group as new meal</Button>
-                          <Button onClick={() => setGroupMenu(false)} variant="muted" size="sm">Back</Button>
-                        </div>
-                        {(() => {
-                          const containers = groupLoggedMeals(entries).filter(i => i.type === 'meal')
-                          return containers.length > 0 ? (
-                            <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap', alignItems: 'center' }}>
-                              <span style={{ fontSize: 'var(--text-xs)', color: 'var(--color-muted)' }}>or into:</span>
-                              {containers.map(c => (
-                                <button key={c.id} onClick={() => groupSelectedIntoMeal(c)} style={pillBtnStyle}><Icon name="utensils" /> {c.name}</button>
-                              ))}
-                            </div>
-                          ) : null
-                        })()}
-                      </>
-                    )}
-                  </div>
-                ) : (
-                  <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
-                    <Button onClick={() => setGroupMenu(true)} variant="primary" size="sm">Group as meal</Button>
-                    <Button onClick={() => setShowSaveMeal(true)} variant="muted" size="sm">Save as meal</Button>
-                    <Button onClick={() => setMoveMenu(true)} variant="muted" size="sm">Move to…</Button>
-                    {selectedIds.size === 1 && (
-                      <Button onClick={() => { const e = entries.find(x => selectedIds.has(x.id)); exitSelect(); if (e) startEdit(e) }} variant="muted" size="sm">Edit</Button>
-                    )}
-                    <Button onClick={deleteSelected} variant="muted" size="sm">Delete</Button>
-                  </div>
-                )}
-              </div>
-            )}
+      {canAI && !hasSoloPremium && <SoloUpgrade feature="AI nutrition feedback" compact />}
+      {/* The AI result sits in the card under the row, after a hairline: a
+          bordered box inside the card would be a nested surface (A1). */}
+      <div role="status" aria-live="polite">
+        {feedback && profile?.role !== 'client' && (
+          <div className="diary-ai">
+            <p>{feedback}</p>
+            <Button onClick={() => setFeedback('')} variant="ghost" size="sm">Clear</Button>
           </div>
         )}
+      </div>
+    </div>
+  )
 
-        {/* Empty diary — an inviting prompt instead of a blank gap. The action
-            lives in the toolbar just below (+ Add food), except for a user who
-            has never logged a food of their own: then the block carries its
-            own "Log your first meal" button and the toolbar's + Add food steps
-            down to muted (one primary per panel). When the coach's suggested
-            meals fill the empty slots, they are the first meal: this block
-            hides and + Add food stays primary. */}
-        {entries.length === 0 && !nutritionExpanded && !showCopyPanel && suggestionSlots.length === 0 && (
-          <div style={{
-            display: 'flex', flexDirection: 'column', alignItems: 'center', textAlign: 'center',
-            gap: '8px', padding: '28px 16px 24px',
-            border: '1px dashed var(--color-border)', borderRadius: 'var(--radius)',
-          }}>
-            <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="var(--color-faint)" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-              <circle cx="12" cy="12" r="9" />
-              <circle cx="12" cy="12" r="3.5" />
-            </svg>
-            <p style={{ margin: 0, fontWeight: 600, color: 'var(--color-text)', fontSize: 'var(--text-base)' }}>Nothing logged yet today</p>
-            {firstMeal ? (
+  // Food entries, grouped by meal. Empty slots with a coach's suggested meal
+  // render too (ux.md U4). Groups are separated by a hairline; rows are not.
+  const diaryGroups = selectMode ? (
+    groupEntriesByMeal(entries).map(group => (
+      <div key={group.key} className="diary-group">
+        <div className="diary-group-head">
+          <span className="diary-eyebrow">{group.label}</span>
+          {slotTotal(group) && <span className="diary-total tnum">{slotTotal(group)}</span>}
+        </div>
+        {group.entries.map(entry => renderFoodEntry(entry))}
+      </div>
+    ))
+  ) : (
+    <div onClickCapture={(e) => { if (Date.now() < suppressClickUntil.current) { e.preventDefault(); e.stopPropagation() } }}>
+    <DndContext
+      sensors={dndSensors}
+      collisionDetection={pointerWithin}
+      onDragStart={handleDiaryDragStart}
+      onDragMove={handleDiaryDragMove}
+      onDragCancel={() => { setDragItem(null); setDragLifted(false) }}
+      onDragEnd={handleDiaryDragEnd}
+    >
+      {diarySlots.map(group => (
+        <div key={group.key} className="diary-group">
+          <DroppableMeal slot={group.key} target={dragLifted && !!dragItem && itemSlot(dragItem) !== group.key}>
+            {group.suggest ? (
+              <SuggestionSlot
+                slot={group.suggest}
+                past={!activeCoachId}
+                hideCalories={hideCalories}
+                loggingId={loggingMealId}
+                onLog={(sg) => logSuggestion(sg, group.key)}
+                onMore={openSavedAtCoach}
+                addButton={null}
+              />
+            ) : (
               <>
-                <Button variant="primary" size="md" onClick={openAddFood} style={{ marginTop: 'var(--space-4)' }}>{copy('firstMeal.button')}</Button>
-                {coachId && coachFirst !== null && (
-                  <p style={{ margin: 0, fontSize: 'var(--text-sm)', color: 'var(--color-muted)', fontWeight: 'var(--weight-normal)' }}>
-                    {coachFirst ? copy('firstMeal.coachLine', { coachFirst }) : copy('firstMeal.coachLine.fallback')}
-                  </p>
+                <div className="diary-group-head">
+                  <span className="diary-eyebrow">{group.label}</span>
+                  {slotTotal(group) && <span className="diary-total tnum">{slotTotal(group)}</span>}
+                </div>
+                {groupLoggedMeals(group.entries).map(item => item.type === 'meal'
+                  ? <DraggableItem key={item.id} id={item.id} item={item} lifted={dragLifted}>{d => renderLoggedMeal(item, d)}</DraggableItem>
+                  : <DraggableItem key={item.entry.id} id={item.entry.id} item={item} lifted={dragLifted}>{d => renderFoodEntry(item.entry, false, d)}</DraggableItem>
                 )}
               </>
-            ) : (
-              <p style={{ margin: 0, color: 'var(--color-muted)', fontSize: 'var(--text-sm)', maxWidth: '36ch', lineHeight: 1.5 }}>
-                Search a food or scan a barcode.
+            )}
+            {slotAddRow(group)}
+          </DroppableMeal>
+        </div>
+      ))}
+      {/* The lifted copy that follows the finger. */}
+      <DragOverlay>
+        {dragItem && dragLifted && renderDragPreview(dragItem)}
+      </DragOverlay>
+    </DndContext>
+    </div>
+  )
+
+  // Select mode's bar: a glass card between the Nutrition card and the diary
+  // (frame 32:346). The bulk actions are the shipped ones.
+  const selectBar = selectMode && (
+    <div className="today-card select-bar">
+      <div className="select-bar-head">
+        <span className="select-bar-count" aria-live="polite">{selectedIds.size} selected</span>
+        <button onClick={selectAllInDay} className="diary-add ds-control select-bar-all">{selectedIds.size === entries.length ? 'Clear' : 'Select all'}</button>
+      </div>
+      {selectedIds.size > 0 && (showSaveMeal ? (
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-8)' }}>
+          {fieldLabel('Meal name', <input type="text" value={saveMealName} onChange={e => setSaveMealName(e.target.value)} style={inputStyle} />)}
+          <div style={{ display: 'flex', gap: 'var(--space-8)', flexWrap: 'wrap' }}>
+            <Button onClick={saveSelectedAsMeal} variant="primary" size="sm" loading={savingMeal} disabled={!saveMealName.trim()}>Save meal</Button>
+            <Button onClick={() => setShowSaveMeal(false)} variant="muted" size="sm">Back</Button>
+          </div>
+        </div>
+      ) : moveMenu ? (
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-8)' }}>
+          <div style={{ display: 'flex', gap: 'var(--space-8)', flexWrap: 'wrap', alignItems: 'center' }}>
+            <span style={{ fontSize: 'var(--text-sm)', color: 'var(--color-muted)' }}>Move to:</span>
+            {[...MEALS, { key: 'other', label: 'Other' }].map(m => (
+              <Pill key={m.key} onClick={() => moveSelectedToMeal(m.key)}>{m.label}</Pill>
+            ))}
+          </div>
+          <div><Button onClick={() => setMoveMenu(false)} variant="muted" size="sm">Back</Button></div>
+        </div>
+      ) : groupMenu ? (
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+          {selectedContainerIds().size > 1 ? (
+            <>
+              <p className="af-error">
+                These are in different meals. Choose items from one meal to group them.
               </p>
+              <div><Button onClick={() => setGroupMenu(false)} variant="muted" size="sm">Back</Button></div>
+            </>
+          ) : (
+            <>
+              {fieldLabel('Meal name', <input type="text" value={saveMealName} onChange={e => setSaveMealName(e.target.value)} style={inputStyle} />)}
+              <div style={{ display: 'flex', gap: 'var(--space-8)', flexWrap: 'wrap' }}>
+                <Button onClick={groupSelectedAsMeal} variant="primary" size="sm" loading={savingMeal} disabled={!saveMealName.trim()}>Group as new meal</Button>
+                <Button onClick={() => setGroupMenu(false)} variant="muted" size="sm">Back</Button>
+              </div>
+              {(() => {
+                const containers = groupLoggedMeals(entries).filter(i => i.type === 'meal')
+                return containers.length > 0 ? (
+                  <div style={{ display: 'flex', gap: 'var(--space-8)', flexWrap: 'wrap', alignItems: 'center' }}>
+                    <span style={{ fontSize: 'var(--text-sm)', color: 'var(--color-muted)' }}>or into:</span>
+                    {containers.map(c => (
+                      <Pill key={c.id} onClick={() => groupSelectedIntoMeal(c)}><Icon name="utensils" /> {c.name}</Pill>
+                    ))}
+                  </div>
+                ) : null
+              })()}
+            </>
+          )}
+        </div>
+      ) : (
+        <div className="select-bar-actions">
+          <Button onClick={() => setGroupMenu(true)} variant="primary" size="sm">Group as meal</Button>
+          <Button onClick={() => setShowSaveMeal(true)} variant="muted" size="sm">Save as meal</Button>
+          <Button onClick={() => setMoveMenu(true)} variant="muted" size="sm">Move to…</Button>
+          {selectedIds.size === 1 && (
+            <Button onClick={() => { const e = entries.find(x => selectedIds.has(x.id)); exitSelect(); if (e) startEdit(e) }} variant="muted" size="sm">Edit</Button>
+          )}
+          <Button onClick={deleteSelected} variant="danger" size="sm">Delete</Button>
+        </div>
+      ))}
+    </div>
+  )
+
+  // Empty diary: the shipped prompt. A user who has never logged a food of
+  // their own gets "Log your first meal"; otherwise the shipped hint line.
+  const diaryEmpty = entries.length === 0 && suggestionSlots.length === 0 && (
+    <div className="diary-empty">
+      <p className="diary-empty-title">{emptyDayTitle(isTodayView, dayTitleOf(contentDate))}</p>
+      {firstMeal ? (
+        <>
+          <Button variant="primary" size="md" onClick={openAddFood}>{copy('firstMeal.button')}</Button>
+          {coachId && coachFirst !== null && (
+            <p className="diary-empty-sub">
+              {coachFirst ? copy('firstMeal.coachLine', { coachFirst }) : copy('firstMeal.coachLine.fallback')}
+            </p>
+          )}
+        </>
+      ) : (
+        <p className="diary-empty-sub">Search a food or scan a barcode.</p>
+      )}
+    </div>
+  )
+
+  const isToday = selectedDate === toLocalDateString(new Date())
+  const checkinRow = profile?.role === 'client' && activeCoachId && checkinOwed && isToday && (
+    <Link to="/?focus=checkin" className="today-due ds-control">
+      {firstWeekCopy.client.today.checkinDue(cadenceLabel(checkinOwed.interval), formatDueDay(checkinOwed.dueDate))}
+      <Icon name="right" size={12} strokeWidth={2.5} aria-hidden="true" />
+    </Link>
+  )
+  const setupRow = showSetupRow({
+    role: profile?.role, platform: setupPlatform, dismissed: setupDismissed,
+    isToday, loading: pageLoading,
+  }) && (
+    <div className="today-setup">
+      <Link to="/profile/data#setup-guide" className="today-due today-setup-link ds-control">
+        {TODAY_SETUP.row}
+        <Icon name="right" size={12} strokeWidth={2.5} aria-hidden="true" />
+      </Link>
+      <IconButton
+        aria-label={TODAY_SETUP.dismissAria}
+        onClick={() => {
+          writeSetupRowDismissed()
+          setSetupDismissed(true)
+          setSetupSr(TODAY_SETUP.dismissedSr)
+          dayTitleRef.current?.focus({ preventScroll: true })
+        }}
+      >
+        <Icon name="x" size={14} />
+      </IconButton>
+    </div>
+  )
+
+  const remeasure = measurementStatus({ lastMeasuredIso, cadenceDays: 28 })
+
+  return (
+    <PullToRefresh onRefresh={pullRefresh}>
+    <div className={`page-fade-in today-page${isWide ? ' is-wide' : ''}`}>
+      {glassOn && <AmbientLayer />}
+
+      {/* Header: the day's name, the bell and the avatar on a phone (the phone
+          top bar is gone on Today, founder round 3), then the week strip and
+          the one or two things owed today. */}
+      <header className="today-head">
+        <div className="today-title-row">
+          {/* Swaps on the press, with the rail (not the data): in only, from
+              the side the new day came from (day-change motion §3). */}
+          {/* The h1 itself stays mounted (it can hold focus, after the
+              setup row's dismiss); only its text and the day type remount. */}
+          <div style={{ minWidth: 0, '--title-dx': `${dayDir * TITLE_SHIFT}px` }}>
+            <h1 ref={dayTitleRef} tabIndex={-1} style={{ whiteSpace: 'nowrap', outline: 'none' }}>
+              <span key={selectedDate} className="today-title-roll">{dayTitle}</span>
+            </h1>
+            {/* The day type, when the plan has one: it is why today's targets
+                differ from yesterday's. */}
+            {titleTargets?.day_type && (
+              <p key={selectedDate} className="today-daytype today-title-roll">{dayTypeLabel(titleTargets.day_type)}</p>
             )}
           </div>
+          {isMobile && tabActive && (
+            <div className="today-head-utils">
+              <NotificationCenter profile={profile} />
+              <Link to="/profile" aria-label="Your profile" className="today-head-avatar">
+                <Avatar url={profile?.avatar_url} name={profile?.full_name} size={32} />
+              </Link>
+            </div>
+          )}
+        </div>
+        <WeekStrip value={selectedDate} onChange={setSelectedDate} minDate={firstDay} />
+        {(checkinRow || setupRow) && (
+          <div className="today-owed">{checkinRow}{setupRow}</div>
         )}
+        <p className="sr-only" aria-live="polite">{setupSr}</p>
+        <p className="sr-only" aria-live="polite">{dayLive}</p>
+      </header>
 
-        {/* Add Food Form */}
-        {nutritionExpanded && (
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '10px', paddingTop: entries.length > 0 ? '4px' : '0' }}>
-            {addingToMeal && (
-              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', fontSize: 'var(--text-xs)', color: 'var(--color-muted)' }}>
-                <span>Adding to <strong style={{ color: 'var(--color-text)' }}>{addingToMeal.name}</strong></span>
-                <button onClick={() => { clearNutritionForm(); setNutritionExpanded(false) }} style={selectLinkStyle}>Cancel</button>
+      {(pageLoading && loadedDate === null) || !tilesSettled ? (
+        // The shapes of the cards to come: the ring card, the meals, one tile row.
+        <div className="today-col-main" style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-8)' }}>
+          <Skeleton height="152px" />
+          {[...Array(4)].map((_, i) => <Skeleton key={i} height="52px" />)}
+          <Skeleton height="112px" />
+        </div>
+      ) : (
+      <div className="today-swap">
+      {swapSkel && (
+        <div className={`today-swap-skel${swapSkel === 'out' ? ' is-leaving' : ''}`} aria-hidden="true">
+          <Skeleton height="152px" />
+          {[...Array(4)].map((_, i) => <Skeleton key={i} height="52px" />)}
+          <Skeleton height="112px" />
+        </div>
+      )}
+      <div className="today-cols" ref={colsRef}>
+        <div className="today-col-main">
+          {/* Nutrition: the ring and the macros, then the diary. Select sits on
+              the heading's line; in select mode it becomes Cancel. */}
+          <section className="today-section" aria-labelledby="today-nutrition-h">
+            <div className="today-section-head">
+              <h2 id="today-nutrition-h">Nutrition</h2>
+              {entries.length > 0 && !selectMode && (
+                <Button
+                  variant="muted"
+                  size="sm"
+                  onClick={() => setSelectMode(true)}
+                  ariaLabel="Select entries to group, move or save as a meal"
+                  style={chipStyle}
+                >
+                  <Icon name="check" strokeWidth={2} /> Select
+                </Button>
+              )}
+              {selectMode && (
+                <button type="button" className="diary-add ds-control today-head-cancel" onClick={exitSelect}>Cancel</button>
+              )}
+              {isWide && !selectMode && <span className="today-head-pair">{savedBtn}{logFoodBtn}</span>}
+            </div>
+            <NutritionCard macros={panelCells.macros} rollKey={figuresKey} />
+            {selectBar}
+            <div id="log-food" className="today-card diary-card">
+              {(entries.length > 0 || suggestionSlots.length > 0) && diaryGroups}
+              {diaryEmpty}
+              {diaryFooter}
+            </div>
+          </section>
+        </div>
+
+        <div className="today-col-side">
+          {/* Activity: the tiles act as the section's chart and each workout
+              session is listed under them (founder 2026-12-10). Every session
+              shows, cardio or not; only cardio ones count toward the tile. */}
+          {activityShown ? (
+            <section className="today-section" aria-labelledby="today-activity-h">
+              <div className="today-section-head">
+                <h2 id="today-activity-h">Activity</h2>
+                {sectionLog('Log a workout', openWorkoutForm)}
               </div>
-            )}
-            <div style={{ display: addingToMeal ? 'none' : 'flex', gap: '6px', flexWrap: 'wrap' }}>
-              {MEALS.map(m => (
-                <button
-                  key={m.key}
-                  type="button"
-                  onClick={() => setMeal(m.key)}
-                  style={{
-                    flex: '1 1 0', minWidth: 0,
-                    background: meal === m.key ? 'var(--color-primary)' : 'var(--color-surface)',
-                    color: meal === m.key ? 'var(--color-on-accent)' : 'var(--color-muted)',
-                    border: `1px solid ${meal === m.key ? 'var(--color-primary)' : 'var(--color-border)'}`,
-                    borderRadius: 'var(--radius)', padding: '7px 4px',
-                    fontSize: 'var(--text-xs)', fontWeight: meal === m.key ? 600 : 400, cursor: 'pointer',
-                  }}
-                >{m.label}</button>
+              {activityTiles.length > 0 && (
+                <TodayPanel activity={activityTiles} onSelect={openEditor} rollKey={figuresKey} />
+              )}
+              <div id="log-cardio" className="today-card session-card">
+                {cardioEntries.length === 0 && <p className="session-empty">No workouts yet.</p>}
+                {cardioEntries.map((e, i) => renderMetricRow({
+                  key: e.id, title: e.exercise_type, first: i === 0,
+                  // What recorded it ("Apple Watch") says more than where it came
+                  // through ("Apple Health"), so it wins when the device named one.
+                  sub: [
+                    e.calories_burned && `${e.calories_burned} kcal`,
+                    e.avg_heart_rate && (e.max_heart_rate
+                      ? `${e.avg_heart_rate} avg · ${e.max_heart_rate} max bpm`
+                      : `${e.avg_heart_rate} bpm avg`),
+                    e.distance && `${Number(e.distance)} mi`,
+                    e.counts_as_cardio === false && 'Not cardio',
+                    e.recorded_by || sourceOf(e),
+                  ].filter(Boolean).join(' · ') || 'No calories or heart rate',
+                  value: formatMinutes(e.duration),
+                  onEdit: () => startEditCardio(e), onDelete: () => deleteCardio(e.id),
+                }))}
+              </div>
+              {activityLinks.length > 0 && (
+                <TodayPanel more={activityLinks} onMore={openFromLink} moreLabel={REEL_TODAY.linksLabel} />
+              )}
+            </section>
+          ) : activityLinks.length > 0 && (
+            // Coached, nothing on and nothing logged: no Activity heading, only
+            // the shipped link row ("Log a workout · Log steps · Log weight").
+            <TodayPanel more={activityLinks} onMore={openFromLink} moreLabel={REEL_TODAY.linksLabel} />
+          )}
+
+          {/* Measurements: "+ Log" on most days (a monthly habit); the 2x3 grid
+              with its "…" on a measuring day; the re-measure reminder once the
+              latest is past ~monthly. */}
+          <section className="today-section" aria-labelledby="today-meas-h">
+            <div className="today-section-head">
+              <h2 id="today-meas-h">Measurements</h2>
+              {!savedMeas && sectionLog('Log measurements', () => setMeasExpanded(true))}
+              {savedMeas && (isMobile ? (
+                <button onClick={() => setSheet(measSheet())} style={moreBtnStyle} aria-label="Actions for measurements"><Icon name="more" size={20} /></button>
+              ) : (
+                <div style={{ display: 'flex', gap: '2px' }}>
+                  <button onClick={() => setMeasExpanded(true)} style={iconBtnStyle} aria-label="Edit measurements"><Icon name="pencil" /></button>
+                  <button onClick={deleteMeasurements} style={{ ...iconBtnStyle, color: 'var(--color-error)' }} aria-label="Delete measurements"><Icon name="trash" /></button>
+                </div>
               ))}
             </div>
-            <input
-              ref={foodInputRef}
-              type="text"
-              placeholder="Search or enter a food"
-              value={food}
-              onChange={(e) => handleFoodInput(e.target.value)}
-              style={{ ...inputStyle, borderColor: nutritionErrors.food ? 'var(--color-error)' : 'var(--color-border)' }}
-            />
-            {nutritionErrors.food && <p style={{ color: 'var(--color-error)', fontSize: 'var(--text-sm)', marginTop: '-6px' }}>{nutritionErrors.food}</p>}
+            {remeasure.due && (
+              <div className="today-card remeasure">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--color-primary)" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" style={{ flexShrink: 0 }}>
+                  <circle cx="12" cy="12" r="10" /><polyline points="12 6 12 12 16 14" />
+                </svg>
+                <span>It's been {remeasure.daysSince} days since your last measurements. A good time to update them.</span>
+              </div>
+            )}
+            {/* A 2 x 3 grid, the body read top to bottom; a skipped site says
+                "–". Values only: change is a trend, and trends live on Progress. */}
+            {savedMeas && (
+              <div {...bindLongPress(() => setSheet(measSheet()))} className="long-pressable today-card meas-grid">
+                {MEASUREMENT_SITES.map(m => (
+                  <div key={m.key} style={{ minWidth: 0 }}>
+                    <p className="meas-label">{m.label}</p>
+                    <p style={{ marginTop: '2px', whiteSpace: 'nowrap' }}>
+                      {savedMeas[m.key] != null ? (
+                        <span className="tnum meas-value">
+                          {Number(savedMeas[m.key]).toFixed(1)}<span className="meas-unit">{savedMeas.unit}</span>
+                        </span>
+                      ) : (
+                        <span className="meas-value" style={{ color: 'var(--color-muted)', fontWeight: 'var(--weight-normal)' }}>&ndash;</span>
+                      )}
+                    </p>
+                  </div>
+                ))}
+              </div>
+            )}
+            {/* Progress photos: one row that opens the slots in a sheet. */}
+            <button type="button" className="ds-control today-card log-photo-row" onClick={() => setPhotoSheet(true)} aria-haspopup="dialog">
+              <span style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: 'var(--space-2)', textAlign: 'left' }}>
+                <span style={{ fontSize: 'var(--text-base)', fontWeight: 'var(--weight-medium)', color: 'var(--color-text)' }}>Progress photos</span>
+                <span style={{ fontSize: 'var(--text-sm)', color: 'var(--color-muted)' }}>
+                  {photoInfo.last ? `Last set ${shortDayLabel(photoInfo.last)}` : 'Front, side and back'}
+                </span>
+              </span>
+              <Icon name="right" style={{ color: 'var(--color-text-dim)' }} />
+            </button>
+          </section>
+        </div>
+      </div>
+      </div>
+      )}
 
-            {/* Food search results (USDA FDC) */}
+      {/* The pinned pair, above the island (phone) or the bottom edge (to
+          1279). Hidden while a page text field has the keyboard up. */}
+      {/* Portalled to body: inside .page-fade-in its backdrop-filter could
+          only sample the page wrapper, never the content scrolling behind. */}
+      {showPinnedBar && createPortal(
+        <div className={`today-bar${keyboardOpen ? ' is-hidden' : ''}`} aria-hidden={keyboardOpen || undefined}>
+          {savedBtn}{logFoodBtn}
+        </div>,
+        document.body,
+      )}
+
+      {/* ---- Sheets. Solid (B4: sheets never take glass). ---- */}
+
+      {/* Add food (redesign 2026-12-11, design-verdict "Add food sheet
+          redesign"): Meal, then a full-width Food search, Scan barcode +
+          Saved meals, Serving, the four macros on one row, Quick add, and
+          Cancel / Add entry pinned in the sheet's foot. Opened by Log food,
+          a slot's "Add food to this meal", a row's Re-log / Edit, the
+          first-meal button and the home-screen Quick Actions. Solid (B4). */}
+      <Modal
+        open={nutritionExpanded}
+        title={editingEntry ? editingEntry.food : 'Add food'}
+        sheet
+        className="add-food-sheet"
+        onClose={closeAddFood}
+        footer={(
+          <>
+            <Button onClick={closeAddFood} variant="ghost" size="md">Cancel</Button>
+            <Button onClick={handleSubmit} variant="primary" size="md" loading={savingEntry} disabled={savingEntry} className="af-submit">
+              {submitLabel('addFood', Boolean(editingEntry))}
+            </Button>
+          </>
+        )}
+      >
+        <div className="af">
+          {/* Where it goes, always in this one place: the Meal, or the logged
+              meal this food joins. */}
+          {addingToMeal ? (
+            <p className="af-adding">Adding to <strong>{addingToMeal.name}</strong></p>
+          ) : (
+            <div className="af-meal">
+              <label htmlFor="af-meal" className="af-label">Meal</label>
+              <WheelSelect id="af-meal" label="Meal" value={meal} onChange={(e) => setMeal(e.target.value)} style={{ ...inputStyle, cursor: 'pointer' }} className="af-meal-select">
+                {MEALS.map(m => <option key={m.key} value={m.key}>{m.label}</option>)}
+              </WheelSelect>
+            </div>
+          )}
+
+          {/* Food: search by name and the manual name in one field. "Enter
+              barcode #" is another way to fill it, so it sits on its label
+              line (outside the <label>: a button in a label is invalid). */}
+          <div className="af-group af-group-tight">
+            <div className="af-label-line">
+              <label htmlFor="af-food" className="af-label">Food</label>
+              <button type="button" className="af-barcode-toggle ds-control" aria-expanded={showBarcodeInput} onClick={() => setShowBarcodeInput((v) => !v)}>
+                {showBarcodeInput ? 'Hide barcode entry' : 'Enter barcode #'}
+              </button>
+            </div>
+            <span className="af-search">
+              <Icon name="search" size={18} className="af-search-glyph" aria-hidden="true" />
+              <input
+                id="af-food"
+                ref={foodInputRef}
+                type="text"
+                role="combobox"
+                aria-expanded={showFoodResults}
+                aria-controls="af-results"
+                aria-autocomplete="list"
+                autoComplete="off"
+                placeholder="Search a food"
+                value={food}
+                onChange={(e) => handleFoodInput(e.target.value)}
+                aria-invalid={nutritionErrors.food ? true : undefined}
+                aria-describedby={nutritionErrors.food ? 'af-food-error' : undefined}
+                className={`af-input${nutritionErrors.food ? ' is-invalid' : ''}`}
+                style={{ ...inputStyle, paddingLeft: 'calc(var(--space-32) + var(--space-8))' }}
+              />
+            </span>
+            {nutritionErrors.food && <p id="af-food-error" className="af-error">{nutritionErrors.food}</p>}
+
+            {/* Results (USDA FDC): the shipped rows and rules, max 244 tall so
+                a cut fifth row says it scrolls. */}
             {showFoodResults && (
-              <div style={{ border: '1px solid var(--color-border)', borderRadius: 'var(--radius)', backgroundColor: 'var(--color-bg)', maxHeight: '244px', overflowY: 'auto', marginTop: '-4px' }}>
-                {foodSearching && foodResults.length === 0 && (
-                  <p style={{ fontSize: 'var(--text-sm)', color: 'var(--color-muted)', padding: '10px 12px', margin: 0 }}>Searching…</p>
-                )}
-                {!foodSearching && foodResults.length === 0 && (
-                  <p style={{ fontSize: 'var(--text-sm)', color: 'var(--color-muted)', padding: '10px 12px', margin: 0 }}>No matches. Enter it manually below.</p>
-                )}
+              <div id="af-results" role="listbox" aria-label="Food results" className="af-results">
+                {foodSearching && foodResults.length === 0 && <p className="af-results-note">Searching…</p>}
+                {!foodSearching && foodResults.length === 0 && <p className="af-results-note">No matches. Enter it manually below.</p>}
                 {foodResults.map((r, i) => {
                   const macros = [
-                    !hideCalories && `${r.calories} cal`,
+                    !hideCalories && `${r.calories} kcal`,
                     r.protein > 0 && `${r.protein}g P`,
                     `${r.carbs}g C`,
                     `${r.fat}g F`,
                   ].filter(Boolean).join(' · ')
                   return (
-                    <button
-                      key={r.fdcId ?? i}
-                      onClick={() => selectFoodResult(r)}
-                      style={{
-                        display: 'block', width: '100%', textAlign: 'left',
-                        background: 'transparent', border: 'none',
-                        borderBottom: i < foodResults.length - 1 ? '1px solid var(--color-border)' : 'none',
-                        padding: '10px 12px', cursor: 'pointer', fontFamily: 'inherit',
-                      }}
-                    >
-                      <p style={{ fontWeight: 600, fontSize: 'var(--text-base)', color: 'var(--color-text)', margin: 0 }}>{r.name}</p>
-                      <p style={{ fontSize: 'var(--text-xs)', color: 'var(--color-muted)', margin: '2px 0 0' }}>
-                        {macros} <span style={{ opacity: 0.7 }}>/ 100g</span>
-                      </p>
+                    <button key={r.fdcId ?? i} type="button" role="option" aria-selected="false" onClick={() => selectFoodResult(r)} className="af-result ds-control">
+                      <span className="af-result-name">{r.name}</span>
+                      <span className="af-result-meta">{macros} / 100g</span>
                     </button>
                   )
                 })}
               </div>
             )}
-            <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
-              <Button onClick={() => setShowScanner(true)} variant="muted" size="sm">Scan barcode</Button>
-              <Button onClick={() => setShowBarcodeInput((v) => !v)} variant="ghost" size="sm">
-                {showBarcodeInput ? 'Hide barcode entry' : 'Enter barcode #'}
-              </Button>
-            </div>
-            {showScanner && <BarcodeScanner onDetected={(barcode) => { setShowScanner(false); lookupBarcode(barcode) }} onClose={() => setShowScanner(false)} />}
+            <p className="sr-only" aria-live="polite">
+              {showFoodResults ? (foodSearching && foodResults.length === 0 ? 'Searching…' : `${foodResults.length} result${foodResults.length === 1 ? '' : 's'}`) : ''}
+            </p>
+
+            {/* Barcode number, under Food when open. Lookup is muted: the
+                sheet's one filled green is Add entry (D3). */}
             {showBarcodeInput && (
-              <div style={{ display: 'flex', gap: '8px' }}>
+              <div className="af-barcode">
                 <input
                   type="text"
                   inputMode="numeric"
                   pattern="[0-9]*"
                   autoFocus
+                  aria-label="Barcode number"
                   placeholder="Enter barcode number"
                   value={barcodeInput}
                   onChange={(e) => setBarcodeInput(e.target.value)}
                   onKeyDown={(e) => { if (e.key === 'Enter' && barcodeInput) lookupBarcode(barcodeInput) }}
-                  style={{ ...inputStyle, flex: 1 }}
+                  className="af-input"
+                  style={inputStyle}
                 />
-                <Button onClick={() => lookupBarcode(barcodeInput)} variant="primary" size="sm" disabled={!barcodeInput}>Lookup</Button>
+                <Button onClick={() => lookupBarcode(barcodeInput)} variant="muted" size="md" disabled={!barcodeInput} className="af-lookup" style={{ height: 44, minHeight: 44 }}>Lookup</Button>
               </div>
             )}
-            {lookupError && <p style={{ color: 'var(--color-error)', fontSize: 'var(--text-base)' }}>{lookupError}</p>}
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: '8px' }}>
-              {fieldLabel('Calories (kcal)', <input type="number" value={calories} onChange={(e) => { setCalories(e.target.value); setNutritionErrors(p => ({ ...p, calories: '' })) }} style={{ ...inputStyle, borderColor: nutritionErrors.calories ? 'var(--color-error)' : 'var(--color-border)', minWidth: 0 }} />)}
-              {fieldLabel('Protein (g)', <input type="number" value={protein} onChange={(e) => setProtein(e.target.value)} style={inputStyle} />)}
-              {fieldLabel('Carbs (g)', <input type="number" value={carbs} onChange={(e) => setCarbs(e.target.value)} style={inputStyle} />)}
-              {fieldLabel('Fat (g)', <input type="number" value={fat} onChange={(e) => setFat(e.target.value)} style={inputStyle} />)}
+            {lookupError && showBarcodeInput && <p role="alert" className="af-error">{lookupError}</p>}
+          </div>
+
+          {/* Add from: Scan barcode and Saved meals (n), halves. Saved meals
+              only with saved meals, not when editing or adding to a logged
+              meal; it logs straight into this sheet's meal. */}
+          <div className="af-group af-group-tight">
+            <div className="af-from">
+              <Button onClick={() => setShowScanner(true)} variant="muted" size="sm" fullWidth className="af-from-btn"><Icon name="barcode" /> Scan barcode</Button>
+              {savedCount > 0 && !editingEntry && !addingToMeal && (
+                <Button onClick={() => openSavedMeals(SAVED_FROM_ADD_FOOD)} variant="muted" size="sm" fullWidth aria-haspopup="dialog" className="af-from-btn">
+                  <Icon name="bookmark" /> Saved meals <span className="af-count">({savedCount})</span>
+                </Button>
+              )}
             </div>
-            <div style={{ display: 'flex', gap: '8px', alignItems: 'flex-end' }}>
-              {fieldLabel(baseServingSize != null ? 'Servings' : 'Amount', <input
-                type="number"
-                value={servingSize}
-                onChange={(e) => { setServingSize(e.target.value); rescaleServing(e.target.value, servingUnit) }}
-                style={inputStyle}
-              />, { flex: 1 })}
+            {lookupError && !showBarcodeInput && <p role="alert" className="af-error">{lookupError}</p>}
+          </div>
+
+          {/* Serving, then the four macros on one row, each with its unit
+              inside. A blank serving saves as 100, so 100 is its placeholder. */}
+          <div className="af-group af-group-tight">
+            <div className="af-serving">
+              <span className="af-field">
+                <label htmlFor="af-serving" className="af-label">{baseServingSize != null ? 'Servings' : 'Serving'}</label>
+                <input
+                  id="af-serving"
+                  type="number"
+                  inputMode="decimal"
+                  placeholder={baseServingSize != null ? '1' : '100'}
+                  value={servingSize}
+                  onChange={(e) => { setServingSize(e.target.value); rescaleServing(e.target.value, servingUnit) }}
+                  className="af-input"
+                  style={inputStyle}
+                />
+              </span>
               {baseServingSize == null && (
-                <WheelSelect value={servingUnit} onChange={(e) => { setServingUnit(e.target.value); rescaleServing(servingSize, e.target.value) }} style={{ ...inputStyle, width: '80px', cursor: 'pointer' }}>
+                <WheelSelect aria-label="Unit" label="Unit" value={servingUnit} onChange={(e) => { setServingUnit(e.target.value); rescaleServing(servingSize, e.target.value) }} style={{ ...inputStyle, cursor: 'pointer' }} className="af-unit">
                   <option value="g">g</option>
                   <option value="oz">oz</option>
                   <option value="ml">ml</option>
@@ -2553,191 +2791,146 @@ function Log({ session, profile, hasSoloPremium = true }) {
                 </WheelSelect>
               )}
             </div>
-            {baseServingLabel && <p style={{ fontSize: 'var(--text-sm)', color: 'var(--color-muted)' }}>1 serving = {baseServingLabel}</p>}
-            {nutritionErrors.calories && <p style={{ color: 'var(--color-error)', fontSize: 'var(--text-sm)' }}>{nutritionErrors.calories}</p>}
-            <div style={{ display: 'flex', gap: '8px', justifyContent: 'flex-end' }}>
-              <Button onClick={() => { setNutritionExpanded(false); setEditingEntry(null); clearNutritionForm() }} variant="ghost" size="sm">Cancel</Button>
-              <Button onClick={handleSubmit} variant="primary" size="sm" loading={savingEntry} disabled={savingEntry}>{editingEntry ? 'Update entry' : 'Add entry'}</Button>
+            {baseServingLabel && <p className="af-note">1 serving = {baseServingLabel}</p>}
+            <div className="af-macros">
+              {[
+                { key: 'calories', label: 'Calories', unit: 'kcal', value: calories, set: (v) => { setCalories(v); setNutritionErrors(p => ({ ...p, calories: '' })) }, ref: caloriesInputRef, invalid: !!nutritionErrors.calories },
+                { key: 'protein', label: 'Protein', unit: 'g', value: protein, set: setProtein },
+                { key: 'carbs', label: 'Carbs', unit: 'g', value: carbs, set: setCarbs },
+                { key: 'fat', label: 'Fat', unit: 'g', value: fat, set: setFat },
+              ].map(f => (
+                <span key={f.key} className={`af-field af-macro-${f.key}`}>
+                  <label htmlFor={`af-${f.key}`} className="af-label" aria-hidden="true">{f.label}</label>
+                  <span className="af-unit-box">
+                    <input
+                      id={`af-${f.key}`}
+                      ref={f.ref}
+                      type="number"
+                      inputMode="decimal"
+                      aria-label={`${f.label}, ${f.unit}`}
+                      value={f.value}
+                      onChange={(e) => f.set(e.target.value)}
+                      aria-invalid={f.invalid || undefined}
+                      aria-describedby={f.invalid ? 'af-cal-error' : undefined}
+                      className={`af-input${f.invalid ? ' is-invalid' : ''}`}
+                      style={{ ...inputStyle, paddingRight: f.unit === 'kcal' ? 'calc(var(--space-32) + var(--space-16))' : 'var(--space-32)' }}
+                    />
+                    <span className="af-unit-suffix" aria-hidden="true">{f.unit}</span>
+                  </span>
+                </span>
+              ))}
             </div>
+            {nutritionErrors.calories && <p id="af-cal-error" className="af-error">{nutritionErrors.calories}</p>}
           </div>
-        )}
 
-        {/* Copy panel */}
-        {showCopyPanel && (
-          <div style={{ border: '1px solid var(--color-border)', borderRadius: 'var(--radius)', padding: '16px', display: 'flex', flexDirection: 'column', gap: '10px' }}>
-            <div style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
-              <input
-                type="date"
-                value={copyFromDate}
-                max={toLocalDateString(new Date())}
-                onClick={(e) => { try { e.currentTarget.showPicker() } catch { /* unsupported */ } }}
-                onChange={(e) => {
-                  setCopyFromDate(e.target.value)
-                  setCopyEntries([])
-                  setSelectedCopyIds(new Set())
-                  if (e.target.value) fetchCopyEntries(e.target.value)
-                }}
-                style={{ ...inputStyle, flex: 1 }}
-              />
-              {copyEntries.length > 0 && (
-                <Button
-                  onClick={() => setSelectedCopyIds(selectedCopyIds.size === copyEntries.length ? new Set() : new Set(copyEntries.map(e => e.id)))}
-                  variant="ghost"
-                  size="sm"
-                >
-                  {selectedCopyIds.size === copyEntries.length ? 'Deselect all' : 'Select all'}
-                </Button>
-              )}
-            </div>
-
-            {copyFromDate && copyEntries.length === 0 && (
-              <p style={{ fontSize: 'var(--text-sm)', color: 'var(--color-muted)' }}>No entries for this day.</p>
-            )}
-
-            {copyEntries.map(e => (
-              <div
-                key={e.id}
-                onClick={() => {
-                  const next = new Set(selectedCopyIds)
-                  next.has(e.id) ? next.delete(e.id) : next.add(e.id)
-                  setSelectedCopyIds(next)
-                }}
-                style={{
-                  display: 'flex', alignItems: 'center', gap: '12px', padding: '10px 12px', cursor: 'pointer',
-                  backgroundColor: selectedCopyIds.has(e.id) ? 'var(--color-primary-dim)' : 'var(--color-bg)',
-                  border: `1px solid ${selectedCopyIds.has(e.id) ? 'var(--color-primary)' : 'var(--color-border)'}`,
-                  borderRadius: 'var(--radius)'
-                }}
+          {/* Quick add: one-tap re-log of frequent foods into this sheet's
+              Meal. After the form, so a pick never makes the form jump. */}
+          {!editingEntry && !addingToMeal && frequentFoods.length > 0 && (
+            <div className="af-quick">
+              <button
+                type="button"
+                className="af-quick-head ds-control"
+                aria-expanded={quickAddOpen}
+                aria-controls="quick-add-tiles"
+                onClick={toggleQuickAdd}
               >
-                <input type="checkbox" checked={selectedCopyIds.has(e.id)} onChange={() => {}} style={{ accentColor: 'var(--color-primary)', width: '16px', height: '16px', flexShrink: 0 }} />
-                <div style={{ flex: 1, minWidth: 0 }}>
-                  <p style={{ fontWeight: 600, fontSize: 'var(--text-base)', color: 'var(--color-text)' }}>{e.food}</p>
-                  <p style={{ fontSize: 'var(--text-sm)' }}>
-                    {!hideCalories && <>{e.calories} cal · </>}P: {e.protein}g · C: {e.carbs}g · F: {e.fat}g
-                  </p>
+                Quick add
+                <Icon name="down" size={12} className={`af-quick-chev${quickAddOpen ? ' is-open' : ''}`} />
+              </button>
+              <Reveal open={quickAddOpen}>
+                <div id="quick-add-tiles" className="af-quick-tiles">
+                  {frequentFoods.map(item => {
+                    const key = item.food.trim().toLowerCase()
+                    const pending = quickAddKey === key
+                    const macroLine = [
+                      !hideCalories && `${item.calories} kcal`,
+                      item.protein > 0 && `${item.protein}g P`,
+                    ].filter(Boolean).join(' · ')
+                    return (
+                      <Button
+                        key={key}
+                        variant="muted"
+                        onClick={() => quickAddFood(item, key)}
+                        disabled={pending}
+                        ariaLabel={hideCalories ? `Add ${item.food}` : `Add ${item.food}, ${item.calories} kcal`}
+                        className="af-tile"
+                        fullWidth
+                        style={{ height: 48, minHeight: 48, padding: '0 var(--space-12)', justifyContent: 'space-between', textAlign: 'left', minWidth: 0 }}
+                      >
+                        <span className="af-tile-text">
+                          <span className="af-tile-name">{item.food}</span>
+                          {macroLine && <span className="af-tile-meta">{macroLine}</span>}
+                        </span>
+                        <Icon name="plus" size={16} strokeWidth={2} className="af-tile-plus" />
+                      </Button>
+                    )
+                  })}
                 </div>
-              </div>
-            ))}
+              </Reveal>
+            </div>
+          )}
+        </div>
+      </Modal>
+      {/* The scanner sits above the sheets: it is not portalled itself, and a
+          sheet is z-index 4000. */}
+      {showScanner && createPortal(
+        <div style={{ position: 'relative', zIndex: 5000 }}>
+          <BarcodeScanner onDetected={(barcode) => { setShowScanner(false); lookupBarcode(barcode) }} onClose={() => setShowScanner(false)} />
+        </div>,
+        document.body,
+      )}
 
-            {selectedCopyIds.size > 0 && (
-              <Button onClick={copySelectedToToday} variant="primary" loading={copyLoading}>
-                Add {selectedCopyIds.size} {selectedCopyIds.size === 1 ? 'item' : 'items'} to {selectedDate === toLocalDateString(new Date()) ? 'today' : selectedDate}
-              </Button>
-            )}
-          </div>
-        )}
-
-        {/* Quick add — one-tap re-log of frequently logged foods */}
-        {!nutritionExpanded && !showCopyPanel && frequentFoods.length > 0 && (
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
-            {/* The label is the toggle: the shared disclosure control, its
-                chevron rotating open, dressed as the group label it was. */}
-            <button
-              type="button"
-              className="ds-disclosure ds-control"
-              aria-expanded={quickAddOpen}
-              aria-controls="quick-add-tiles"
-              onClick={toggleQuickAdd}
-              style={{ width: 'auto', alignSelf: 'flex-start', padding: 0, gap: 'var(--space-4)', fontSize: 'var(--text-xs)', fontWeight: 'var(--weight-normal)', color: 'var(--color-muted)', textTransform: 'uppercase', letterSpacing: '0.06em' }}
-            >
-              Quick add
-              <Icon name="right" size={12} className="ds-chev" />
-            </button>
-            <Reveal open={quickAddOpen}>
-            <div id="quick-add-tiles" style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: '8px' }}>
-              {frequentFoods.map(item => {
-                const key = item.food.trim().toLowerCase()
-                const pending = quickAddKey === key
-                const macroLine = [
-                  !hideCalories && `${item.calories} cal`,
-                  item.protein > 0 && `${item.protein}g P`,
-                ].filter(Boolean).join(' · ')
+      {/* Saved meals: opened from the page (shipped "Log to:" picker) or from
+          inside Add food (straight into that sheet's meal, both close). */}
+      <Modal open={showSavedMeals} title="Saved meals" sheet tall onClose={() => { setShowSavedMeals(false); setLogPickId(null); setEditingSavedMealId(null) }}>
+        <div ref={savedMealsBodyRef} className="saved-list">
+          {savedMode.hint && <p className="saved-hint">{savedMode.hint}</p>}
+          {/* The coach's suggested meals, read-only: no rename, no delete. */}
+          {[
+            { key: 'coach', label: suggestedMealsCopy.client.saved.groupCoach, list: currentCoachSuggestions },
+            { key: 'past', label: suggestedMealsCopy.client.saved.groupPastCoach, list: pastCoachSuggestions },
+          ].filter(g => g.list.length > 0).map(g => (
+            <div key={g.key} className="saved-group">
+              <span className="ds-colhead" data-saved-group={g.key} style={{ color: 'var(--color-muted)' }}>{g.label}</span>
+              {g.list.map(sg => {
+                const t = mealTotals(sg.items)
+                const pickKey = `sg-${sg.id}`
+                const picking = logPickId === pickKey
+                const pending = loggingMealId === sg.id
                 return (
-                  <button
-                    key={key}
-                    onClick={() => quickAddFood(item, key)}
-                    disabled={pending}
-                    title={`Add ${item.food}`}
-                    style={{
-                      display: 'flex', alignItems: 'center', gap: '8px',
-                      backgroundColor: 'var(--color-bg)',
-                      border: '1px solid var(--color-border)',
-                      borderRadius: 'var(--radius)',
-                      padding: '7px 10px',
-                      cursor: pending ? 'default' : 'pointer',
-                      opacity: pending ? 0.5 : 1,
-                      fontFamily: 'inherit',
-                      textAlign: 'left',
-                      minWidth: 0,
-                    }}
-                  >
-                    <div style={{ flex: 1, minWidth: 0 }}>
-                      <p style={{ fontWeight: 600, fontSize: 'var(--text-sm)', color: 'var(--color-text)', margin: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{item.food}</p>
-                      {macroLine && <p style={{ fontSize: 'var(--text-xs)', color: 'var(--color-muted)', margin: '1px 0 0' }}>{macroLine}</p>}
+                  <div key={sg.id} className="saved-row">
+                    <div className="saved-row-main">
+                      <div style={{ flex: 1, minWidth: 0 }}>
+                        <p className="saved-name">{sg.name}</p>
+                        <p className="saved-meta">
+                          {MEAL_LABEL[sg.meal]} · {sg.items.length}&nbsp;item{sg.items.length === 1 ? '' : 's'}{!hideCalories ? ` · ${Math.round(t.calories)}\u00a0kcal` : ''} · {Math.round(t.protein)}g&nbsp;P · {Math.round(t.carbs)}g&nbsp;C · {Math.round(t.fat)}g&nbsp;F
+                        </p>
+                      </div>
+                      <Button
+                        data-saved-coach-log
+                        variant="muted"
+                        size="sm"
+                        disabled={pending}
+                        ariaLabel={savedMode.picker ? undefined : `Log ${sg.name} to ${slotLabel(savedMode.target)}`}
+                        onClick={() => (savedMode.picker ? setLogPickId(picking ? null : pickKey) : logFromSaved('suggestion', sg, savedMode.target))}
+                      >{picking ? 'Cancel' : 'Log'}</Button>
                     </div>
-                    <span style={{
-                      flexShrink: 0,
-                      width: '18px', height: '18px',
-                      display: 'flex', alignItems: 'center', justifyContent: 'center',
-                      borderRadius: '50%',
-                      backgroundColor: 'var(--color-primary-dim)',
-                      color: 'var(--color-primary)',
-                      fontSize: 'var(--text-base)', fontWeight: 700, lineHeight: 1,
-                    }}>+</span>
-                  </button>
+                    {picking && (
+                      <div className="saved-pick">
+                        <span>Log to:</span>
+                        {[...MEALS, { key: 'other', label: 'Other' }].map(sl => (
+                          <Pill key={sl.key} onClick={() => logFromSaved('suggestion', sg, sl.key)}>{sl.label}</Pill>
+                        ))}
+                      </div>
+                    )}
+                  </div>
                 )
               })}
             </div>
-            </Reveal>
-          </div>
-        )}
-
-        {/* Saved meals — opens a modal so a long list never stretches the page */}
-        {!nutritionExpanded && !showCopyPanel && (savedMeals.length > 0 || suggestions.length > 0) && (
-          <button onClick={() => setShowSavedMeals(true)} style={{ alignSelf: 'flex-start', display: 'inline-flex', alignItems: 'center', gap: '6px', background: 'var(--color-surface)', border: '1px solid var(--color-border)', color: 'var(--color-text)', borderRadius: 'var(--radius)', padding: '7px 12px', fontSize: 'var(--text-xs)', fontWeight: 600, cursor: 'pointer', fontFamily: 'inherit' }}>
-            <Icon name="utensils" /> Saved meals <span style={{ color: 'var(--color-muted)' }}>({savedMeals.length + suggestions.length})</span>
-          </button>
-        )}
-        <Modal open={showSavedMeals} title="Saved meals" sheet tall onClose={() => { setShowSavedMeals(false); setLogPickId(null); setEditingSavedMealId(null) }}>
-          <div ref={savedMealsBodyRef} style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
-            {/* The coach's suggested meals, read-only: no rename, no delete. */}
-            {[
-              { key: 'coach', label: suggestedMealsCopy.client.saved.groupCoach, list: currentCoachSuggestions },
-              { key: 'past', label: suggestedMealsCopy.client.saved.groupPastCoach, list: pastCoachSuggestions },
-            ].filter(g => g.list.length > 0).map((g, gi) => (
-              <div key={g.key} style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
-                <span className="ds-colhead" data-saved-group={g.key} style={{ color: 'var(--color-muted)', margin: gi === 0 ? '0 0 var(--space-8)' : 'var(--space-16) 0 var(--space-8)' }}>{g.label}</span>
-                {g.list.map(sg => {
-                  const t = mealTotals(sg.items)
-                  const pickKey = `sg-${sg.id}`
-                  const picking = logPickId === pickKey
-                  const pending = loggingMealId === sg.id
-                  return (
-                    <div key={sg.id} style={{ display: 'flex', flexDirection: 'column', gap: '6px', backgroundColor: 'var(--color-bg)', border: '1px solid var(--color-border)', borderRadius: 'var(--radius)', padding: '7px 10px' }}>
-                      <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                        <div style={{ flex: 1, minWidth: 0 }}>
-                          <p style={{ fontWeight: 600, fontSize: 'var(--text-sm)', color: 'var(--color-text)', margin: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{sg.name}</p>
-                          <p style={{ fontSize: 'var(--text-xs)', color: 'var(--color-muted)', margin: '1px 0 0' }}>
-                            {MEAL_LABEL[sg.meal]} · {sg.items.length} item{sg.items.length === 1 ? '' : 's'}{!hideCalories ? ` · ${Math.round(t.calories)} cal` : ''} · {Math.round(t.protein)}g P · {Math.round(t.carbs)}g C · {Math.round(t.fat)}g F
-                          </p>
-                        </div>
-                        <button data-saved-coach-log onClick={() => setLogPickId(picking ? null : pickKey)} disabled={pending} style={{ flexShrink: 0, background: picking ? 'var(--color-surface)' : 'var(--color-primary)', color: picking ? 'var(--color-text)' : 'var(--color-on-accent)', border: picking ? '1px solid var(--color-border)' : 'none', borderRadius: 'var(--radius)', padding: '5px 10px', fontSize: 'var(--text-sm)', fontWeight: 600, cursor: pending ? 'default' : 'pointer', opacity: pending ? 0.5 : 1, fontFamily: 'inherit' }}>{picking ? 'Cancel' : '+ Log'}</button>
-                      </div>
-                      {picking && (
-                        <div style={{ display: 'flex', gap: '4px', flexWrap: 'wrap', alignItems: 'center', paddingTop: '2px' }}>
-                          <span style={{ fontSize: 'var(--text-xs)', color: 'var(--color-muted)' }}>Log to:</span>
-                          {[...MEALS, { key: 'other', label: 'Other' }].map(sl => (
-                            <button key={sl.key} onClick={() => logSuggestion(sg, sl.key)} style={{ ...pillBtnStyle, padding: '3px 9px', fontSize: 'var(--text-xs)' }}>{sl.label}</button>
-                          ))}
-                        </div>
-                      )}
-                    </div>
-                  )
-                })}
-              </div>
-            ))}
+          ))}
+          <div className="saved-group">
             {suggestions.length > 0 && (
-              <span className="ds-colhead" style={{ color: 'var(--color-muted)', margin: 'var(--space-16) 0 var(--space-8)' }}>{suggestedMealsCopy.client.saved.groupOwn}</span>
+              <span className="ds-colhead" style={{ color: 'var(--color-muted)' }}>{suggestedMealsCopy.client.saved.groupOwn}</span>
             )}
             {savedMeals.length === 0 ? (
               <p style={{ fontSize: 'var(--text-base)', color: 'var(--color-muted)', margin: 0 }}>No saved meals yet. Save one from any logged meal.</p>
@@ -2747,36 +2940,43 @@ function Log({ session, profile, hasSoloPremium = true }) {
               const editing = editingSavedMealId === m.id
               const picking = logPickId === m.id
               return (
-                <div key={m.id} style={{ display: 'flex', flexDirection: 'column', gap: '6px', backgroundColor: 'var(--color-bg)', border: '1px solid var(--color-border)', borderRadius: 'var(--radius)', padding: '7px 10px' }}>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                <div key={m.id} className="saved-row">
+                  <div className="saved-row-main">
                     <div style={{ flex: 1, minWidth: 0 }}>
                       {editing ? (
                         <input
                           autoFocus
+                          aria-label="Saved meal name"
                           value={savedMealDraft}
                           onChange={e => setSavedMealDraft(e.target.value)}
                           onKeyDown={e => { if (e.key === 'Enter') renameSavedMeal(m.id, savedMealDraft); if (e.key === 'Escape') setEditingSavedMealId(null) }}
                           onBlur={() => renameSavedMeal(m.id, savedMealDraft)}
-                          style={{ ...inputStyle, fontSize: 'var(--text-sm)', padding: '4px 8px' }}
+                          style={inputStyle}
                         />
                       ) : (
-                        <p style={{ fontWeight: 600, fontSize: 'var(--text-sm)', color: 'var(--color-text)', margin: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{m.name}</p>
+                        <p className="saved-name">{m.name}</p>
                       )}
-                      <p style={{ fontSize: 'var(--text-xs)', color: 'var(--color-muted)', margin: '1px 0 0' }}>
-                        {m.items.length} item{m.items.length === 1 ? '' : 's'}{!hideCalories ? ` · ${t.calories} cal` : ''} · {t.protein}g P · {t.carbs}g C · {t.fat}g F
+                      <p className="saved-meta">
+                        {m.items.length}&nbsp;item{m.items.length === 1 ? '' : 's'}{!hideCalories ? ` · ${t.calories}\u00a0kcal` : ''} · {t.protein}g&nbsp;P · {t.carbs}g&nbsp;C · {t.fat}g&nbsp;F
                       </p>
                     </div>
                     {!editing && (
-                      <button onClick={() => { setEditingSavedMealId(m.id); setSavedMealDraft(m.name) }} style={iconBtnStyle} title="Rename saved meal" aria-label="Rename saved meal"><Icon name="pencil" /></button>
+                      <IconButton onClick={() => { setEditingSavedMealId(m.id); setSavedMealDraft(m.name) }} aria-label="Rename saved meal" className="saved-icon" style={savedIconStyle}><Icon name="pencil" size={16} /></IconButton>
                     )}
-                    <button onClick={() => setLogPickId(picking ? null : m.id)} disabled={pending} title={`Log ${m.name}`} style={{ flexShrink: 0, background: picking ? 'var(--color-surface)' : 'var(--color-primary)', color: picking ? 'var(--color-text)' : 'var(--color-on-accent)', border: picking ? '1px solid var(--color-border)' : 'none', borderRadius: 'var(--radius)', padding: '5px 10px', fontSize: 'var(--text-sm)', fontWeight: 600, cursor: pending ? 'default' : 'pointer', opacity: pending ? 0.5 : 1, fontFamily: 'inherit' }}>{picking ? 'Cancel' : '+ Log'}</button>
-                    <button onClick={() => deleteSavedMeal(m.id)} style={{ ...iconBtnStyle, color: 'var(--color-error)' }} aria-label="Delete saved meal" title="Delete saved meal"><Icon name="trash" /></button>
+                    <IconButton danger onClick={() => deleteSavedMeal(m.id)} aria-label="Delete saved meal" className="saved-icon" style={savedIconStyle}><Icon name="trash" size={16} /></IconButton>
+                    <Button
+                      variant="muted"
+                      size="sm"
+                      disabled={pending}
+                      ariaLabel={savedMode.picker ? `Log ${m.name}` : `Log ${m.name} to ${slotLabel(savedMode.target)}`}
+                      onClick={() => (savedMode.picker ? setLogPickId(picking ? null : m.id) : logFromSaved('saved', m, savedMode.target))}
+                    >{picking ? 'Cancel' : 'Log'}</Button>
                   </div>
                   {picking && (
-                    <div style={{ display: 'flex', gap: '4px', flexWrap: 'wrap', alignItems: 'center', paddingTop: '2px' }}>
-                      <span style={{ fontSize: 'var(--text-xs)', color: 'var(--color-muted)' }}>Log to:</span>
-                      {[...MEALS, { key: 'other', label: 'Other' }].map(s => (
-                        <button key={s.key} onClick={() => logSavedMeal(m, s.key)} style={{ ...pillBtnStyle, padding: '3px 9px', fontSize: 'var(--text-xs)' }}>{s.label}</button>
+                    <div className="saved-pick">
+                      <span>Log to:</span>
+                      {[...MEALS, { key: 'other', label: 'Other' }].map(sl => (
+                        <Pill key={sl.key} onClick={() => logFromSaved('saved', m, sl.key)}>{sl.label}</Pill>
                       ))}
                     </div>
                   )}
@@ -2784,209 +2984,211 @@ function Log({ session, profile, hasSoloPremium = true }) {
               )
             })}
           </div>
-        </Modal>
+        </div>
+      </Modal>
 
-        {/* Action buttons */}
-        {!nutritionExpanded && (
-          <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
-            <Button
-              onClick={openAddFood}
-              variant={firstMeal && suggestionSlots.length === 0 ? 'muted' : 'primary'}
-              size="sm"
-            >+ Add food</Button>
-            <Button onClick={() => { setShowScanner(true); setNutritionExpanded(true) }} variant="muted" size="sm">Scan barcode</Button>
-            <Button
-              onClick={() => {
-                const opening = !showCopyPanel
-                setShowCopyPanel(opening)
-                setCopyEntries([])
-                setSelectedCopyIds(new Set())
-                if (opening) {
-                  // Default to yesterday (the usual "copy yesterday's meals")
-                  // so the field isn't blank and its entries load immediately.
-                  const y = toLocalDateString(new Date(Date.now() - 86400000))
-                  setCopyFromDate(y)
-                  fetchCopyEntries(y)
-                } else {
-                  setCopyFromDate('')
-                }
-              }}
-              variant="muted"
-              size="sm"
-            >{showCopyPanel ? 'Cancel' : 'Copy day'}</Button>
-          </div>
-        )}
-
-        {/* Day complete — one-tap "I'm done logging today" (coach trust signal).
-            At the END, after the entries and the ways to add one, because it
-            is the last thing done in a day (MyFitnessPal's "Complete diary"
-            sits there too); above the list it asked to be pressed before
-            anything had been logged. Hidden on an empty day. */}
-        {entries.length > 0 && (
-          /* A Button, not a hand-rolled one. It was `background: transparent`
-             with a 1px border — D1's "dead" look exactly, and the one control
-             on this panel with no hover, no pressed state and no raised
-             surface. `muted` at rest because the panel's one filled green is
-             already "+ Add food"; the accent fill is kept for the COMPLETE
-             state, where it reports what you did rather than inviting a press. */
-          <Button
-            onClick={toggleDayComplete}
-            variant={dayComplete ? 'primary' : 'muted'}
-            size="sm"
-            // Full width on a phone, where it is a footer to the card; on a
-            // desktop a 1,200px bar outweighs everything above it.
-            fullWidth={isMobile}
-            loading={dayCompleteSaving}
-            style={{ marginTop: 'var(--space-4)' }}
-            aria-describedby={dayHint ? 'day-complete-hint' : undefined}
-          >
-            {dayComplete ? <><Icon name="check" /> Day marked complete. Tap to undo</> : 'Mark day complete'}
+      {/* Copy day: the shipped copy panel, in its own sheet. */}
+      <Modal
+        open={showCopyPanel}
+        title="Copy from another day"
+        sheet
+        onClose={closeCopyDay}
+        footer={selectedCopyIds.size > 0 && (
+          <Button onClick={copySelectedToToday} variant="primary" size="md" loading={copyLoading} className="sheet-submit">
+            {copySubmitLabel(selectedCopyIds.size, isToday, dayTitle)}
           </Button>
         )}
-        {/* Until it has been used once: the coach sees it. Derived from
-            day_complete rows, no stored flag. */}
-        {entries.length > 0 && dayHint && (
-          <p id="day-complete-hint" className="day-complete-hint">
-            {coachFirst ? firstWeekCopy.client.today.dayCompleteHint(coachFirst) : firstWeekCopy.client.today.dayCompleteHintNoName}
-          </p>
-        )}
-
-
-
-        {/* AI feedback */}
-        {entries.length > 0 && profile?.role !== 'client' && (
-          <div style={{ borderTop: '1px solid var(--color-border)', paddingTop: '12px' }}>
-            {hasSoloPremium ? (
-              <Button onClick={getAIFeedback} variant="ai" loading={loading} size="sm">
-                {loading ? 'Analyzing...' : 'Get AI feedback'}
-              </Button>
-            ) : (
-              <SoloUpgrade feature="AI nutrition feedback" compact />
-            )}
-          </div>
-        )}
-
-        {feedback && profile?.role !== 'client' && (
-          <div style={{ ...cardStyle, lineHeight: '1.6', display: 'flex', flexDirection: 'column', gap: '12px' }}>
-            <p style={{ color: 'var(--color-text)' }}>{feedback}</p>
-            <Button onClick={() => setFeedback('')} variant="ghost" size="sm">Clear</Button>
-          </div>
-        )}
-      </div>
-      )}
-
-      {/* Body measurements */}
-      <div style={sectionStyle}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-12)' }}>
-          <h2 style={{ flex: 1 }}>Measurements</h2>
-          {/* A day without measurements -- most days, for a monthly habit --
-              is the heading and a Log button, nothing else. Not "Not logged"
-              (on 27 days of 28 that reads as a miss), and not "Last taken
-              Oct 13": when that date matters the re-measure reminder below
-              already says it. */}
-          {!savedMeas && !measExpanded && (
-            <Button onClick={() => setMeasExpanded(true)} variant="muted" size="sm">Log</Button>
-          )}
-          {savedMeas && !measExpanded && (isMobile ? (
-            <button onClick={() => setSheet(measSheet())} style={moreBtnStyle} aria-label="Actions for measurements" title="Actions"><Icon name="more" size={20} /></button>
-          ) : (
-            <div style={{ display: 'flex', gap: '2px' }}>
-              <button onClick={() => setMeasExpanded(true)} style={iconBtnStyle} aria-label="Edit measurements" title="Edit"><Icon name="pencil" /></button>
-              <button onClick={deleteMeasurements} style={{ ...iconBtnStyle, color: 'var(--color-error)' }} aria-label="Delete measurements" title="Delete"><Icon name="trash" /></button>
-            </div>
+      >
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-8)' }}>
+          {fieldLabel('Day', (
+            <input
+              type="date"
+              value={copyFromDate}
+              max={toLocalDateString(new Date())}
+              onClick={(e) => { try { e.currentTarget.showPicker() } catch { /* unsupported */ } }}
+              onChange={(e) => {
+                setCopyFromDate(e.target.value)
+                setCopyEntries([])
+                setSelectedCopyIds(new Set())
+                if (e.target.value) fetchCopyEntries(e.target.value)
+              }}
+              style={inputStyle}
+            />
           ))}
-        </div>
-
-        {/* Gentle re-measure reminder once the latest is past ~monthly (steady
-            cadence — deliberately not nagging; the coach view is phase-precise). */}
-        {(() => {
-          const r = measurementStatus({ lastMeasuredIso, cadenceDays: 28 })
-          if (!r.due || measExpanded) return null
-          return (
-            <div style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '10px 12px', borderRadius: 'var(--radius)', background: 'var(--color-primary-dim)' }}>
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--color-primary)" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" style={{ flexShrink: 0 }}>
-                <circle cx="12" cy="12" r="10" /><polyline points="12 6 12 12 16 14" />
-              </svg>
-              <span style={{ fontSize: 'var(--text-sm)', color: 'var(--color-text)' }}>
-                It's been {r.daysSince} days since your last measurements. A good time to update them.
+          {/* Select all: the type-only control at the right end of a head
+              line above the rows, out of the Day field's row (QA 16), with
+              the count at its left (Figma "Copy from another day sheet"). */}
+          {copyEntries.length > 0 && (
+            <div className="copy-head">
+              <span className="copy-count">
+                {selectedCopyIds.size > 0 ? `${selectedCopyIds.size} of ${copyEntries.length} ticked` : `${copyEntries.length} ${copyEntries.length === 1 ? 'entry' : 'entries'}`}
               </span>
+              <button
+                type="button"
+                className="diary-add ds-control"
+                onClick={() => setSelectedCopyIds(selectedCopyIds.size === copyEntries.length ? new Set() : new Set(copyEntries.map(e => e.id)))}
+              >
+                {selectedCopyIds.size === copyEntries.length ? 'Deselect all' : 'Select all'}
+              </button>
             </div>
-          )
-        })()}
-
-        {/* A 2 x 3 grid, the body read top to bottom: neck and chest, then
-            waist and hips side by side (the pair a coach compares), then arm
-            and thigh. It was a wrapping strip that put four on one line and
-            stranded two under it, a grid with a hole (F2), its columns
-            misaligned. Every cell holds its place: a skipped site says "--"
-            rather than collapsing the grid. Values only: change since the
-            last measurement is a trend, and trends live on Progress.
-            Edit and Delete live behind the header's `more`, as on every other
-            record on this page. */}
-        {savedMeas && !measExpanded && (() => {
-          return (
-            <div
-              {...bindLongPress(() => setSheet(measSheet()))}
-              className="long-pressable"
-              style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', columnGap: 'var(--space-16)', rowGap: 'var(--space-12)' }}
-            >
-              {MEASUREMENT_SITES.map(m => (
-                <div key={m.key} style={{ minWidth: 0 }}>
-                  <p style={{ fontSize: 'var(--text-sm)', color: 'var(--color-muted)' }}>{m.label}</p>
-                  <p style={{ marginTop: '2px', whiteSpace: 'nowrap' }}>
-                    {savedMeas[m.key] != null ? (
-                      <span className="tnum" style={{ fontSize: 'var(--text-md)', fontWeight: 'var(--weight-semibold)', color: 'var(--color-text)' }}>
-                        {Number(savedMeas[m.key]).toFixed(1)}<span style={{ fontSize: 'var(--text-sm)', fontWeight: 'var(--weight-normal)', color: 'var(--color-muted)', marginLeft: '3px' }}>{savedMeas.unit}</span>
-                      </span>
-                    ) : (
-                      <span style={{ fontSize: 'var(--text-md)', color: 'var(--color-muted)' }}>&ndash;</span>
-                    )}
-                  </p>
+          )}
+          {copyFromDate && copyEntries.length === 0 && (
+            <p style={{ fontSize: 'var(--text-base)', color: 'var(--color-muted)', margin: 0 }}>No entries for this day.</p>
+          )}
+          {copyEntries.length > 0 && <div className="copy-list">{copyEntries.map(e => {
+            const on = selectedCopyIds.has(e.id)
+            const toggle = () => {
+              const next = new Set(selectedCopyIds)
+              next.has(e.id) ? next.delete(e.id) : next.add(e.id)
+              setSelectedCopyIds(next)
+            }
+            return (
+              <div
+                key={e.id}
+                role="checkbox"
+                aria-checked={on}
+                tabIndex={0}
+                onClick={toggle}
+                onKeyDown={(ev) => { if (ev.key === ' ' || ev.key === 'Enter') { ev.preventDefault(); toggle() } }}
+                className="copy-row"
+              >
+                <span className={`food-check${on ? ' is-on' : ''}`} aria-hidden="true">{on && <Icon name="check" size={14} strokeWidth={3} />}</span>
+                <div style={{ flex: 1, minWidth: 0 }}>
+                  <p className="food-name">{e.food}</p>
+                  <p className="food-meta">{e.protein}g P · {e.carbs}g C · {e.fat}g F</p>
                 </div>
-              ))}
-            </div>
-          )
-        })()}
+                {!hideCalories && <span className="food-kcal tnum" style={{ color: 'var(--color-muted)', fontWeight: 'var(--weight-normal)' }}>{e.calories} kcal</span>}
+              </div>
+            )
+          })}</div>}
+        </div>
+      </Modal>
 
-        {measExpanded && (
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
-            <div style={{ display: 'flex', gap: '6px', alignItems: 'center' }}>
-              <span style={{ fontSize: 'var(--text-sm)', color: 'var(--color-muted)', marginRight: '2px' }}>Unit:</span>
-              {['in', 'cm'].map(u => (
-                <button key={u} type="button" onClick={() => setMeas(Object.fromEntries(Object.entries(meas).map(([k, v]) => [k, k === 'unit' ? u : convertLengthValue(v, meas.unit, u)])))} style={{ ...pillBtnStyle, ...(meas.unit === u ? { backgroundColor: 'var(--color-primary-fill)', borderColor: 'var(--color-primary-fill)', color: 'var(--color-on-primary-fill)' } : {}) }}>{u}</button>
-              ))}
-            </div>
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: '10px' }}>
-              {MEASUREMENT_SITES.map(s => (
-                <div key={s.key}>
-                  <p style={{ fontSize: 'var(--text-sm)', marginBottom: '4px' }}>{s.label} ({meas.unit})</p>
-                  <input type="number" value={meas[s.key]} onChange={e => setMeas({ ...meas, [s.key]: e.target.value })} placeholder="—" style={inputStyle} />
-                </div>
-              ))}
-            </div>
-            <div style={{ display: 'flex', gap: '8px', justifyContent: 'flex-end' }}>
-              <Button onClick={() => { setMeasExpanded(false); fetchMeasurements() }} variant="ghost" size="sm">Cancel</Button>
-              <Button onClick={saveMeasurements} variant="primary" size="sm">{savedMeas ? 'Update' : 'Log measurements'}</Button>
-            </div>
-          </div>
+      {/* The workout form: "+ Log" on Activity, the Cardio tile, the link
+          row's "Log a workout", and a session's Edit. */}
+      <Modal
+        open={cardioExpanded}
+        title={editingCardio ? editingCardio.exercise_type : 'New workout'}
+        sheet
+        onClose={closeWorkout}
+        footer={(
+          <>
+            <Button onClick={closeWorkout} variant="ghost" size="md">Cancel</Button>
+            <Button onClick={() => { logCardio(); setCardioExpanded(false) }} variant="primary" size="md" className="sheet-submit">
+              {submitLabel('workout', Boolean(editingCardio))}
+            </Button>
+          </>
         )}
+      >
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-8)' }}>
+          {fieldLabel('Activity', <WheelSelect value={exerciseType} onChange={(e) => setExerciseType(e.target.value)} style={{ ...inputStyle, cursor: 'pointer' }}>
+            {/* An imported name the short list lacks ("Pickleball") stays
+                selectable, or editing the row would quietly rename it. */}
+            {(editingCardio && !EXERCISE_TYPES.includes(editingCardio.exercise_type)
+              ? [editingCardio.exercise_type, ...EXERCISE_TYPES]
+              : EXERCISE_TYPES
+            ).map(t => <option key={t} value={t}>{t}</option>)}
+          </WheelSelect>)}
+          {/* align-items end: a label that wraps at 320 never shifts its field. */}
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: 'var(--space-8)', alignItems: 'end' }}>
+            {unitField('Duration', 'min', { value: duration, onChange: (e) => setDuration(e.target.value) })}
+            {unitField('Calories burned', 'kcal', { value: caloriesBurned, onChange: (e) => setCaloriesBurned(e.target.value) })}
+            {unitField('Avg heart rate', 'bpm', { value: avgHeartRate, onChange: (e) => setAvgHeartRate(e.target.value) })}
+          </div>
+        </div>
+      </Modal>
 
-      </div>
+      {/* Steps and Weight: one record a day each, so the sheet IS its editor,
+          filled in with what is logged. The line under the title says only
+          when and from where. */}
+      <Modal
+        open={openSection === 'steps'}
+        title="Steps"
+        sheet
+        onClose={closeEditor}
+        footer={(
+          <>
+            {savedSteps && <Button onClick={async () => { await deleteSteps(); setOpenSection(null) }} variant="danger" size="md">Delete</Button>}
+            <Button onClick={async () => { if (await saveSteps()) setOpenSection(null) }} variant="primary" size="md" className="sheet-submit">{submitLabel('steps', Boolean(savedSteps))}</Button>
+          </>
+        )}
+      >
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-8)' }}>
+          {savedSteps && sourceOf(savedSteps) && (
+            <p style={{ fontSize: 'var(--text-sm)' }}>From {sourceOf(savedSteps)}</p>
+          )}
+          <div style={{ display: 'flex', gap: 'var(--space-8)' }}>
+            {fieldLabel('Total', <input type="number" inputMode="numeric" value={steps} onChange={(e) => setSteps(e.target.value)} style={inputStyle} />, { flex: 2 })}
+            {unitField('Distance', 'mi', { value: distance, onChange: (e) => setDistance(e.target.value), inputMode: 'decimal', style: { flex: 1 } })}
+          </div>
+        </div>
+      </Modal>
 
-      {/* Progress photos: one row, not three empty slots on every day's log.
-          Photos are a weekly-to-monthly habit (Apple, MacroFactor and
-          Trainerize all keep them off the daily log); the row says when the
-          last set was taken and opens the slots in a sheet. The check-in has
-          the same slots, as an optional step. */}
-      <button type="button" className="ds-control log-photo-row" onClick={() => setPhotoSheet(true)} style={sectionStyle}>
-        <span style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: 'var(--space-2)', textAlign: 'left' }}>
-          <span style={{ fontSize: 'var(--text-base)', fontWeight: 'var(--weight-medium)', color: 'var(--color-text)' }}>Progress photos</span>
-          <span style={{ fontSize: 'var(--text-sm)', color: 'var(--color-muted)' }}>
-            {photoInfo.last ? `Last set ${shortDayLabel(photoInfo.last)}` : 'Front, side and back'}
-          </span>
-        </span>
-        <Icon name="right" style={{ color: 'var(--color-faint)' }} />
-      </button>
+      <Modal
+        open={openSection === 'weight'}
+        title="Weight"
+        sheet
+        onClose={closeEditor}
+        footer={(
+          <>
+            {savedWeight && <Button onClick={async () => { await deleteWeight(); setOpenSection(null) }} variant="danger" size="md">Delete</Button>}
+            <Button onClick={async () => { if (await saveWeight()) setOpenSection(null) }} variant="primary" size="md" className="sheet-submit">{submitLabel('weight', Boolean(savedWeight))}</Button>
+          </>
+        )}
+      >
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-8)' }}>
+          {savedWeight && (savedWeight.weighed_at || sourceOf(savedWeight)) && (
+            <p style={{ fontSize: 'var(--text-sm)' }}>
+              {[savedWeight.weighed_at && `Weighed ${formatTime(savedWeight.weighed_at)}`, sourceOf(savedWeight) && (savedWeight.source === 'import' ? 'Imported' : `from ${sourceOf(savedWeight)}`)].filter(Boolean).join(' ')}
+            </p>
+          )}
+          {/* The Serving row's layout (QA 8): a labelled amount that fills,
+              the unit select 96px beside it. */}
+          <div className="af-serving">
+            {fieldLabel('Weight', <input ref={weightInputRef} type="number" inputMode="decimal" value={weight} onChange={(e) => setWeight(e.target.value)} style={inputStyle} />, { flex: '1 1 auto' })}
+            <WheelSelect aria-label="Unit" label="Unit" value={weightUnit} onChange={(e) => { setWeight(convertGoalValue(weight, weightUnit, e.target.value)); setWeightUnit(e.target.value) }} style={{ ...inputStyle, width: '96px', flex: '0 0 96px', cursor: 'pointer' }}>
+              <option value="lbs">lb</option>
+              <option value="kg">kg</option>
+            </WheelSelect>
+          </div>
+        </div>
+      </Modal>
+
+      {/* Measurements: the shipped form, in a sheet (B4 lists it). */}
+      <Modal
+        open={measExpanded}
+        title="Measurements"
+        sheet
+        onClose={closeMeasurements}
+        footer={(
+          <>
+            <Button onClick={closeMeasurements} variant="ghost" size="md">Cancel</Button>
+            <Button onClick={saveMeasurements} variant="primary" size="md" className="sheet-submit">{submitLabel('measurements', Boolean(savedMeas))}</Button>
+          </>
+        )}
+      >
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-16)' }}>
+          {/* Unit: a labelled select like Serving's and Weight's (QA 9).
+              Switching converts the values already typed, as the chips did. */}
+          {fieldLabel('Unit', (
+            <WheelSelect
+              label="Unit"
+              value={meas.unit}
+              onChange={(e) => { const u = e.target.value; setMeas(Object.fromEntries(Object.entries(meas).map(([k, v]) => [k, k === 'unit' ? u : convertLengthValue(v, meas.unit, u)]))) }}
+              style={{ ...inputStyle, width: '96px', cursor: 'pointer' }}
+            >
+              <option value="in">in</option>
+              <option value="cm">cm</option>
+            </WheelSelect>
+          ), { alignSelf: 'flex-start' })}
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 'var(--space-8)' }}>
+            {MEASUREMENT_SITES.map(s => (
+              unitField(s.label, meas.unit, { value: meas[s.key], onChange: e => setMeas({ ...meas, [s.key]: e.target.value }), key: s.key })
+            ))}
+          </div>
+        </div>
+      </Modal>
+
       <Modal open={photoSheet} title="Progress photos" onClose={() => { setPhotoSheet(false); refreshPhotoInfo() }} maxWidth={480} sheet>
         <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-12)' }}>
           <PhotoSlots
@@ -2997,7 +3199,6 @@ function Log({ session, profile, hasSoloPremium = true }) {
           />
         </div>
       </Modal>
-      </>)}
 
       <ConfirmDialog
         open={!!dialog}
@@ -3009,18 +3210,17 @@ function Log({ session, profile, hasSoloPremium = true }) {
         onConfirm={() => { const fn = dialog?.onConfirm; setDialog(null); fn?.() }}
         onCancel={() => setDialog(null)}
       />
-      {/* The long-press menu for a logged row. One instance for the page: only
-          one press can be in flight, so a sheet per row would be 40 portals
-          waiting to render nothing. */}
+      {/* The long-press menu for a logged row. One instance for the page. */}
       <ActionSheet
         open={Boolean(sheet)}
         title={sheet?.title}
         actions={sheet?.actions || []}
+        note={sheet?.note}
         onClose={() => setSheet(null)}
       />
 
       <Toast message={toast?.message} type={toast?.type} action={toast?.action} onClose={() => setToast(null)} />
-      {/* Suggested meals: announces a one-tap log, once per log. */}
+      {/* Suggested and saved meals: announces a one-tap log, once per log. */}
       <div aria-live="polite" className="sr-only">{suggestAnnounce}</div>
     </div>
     </PullToRefresh>

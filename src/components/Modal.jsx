@@ -19,8 +19,9 @@ import { Icon } from './ui'
 // tall, so the dialog never moves as its content changes. Only the body
 // scrolls. `footer` renders below the scrolling body, outside it, behind a
 // hairline. `onBackdrop` overrides what a backdrop click does (default
-// onClose); pass a no-op to keep a dirty form open.
-export default function Modal({ open, title, onClose, children, maxWidth = 520, sheet = false, tall = false, height = null, footer = null, onBackdrop }) {
+// onClose); pass a no-op to keep a dirty form open. `className` is added to
+// a sheet's panel, for a sheet with its own layout (Today's Add food).
+export default function Modal({ open, title, onClose, children, maxWidth = 520, sheet = false, tall = false, height = null, footer = null, onBackdrop, className = '' }) {
   // Focus trap + Esc + focus restore (a11y); the hook owns Esc now.
   const dialogRef = useFocusTrap(open, onClose)
 
@@ -54,7 +55,7 @@ export default function Modal({ open, title, onClose, children, maxWidth = 520, 
           aria-modal="true"
           aria-label={title}
           onClick={(e) => e.stopPropagation()}
-          className={`sheet-panel modal-sheet${tall || height ? ' is-tall' : ''}${height ? ' has-height' : ''}${footer ? ' has-footer' : ''}`}
+          className={`sheet-panel modal-sheet${tall || height ? ' is-tall' : ''}${height ? ' has-height' : ''}${footer ? ' has-footer' : ''}${className ? ` ${className}` : ''}`}
           style={{ '--sheet-max': `${maxWidth}px`, ...(height ? { '--sheet-height': height } : null) }}
         >
           {header}

@@ -855,7 +855,7 @@ function Profile({ session, profile, subscription, soloSubscription, onProfileUp
               </div>
               <div style={{ minWidth: 0 }}>
                 <label style={lbl}>Date of birth{age != null ? ` · ${age} yrs` : ''}</label>
-                <input type="date" className="dob-field" aria-label="Date of birth" value={bio.birth_date} max={todayStr()} onChange={(e) => setBio({ ...bio, birth_date: e.target.value })} style={{ ...inputStyle, color: 'var(--color-text)', width: '100%', minWidth: 0, boxSizing: 'border-box', textAlign: 'center', height: '30px' }} />
+                <input type="date" className="dob-field" aria-label="Date of birth" value={bio.birth_date} max={todayStr()} onChange={(e) => setBio({ ...bio, birth_date: e.target.value })} style={{ ...inputStyle, color: 'var(--color-text)', width: '100%', minWidth: 0, boxSizing: 'border-box', textAlign: 'center', height: '30px', minHeight: 0 }} />
               </div>
             </div>
 

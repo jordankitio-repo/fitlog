@@ -51,6 +51,16 @@ function NavBar({ profile }) {
     return () => document.body.classList.remove('has-bottom-nav')
   }, [isMobile])
 
+  // Today has no top bar on a phone (founder, Today redesign round 3): its
+  // bell and avatar sit in the page's own title row. The body class lets the
+  // native shell drop the 56px it reserves for the bar.
+  const noTopBar = isMobile && location.pathname === '/log'
+  useEffect(() => {
+    if (!noTopBar) return undefined
+    document.body.classList.add('no-top-bar')
+    return () => document.body.classList.remove('no-top-bar')
+  }, [noTopBar])
+
   // Desktop account menu (opens from the avatar): Profile + Sign out.
   const [menuOpen, setMenuOpen] = useState(false)
 
@@ -138,15 +148,17 @@ function NavBar({ profile }) {
   if (isMobile) {
     return (
       <>
-        <nav className="gnav" style={{ ...navBase, justifyContent: 'space-between' }}>
-          {brand}
-          <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-            <NotificationCenter profile={profile} />
-            <Link to="/profile" aria-label="Your profile" style={{ display: 'inline-flex' }}>
-              <Avatar url={profile?.avatar_url} name={profile?.full_name} size={30} />
-            </Link>
-          </div>
-        </nav>
+        {!noTopBar && (
+          <nav className="gnav" style={{ ...navBase, justifyContent: 'space-between' }}>
+            {brand}
+            <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+              <NotificationCenter profile={profile} />
+              <Link to="/profile" aria-label="Your profile" style={{ display: 'inline-flex' }}>
+                <Avatar url={profile?.avatar_url} name={profile?.full_name} size={30} />
+              </Link>
+            </div>
+          </nav>
+        )}
         <nav ref={barRef} className="gnav-bottom" aria-label="Primary">
           {selector && (
             <span

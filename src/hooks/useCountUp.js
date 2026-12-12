@@ -25,6 +25,11 @@ export function useCountUp(target, { ms = ROLL_MS, resetKey, decimals = 0 } = {}
   const shownRef = useRef(target)
   const keyRef = useRef(resetKey)
   const frame = useRef(0)
+  // A new key shows the new value on the very render it arrives, not a frame
+  // later when the effect snaps (Today: the day's figures arrive settled,
+  // while the content is still invisible, day-change motion §4).
+  const [seenKey, setSeenKey] = useState(resetKey)
+  if (seenKey !== resetKey) { setSeenKey(resetKey); setShown(target) }
 
   useEffect(() => {
     cancelAnimationFrame(frame.current)

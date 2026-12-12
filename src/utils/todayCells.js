@@ -31,6 +31,8 @@ export function todayCells({ totals, targets, hideCalories, cardioMinutes, steps
     // `value` stays the final string, for the label and anything that reads it.
     ...m, num: Math.round(Number(m.key === 'calories' ? totals.calories : totals[m.key]) || 0), suffix: unit,
     sub: of(target, unit), pct: pctOf(m.key === 'calories' ? totals.calories : totals[m.key], target),
+    // The bare target, for the Nutrition card's "118 / 160 g" (null = none).
+    target: Number(target) > 0 ? Number(target) : null,
   }))
 
   // Weight carries a GOAL, not a daily target, so it takes no bar: a track
@@ -45,8 +47,10 @@ export function todayCells({ totals, targets, hideCalories, cardioMinutes, steps
   const weightSub = !weight ? (coached ? (lastWeighIn ? `Last ${shortDate(lastWeighIn)}` : '') : 'Not logged')
     : diff == null ? 'No goal'
     : atGoal ? 'At goal'
-    : diff > 0 ? `${diff.toFixed(1)} to go`
-    : `${Math.abs(diff).toFixed(1)} below goal`
+    // "{n} {unit} to goal" on EITHER side of the goal (copy.md #4, PM settled
+    // it in scope): "below goal" was direction language, wrong for a bulk,
+    // and the unit matters because the reading may be in lb and the goal kg.
+    : `${Math.abs(diff).toFixed(1)} ${unitLabel(goalUnit)} to goal`
 
   const activity = [
     {

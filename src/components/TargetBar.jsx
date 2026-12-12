@@ -23,14 +23,14 @@
 // (125% of target reaches the end of the track), which covers the overshoot
 // range these metrics actually produce; beyond that the fill pins at the end
 // and the number beside it carries the rest.
-const TARGET_AT = 0.8
-const MAX_PCT = 100 / TARGET_AT // 125
+// The scale itself lives in utils/targetScale.js, shared with the calorie ring
+// on Today so the bar and the ring can never drift.
+import { TARGET_AT, splitTarget } from '../utils/targetScale'
 
 export default function TargetBar({ pct, color }) {
-  const clamped = Math.max(0, Math.min(pct, MAX_PCT))
-  const fill = clamped * TARGET_AT // → % of the track
-  const upToTarget = Math.min(fill, TARGET_AT * 100)
-  const past = Math.max(0, fill - TARGET_AT * 100)
+  const split = splitTarget(pct) ?? { upTo: 0, past: 0 }
+  const upToTarget = split.upTo * 100 // → % of the track
+  const past = split.past * 100
 
   return (
     <div
