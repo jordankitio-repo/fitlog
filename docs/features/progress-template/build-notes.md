@@ -113,3 +113,18 @@ Re-shoot files are in `/private/tmp/claude-501/s/790624420977/scratchpad/shots-q
 2. Merge to `main`, and Vercel deploys. There is no migration, no `supabase functions deploy` and no prod probe.
 3. Rebuild the iOS app at the next store build. Add the real-iPhone scroll check (Max everything with Weight open, oldest supported iPhone, watching the island) to the end-of-project list.
 4. Rollback: revert the merge. To switch glass off for Progress alone, return `false` from `glassRoute` for `/`.
+
+## Round 3: founder simulator review (2026-12-13)
+- Weekly check-in: the status text ("To do" / "Requested") now sits at the right end of the header row, beside the chevron. This is an opt-in `badgeAlign="end"` on SectionHeader. The default stays `start`, so the other 16 SectionHeader usages don't move.
+- Trends: W/M/Y is right-aligned in its header row (opt-in `actionAlign="end"`). On solo it clears the drag grip.
+- Streak card now matches the Penpot builder `L.streak` (lib-core.js) value for value:
+  - padding 16/12 at every width, column gap 8, no dividers
+  - label row: 13 primary icon, then 11/500 text in text-dim (the label colour no longer depends on glass)
+  - 6 from label to numeral
+  - numeral 32 with -0.6px tracking: Current streak 600 in text, the other two 500 in text-dim
+  - unit 13/400 in the numeral's colour, one space from it on the same baseline
+  - caption 11/400 text-dim
+- At 390 the card measures 358 x 93. The Penpot skeleton is 92.
+- Deviation: the icon-to-label gap is 4, not Penpot's 5, because 5 isn't on the spacing ramp.
+- Deviation: design-QA fix 3 had given the card 16 side padding from 361. It now follows Penpot's 12.
+- The "You're on a roll" caption is kept because the shipped code has it: it shows when the streak is 7 or more and today is logged.

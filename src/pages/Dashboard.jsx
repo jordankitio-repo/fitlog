@@ -1314,6 +1314,8 @@ function Dashboard({ profile, hasSoloPremium = true }) {
             badge={checkinBadge?.label}
             badgeColor={checkinBadge?.color}
             badgeTone="text"
+            // At the right end, beside the chevron (Penpot row A).
+            badgeAlign="end"
           >
               <p style={{ fontSize: 'var(--text-base)', color: 'var(--color-muted)', margin: 'var(--space-8) 0' }}>
                 {existingCheckIn
@@ -1452,6 +1454,8 @@ function Dashboard({ profile, hasSoloPremium = true }) {
             title="Trends"
             info={`Your last ${TREND_SPAN} against the ${TREND_SPAN} before. Averaged over the days you logged, not over the calendar, so a gap in logging does not read as a drop. A direction only shows when the move is bigger than your own day-to-day swing.`}
             action={<RangePicker value={trendRangeKey} onChange={setTrendRangeKey} />}
+            // Right-aligned in the header row (Penpot row A).
+            actionAlign="end"
           >
             <TrendsPanel metrics={trendMetrics} range={trendRangeKey} />
           </SectionHeader>

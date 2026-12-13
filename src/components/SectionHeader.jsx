@@ -4,7 +4,22 @@ import Icon from './ui/Icon'
 
 // `menu`: a section's settings, as one control in the header's top-right
 // corner (a ⋯ button). Clicks on it never collapse the section.
-function SectionHeader({ title, collapsed, onToggle, badge, badgeColor, badgeTone = 'solid', info, action, menu, children, animated = true }) {
+// `badgeAlign="end"` / `actionAlign="end"`: put the status text or the action
+// at the RIGHT end of the header row (beside the chevron) instead of in the
+// title cluster. Opt-in, used by Progress only (Penpot row A); every other
+// caller keeps the shipped title-cluster placement.
+function SectionHeader({ title, collapsed, onToggle, badge, badgeColor, badgeTone = 'solid', badgeAlign = 'start', info, action, actionAlign = 'start', menu, children, animated = true }) {
+  const endBadge = Boolean(badge) && badgeTone === 'text' && badgeAlign === 'end'
+  const endAction = Boolean(action) && actionAlign === 'end' && !collapsed
+  const statusText = badge && badgeTone === 'text' && (
+    <span className="ds-status-text" style={{
+      fontSize: 'var(--text-sm)',
+      // C1: semibold for a red/amber status, normal for grey.
+      fontWeight: badgeColor === 'var(--color-muted)' ? 'var(--weight-normal)' : 'var(--weight-semibold)',
+      color: badgeColor || 'var(--color-primary)',
+      whiteSpace: 'nowrap',
+    }}>{badge}</span>
+  )
   return (
     <>
       {/* No `onToggle` means this section does not collapse — so the header is
@@ -56,29 +71,23 @@ function SectionHeader({ title, collapsed, onToggle, badge, badgeColor, badgeTon
           {/* `badgeTone="text"`: the status as plain coloured text (C1, the
               founder's rule: no capsule), for pages already rebuilt to it
               (Progress). The other tones keep the Badge for ClientView. */}
-          {badge && badgeTone === 'text' && (
-            <span className="ds-status-text" style={{
-              fontSize: 'var(--text-sm)',
-              // C1: semibold for a red/amber status, normal for grey.
-              fontWeight: badgeColor === 'var(--color-muted)' ? 'var(--weight-normal)' : 'var(--weight-semibold)',
-              color: badgeColor || 'var(--color-primary)',
-              whiteSpace: 'nowrap',
-            }}>{badge}</span>
-          )}
+          {!endBadge && statusText}
           {badge && badgeTone !== 'text' && <span style={{ display: 'inline-flex', margin: '-5px 0' }}><Badge tone={badgeTone} color={badgeColor || 'var(--color-primary)'}>{badge}</Badge></span>}
           {/* Action sits in the title cluster (not the right) so it never
               collides with the absolutely-positioned drag grip. It overhangs
               the row like the badge and the menu: a 30px control (W/M/Y, a
               Request button, a view switch) grew the row from 22px to 30px,
               which dropped the chevron 4px below the grip beside it. */}
-          {!collapsed && action && <span style={{ display: 'inline-flex', alignItems: 'center', margin: '-4px 0' }}>{action}</span>}
+          {!collapsed && action && !endAction && <span style={{ display: 'inline-flex', alignItems: 'center', margin: '-4px 0' }}>{action}</span>}
         </div>
         {/* Rejected pattern 4 applies to text glyphs too: ▶/▼ are geometric
             shapes from whatever the OS picks, next to an icon set that is all
             feather line art. One mark (D4), rotated — the chevron pointing down
             is the same chevron pointing right. */}
-        {(menu || onToggle) && (
+        {(menu || onToggle || endBadge || endAction) && (
         <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-8)' }}>
+        {endAction && <span className="sh-end-action" style={{ display: 'inline-flex', alignItems: 'center', margin: '-4px 0' }}>{action}</span>}
+        {endBadge && statusText}
         {/* Clear of the drag grip, which SortableCard pins 46px from the
             card's right edge on a desktop (where the chevron also is). */}
         {/* The negative block margin lets the button overhang the row
