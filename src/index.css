@@ -47,6 +47,19 @@
   /* The floating tab bar (island-glass C5). Dark needs a far higher alpha than
      light to read at all on a near-black ground. */
   --shadow-island: 0 8px 28px rgba(0, 0, 0, 0.45), 0 1px 2px rgba(0, 0, 0, 0.30);
+  /* The tab bar's selection lens: tinted Liquid Glass (island-glass C9). Theme
+     only, NOT material: the same lens on the glass and the solid bar, so
+     nothing about it changes mid-glide. No backdrop-filter of its own: it is
+     a child of the island's Backdrop Root and would only blur the bar. */
+  --island-lens-bg: rgba(34, 197, 94, 0.16);
+  --island-lens-bg-lift: rgba(34, 197, 94, 0.22);
+  --island-lens-rim: rgba(74, 222, 128, 0.28);
+  --island-lens-rim-top: rgba(255, 255, 255, 0.30);
+  --island-lens-rim-top-lift: rgba(255, 255, 255, 0.45);
+  --island-lens-highlight: inset 0 6px 10px -6px rgba(255, 255, 255, 0.14);
+  --island-lens-shadow: 0 1px 4px rgba(0, 0, 0, 0.35);
+  /* Active icon and label, both materials (the one active ink, C9). */
+  --island-lens-ink: #4ade80;
   /* ── Raised control surfaces ──────────────────────────────────────────
      The recipe both Vercel's and Cloudflare's dashboards use, and the thing
      that separates a control that feels pressable from a flat outline: a
@@ -301,6 +314,14 @@
   --shadow-card: 0 1px 3px rgba(16, 24, 40, 0.08), 0 1px 2px rgba(16, 24, 40, 0.04);
   --shadow-dropdown: 0 12px 32px -8px rgba(16, 24, 40, 0.18), 0 2px 6px rgba(16, 24, 40, 0.06);
   --shadow-island: 0 8px 24px -6px rgba(16, 24, 40, 0.20), 0 1px 3px rgba(16, 24, 40, 0.08);
+  --island-lens-bg: rgba(34, 197, 94, 0.20);
+  --island-lens-bg-lift: rgba(34, 197, 94, 0.28);
+  --island-lens-rim: rgba(22, 101, 52, 0.18);
+  --island-lens-rim-top: rgba(255, 255, 255, 0.85);
+  --island-lens-rim-top-lift: rgba(255, 255, 255, 1);
+  --island-lens-highlight: inset 0 6px 10px -6px rgba(255, 255, 255, 0.55);
+  --island-lens-shadow: 0 1px 4px rgba(20, 83, 45, 0.20);
+  --island-lens-ink: #14532d;
   --control-sheen: linear-gradient(180deg, rgba(255, 255, 255, 0.3) 0%, rgba(255, 255, 255, 0) 100%);
   --control-bg: #ffffff;
   --control-bg-hover: #f4f6f4;
@@ -326,6 +347,25 @@
      hover's exact lightness washes out, so this carries a real blush. */
   --control-bg-danger-hover: #fbe4e4;
   --control-fg-danger-hover: #6b1414;
+}
+
+/* The lens under Reduce Transparency / Increase Contrast / forced colours
+   (island-glass C9): flat opaque green (the tint flattened over
+   --color-surface), the strong border as its rim, no highlight, no shadow,
+   no colour lift. Overrides the same tokens, so the press and stretch rules
+   follow by themselves. After the theme blocks: source order decides. */
+:root[data-transparency="reduced"] {
+  --island-lens-bg: #173b24;
+  --island-lens-bg-lift: #173b24;
+  --island-lens-rim: var(--color-border-strong);
+  --island-lens-rim-top: var(--color-border-strong);
+  --island-lens-rim-top-lift: var(--color-border-strong);
+  --island-lens-highlight: 0 0 #0000;
+  --island-lens-shadow: 0 0 #0000;
+}
+:root[data-transparency="reduced"][data-theme="light"] {
+  --island-lens-bg: #d0f1dc;
+  --island-lens-bg-lift: #d0f1dc;
 }
 
 /* ---- Glass material (design-system B4, Liquid Glass, 2026-12-11) ---------
@@ -355,10 +395,6 @@
   --glass-island-bg: rgba(20, 20, 20, 0.30);
   --glass-island-border: rgba(255, 255, 255, 0.12);
   --glass-island-border-top: rgba(255, 255, 255, 0.22);
-  /* The active tab's ink in glass (island-glass option B): the label sits ON
-     the green lens, and --color-primary measured 4.15:1 there at the worst
-     scroll. Measured, not assumed: see the island-glass build notes. */
-  --glass-island-active: #4ade80;
   --glass-pinned-bg: rgba(23, 23, 23, 0.72);
   --glass-pinned-accent-bg: rgba(22, 101, 52, 0.80);
   --glass-pinned-border: rgba(255, 255, 255, 0.14);
@@ -414,7 +450,6 @@
   --glass-island-bg: rgba(255, 255, 255, 0.34);
   --glass-island-border: rgba(255, 255, 255, 0.50);
   --glass-island-border-top: rgba(255, 255, 255, 0.90);
-  --glass-island-active: #14532d;
   --glass-pinned-bg: rgba(255, 255, 255, 0.72);
   --glass-pinned-accent-bg: rgba(20, 83, 45, 0.80);
   --glass-pinned-border: rgba(255, 255, 255, 0.50);
@@ -1965,7 +2000,10 @@ nav a:where(:not(.gnav-tab)):hover {
   transition-duration: 90ms;
   transition-timing-function: ease-out;
 }
-.gnav-tab.active { color: var(--color-primary); }
+/* Active ink: one rule, both materials (C9), so the colour never changes
+   mid-glide between Today (glass) and the other tabs (solid). Measured on the
+   tinted lens at rest, held and at the stretch peak: island-glass build notes. */
+.gnav-tab.active { color: var(--island-lens-ink); }
 /* The selected tab's tint is ONE element, .gnav-selector, that glides from
    tab to tab (NavBar measures where). Since island-glass option B it is
    iOS 26's lens: around icon AND label, the tab inset 3px, 42px tall, so
@@ -1976,15 +2014,43 @@ nav a:where(:not(.gnav-tab)):hover {
   position: absolute; top: 0; left: 0;
   pointer-events: none;
 }
-/* The tint lives on an inner fill so the glide stretch can scale it without
-   touching the tabs (they paint above, z-index 1). */
+/* The lens is tinted Liquid Glass (founder, C9): the colour is in the glass,
+   with a specular top rim, an inner top highlight and a depth shadow. Flat
+   tint, never a gradient. NO backdrop-filter, ever: the island is a Backdrop
+   Root, so a blur here would only re-blur the bar (blur-on-blur), and SVG
+   refraction is never shipped to WebKit. It lives on an inner fill so the
+   lift and the stretch scale it without touching the tabs (they paint above,
+   z-index 1). */
 .gnav-selector-fill {
   display: block;
   width: 100%;
   height: 100%;
-  border-radius: 999px;
-  background-color: var(--color-primary-dim);
+  box-sizing: border-box;
+  border-radius: 999px;   /* 42px tall: 21, concentric with the 25 bar (C6) */
+  background-color: var(--island-lens-bg);
+  border: 1px solid var(--island-lens-rim);
+  border-top-color: var(--island-lens-rim-top);
+  box-shadow: var(--island-lens-highlight), var(--island-lens-shadow);
+  transform-origin: 50% 50%;
+  /* Release: settle back on the glide curve. */
+  transition: transform 260ms var(--ease-glide),
+              background-color 260ms var(--ease-glide),
+              border-top-color 260ms var(--ease-glide);
 }
+/* The droplet lifts while the ACTIVE tab is held: larger, brighter, a
+   stronger rim. Pressing another tab keeps its own .94 pill press (C7) and
+   the lens answers by gliding on release. :has() is iOS 15.4+ / Chrome 105+;
+   below that there is simply no lift. */
+.gnav-bottom:has(.gnav-tab.active:active) .gnav-selector-fill {
+  transform: scale(1.05, 1.07);
+  background-color: var(--island-lens-bg-lift);
+  border-top-color: var(--island-lens-rim-top-lift);
+  transition-duration: 120ms;
+  transition-timing-function: ease-out;
+}
+/* The glyph under the droplet holds still rather than shrinking against a
+   growing lens. */
+.gnav-tab.active:active .gnav-tab-pill { transform: none; }
 /* Gliding, on the curve the sheets and pushed pages use. A touch over a
    third of a second: long enough to read as travel from one tab to the
    next, short enough that a quick second tap never waits on it. */
@@ -2002,11 +2068,12 @@ nav a:where(:not(.gnav-tab)):hover {
 .gnav-selector-fill.is-stretching {
   animation: gnav-lens-stretch 380ms ease-in-out;
 }
+/* At the peak the glass also lifts (C9), so the lens reads as a droplet in
+   motion and settles before it lands. */
 @keyframes gnav-lens-stretch {
-  0%   { transform: scaleX(1); }
-  18%  { transform: scaleX(1.10); }
-  60%  { transform: scaleX(1); }
-  100% { transform: scaleX(1); }
+  0%   { transform: scaleX(1);    background-color: var(--island-lens-bg);      border-top-color: var(--island-lens-rim-top); }
+  18%  { transform: scaleX(1.10); background-color: var(--island-lens-bg-lift); border-top-color: var(--island-lens-rim-top-lift); }
+  60%, 100% { transform: scaleX(1); background-color: var(--island-lens-bg); border-top-color: var(--island-lens-rim-top); }
 }
 /* Reduced motion: no stretch, and no press scale either (the global rule
    only zeroes the duration, which would make the press an instant jump).
@@ -2014,9 +2081,12 @@ nav a:where(:not(.gnav-tab)):hover {
 @media (prefers-reduced-motion: reduce) {
   :root:not([data-motion="full"]) .gnav-selector-fill.is-stretching { animation: none; }
   :root:not([data-motion="full"]) .gnav-tab:active .gnav-tab-pill { transform: none; }
+  :root:not([data-motion="full"]) .gnav-bottom:has(.gnav-tab.active:active) .gnav-selector-fill { transform: none; }
 }
 :root[data-motion="reduced"] .gnav-selector-fill.is-stretching { animation: none; }
 :root[data-motion="reduced"] .gnav-tab:active .gnav-tab-pill { transform: none; }
+/* The colour lift on press stays (instant): a colour change is not motion. */
+:root[data-motion="reduced"] .gnav-bottom:has(.gnav-tab.active:active) .gnav-selector-fill { transform: none; }
 :root[data-theme="light"] .gnav-bottom {
   background-color: rgba(251, 252, 251, 0.82);
   background-color: color-mix(in srgb, var(--color-surface) 82%, transparent);
@@ -2064,8 +2134,10 @@ nav a:where(:not(.gnav-tab)):hover {
   .gnav-selector-fill {
     forced-color-adjust: none;
     background: Canvas;
+    border: 0;
     box-shadow: inset 0 0 0 2px Highlight;
   }
+  .gnav-bottom:has(.gnav-tab.active:active) .gnav-selector-fill { background: Canvas; transform: none; }
 }
 /* The bar is the selector's frame; the tabs paint over it. */
 .gnav-bottom { isolation: isolate; }
@@ -2084,8 +2156,6 @@ nav a:where(:not(.gnav-tab)):hover {
 /* The label follows the tab's colour; weight 500 to 650 stays instant (C4),
    a weight cannot tween without reflow. */
 .gnav-tab-label { transition: none; }
-/* Glass: the active ink holds 4.5:1 on the lens over the ambient layer. */
-:root[data-material="glass"] .gnav-tab.active { color: var(--glass-island-active); }
 
 /* Pad trailing content clear of the fixed bottom bar (and lift the client
    chat FAB above it) whenever the bar is on screen. */

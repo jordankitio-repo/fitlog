@@ -274,6 +274,8 @@ direction". Change any opacity here and you re-measure.
    sticky bar).
    - These DO need `--glass-blur`, because page content scrolls under them.
    - Without the blur, the row behind shows through as a 2.37:1 ghost.
+   - A control inside a glass bar never takes its own `backdrop-filter`. It is
+     the bar's Backdrop Root child and would blur only the bar.
 4. **Sheets, modals and dialogs stay SOLID** (`--color-surface`, shipped scrim).
    - They sit over arbitrary text, where no translucency can guarantee 4.5:1.
    - Forms need the D0 ramp.
@@ -823,13 +825,18 @@ having no nav links at all under this rule, looked correct and hid the
 mismatch. **A rule that lives only in the comment of the file that obeys it is
 not a rule the next file can follow.**
 
-*The tab bar's selection is a concentric lens around icon and label*
-(island-glass option B, founder 2026-12-13, iOS 26's tab bar). It is one
+*The tab bar's selection is a tinted glass lens* (colour in the glass,
+specular top rim, inner highlight, depth shadow, no blur of its own),
+concentric with the bar; the one tinted glass control in the bar
+(island-glass option B and C9, founder 2026-12-13). It is one
 `.gnav-selector` that glides between tabs, the tab's rect inset 3px, 42px
 tall, `999px`, so its 21px radius is concentric with the 50px capsule bar
-(25 − 1 border − 3 inset). Its fill stretches along the glide (scaleX 1 →
-1.10 → 1, peak at 40%), never under reduced motion. It is a selection mark,
-not a control surface, so `.gnav-tab-pill` stays transparent as the press
+(25 − 1 border − 3 inset). Flat tint, never a gradient. The same lens on the
+glass and the solid bar (tokens are per theme, not per material). Its fill
+stretches along the glide (scaleX 1 → 1.10 at 18%, settled by 60%) and
+lifts its tint and rim at that peak. It lifts the same way while the active
+tab is held (scale 1.05 × 1.07, 120ms in / 260ms out). No scale, stretch or
+glide under reduced motion. `.gnav-tab-pill` stays transparent as the press
 and badge anchor. In an account
 menu, the one action you cannot undo takes `--color-error` below a rule
 (`.gnav-menu-item.danger` + `.gnav-menu-sep`).
@@ -1017,7 +1024,6 @@ block. **Never hardcode a hex** — ESLint blocks it.
 | `--glass-island-bg` | `rgba(255,255,255,.34)` (was .22: inactive label 4.48:1 at 320 over the green disc, island-glass design-review) | `rgba(20,20,20,.30)` (was .18: inactive label 4.15:1 at 320, max scroll, island-glass C8 and design-review) |
 | `--glass-island-border` | `rgba(255,255,255,.50)` | `rgba(255,255,255,.12)` |
 | `--glass-island-border-top` | `rgba(255,255,255,.90)` | `rgba(255,255,255,.22)` |
-| `--glass-island-active` (active tab ink, on the lens) | `#14532d` | `#4ade80` |
 | `--glass-pinned-bg` (Saved meals) | `rgba(255,255,255,.72)` | `rgba(23,23,23,.72)` |
 | `--glass-pinned-accent-bg` (Log food) | `rgba(20,83,45,.80)` (#14532d) | `rgba(22,101,52,.80)` (#166534) |
 | `--glass-pinned-border` | `rgba(255,255,255,.50)` | `rgba(255,255,255,.14)` |
@@ -1027,6 +1033,24 @@ Disc centres, as a % of the viewport: 1 (20.5%, 11.8%) · 2 (94.9%, 32.0%) ·
 3 (25.6%, 68.7%) · 4 (94.9%, 86.5%) · 5 (48.7%, 107.8%). Each disc's alpha
 falls off as op × 0.98 / 0.84 / 0.50 / 0.16 / 0.02 / 0 at 0.52 / 0.76 / 1.00 /
 1.24 / 1.48 / 1.71 × `--ambient-r`. That curve is the Figma layer-blur-90 disc.
+
+### Tab bar lens tokens (per theme, both materials, island-glass C9)
+
+| Token | Light | Dark |
+|---|---|---|
+| `--island-lens-bg` | `rgba(34,197,94,.20)` | `rgba(34,197,94,.16)` (spec .22; held label 4.31:1 in dark glass, §9.5 fallback taken to its floor) |
+| `--island-lens-bg-lift` | `rgba(34,197,94,.28)` | `rgba(34,197,94,.22)` (spec .30, same reason) |
+| `--island-lens-rim` (left, right, bottom) | `rgba(22,101,52,.18)` | `rgba(74,222,128,.28)` |
+| `--island-lens-rim-top` | `rgba(255,255,255,.85)` | `rgba(255,255,255,.30)` |
+| `--island-lens-rim-top-lift` | `rgba(255,255,255,1)` | `rgba(255,255,255,.45)` |
+| `--island-lens-highlight` | `inset 0 6px 10px -6px rgba(255,255,255,.55)` | `inset 0 6px 10px -6px rgba(255,255,255,.14)` |
+| `--island-lens-shadow` | `0 1px 4px rgba(20,83,45,.20)` | `0 1px 4px rgba(0,0,0,.35)` |
+| `--island-lens-ink` (active icon and label) | `#14532d` | `#4ade80` |
+
+Under `data-transparency="reduced"` the same tokens flatten: `--island-lens-bg`
+and `-lift` are `#173b24` (dark) / `#d0f1dc` (light), every rim is
+`--color-border-strong`, and highlight and shadow are none. `--glass-island-active`
+is retired (its values became `--island-lens-ink`).
 
 **Floors, not suggestions:**
 - Card opacity never goes below 55% (light) / 45% (dark).

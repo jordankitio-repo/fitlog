@@ -26,3 +26,9 @@ Recommended: A. B is fine if the founder wants the iOS 26 look.
 - Design review written (`design-review.md`): PASS WITH FIXES. Q5 resolved: light `--glass-island-bg` .22 → .34, applied (4.48 → 4.87 at 320, measured with real GPU blur). The ghosting in the build screenshots is a headless-Chromium artefact (no blur drawn); dark .30 and `--glass-island-active` still stand on contrast.
 
 **Q6 (designer → founder, engineer applies) · Stretch timing.** At "peak at 40% of the glide" the lens has already travelled 92% under `--ease-glide`, so it swells after it lands (a wobble). Proposal: keyframes 0% 1 · 18% 1.10 · 60% 1 · 100% 1, so the stretch happens mid-travel and settles before landing (`island-qa/sh-stretch-sbs.png`). The amount (1.10) and duration (380ms) are unchanged.
+
+## 2026-12-13 · engineer (C9)
+
+- Built the tinted glass lens (§9). Dark lens tint dropped to the §9.5 floor (.16 / .22) after the held label measured 4.31:1. Every steady state now passes (worst 4.84 active held, dark glass, 320).
+
+**Q7 (engineer → designer, PM) · Stretch-peak frame in dark.** At t ≈ 70ms the arriving label is mid cross-fade (C4), so it measures 4.36 to 4.49 against the lens at 320/375. The final ink on those same pixels is 4.95+. The tint fallback is exhausted. The remaining lever is C4: the arriving colour could land faster, e.g. 200ms instead of 300ms on `--ease-glide`. That would undo part of "colour arrives with the lens". Proposal: accept it as a transient frame (not a steady state), or the designer picks a C4 retime. I have not changed it.

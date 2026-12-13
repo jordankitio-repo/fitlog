@@ -149,9 +149,56 @@ describe('the island (docs/features/island-glass)', () => {
     expect(index).toMatch(/:root:not\(\[data-motion="full"\]\) \.gnav-tab:active \.gnav-tab-pill \{ transform: none; \}/)
   })
 
-  it('takes the active ink from a glass token that exists in both themes', () => {
-    expect(bodiesFor(s => s === ':root[data-material="glass"] .gnav-tab.active')[0].body).toMatch(/color:\s*var\(--glass-island-active\)/)
-    expect((index.match(/--glass-island-active:/g) || []).length).toBe(2)
+  it('C9: the lens is tinted glass with NO backdrop-filter of its own', () => {
+    // The island is a Backdrop Root: a blur on the lens would re-blur the bar.
+    for (const { sel, body } of blocks) {
+      if (/\.gnav-selector/.test(sel)) expect(body, sel).not.toMatch(/backdrop-filter|url\(#/)
+      if (/\.gnav-selector/.test(sel)) expect(body, sel).not.toMatch(/gradient\(/)
+    }
+    const fill = bodiesFor(s => s === '.gnav-selector-fill')[0].body
+    expect(fill).toMatch(/background-color:\s*var\(--island-lens-bg\)/)
+    expect(fill).toMatch(/border-top-color:\s*var\(--island-lens-rim-top\)/)
+    expect(fill).toMatch(/box-shadow:\s*var\(--island-lens-highlight\), var\(--island-lens-shadow\)/)
+  })
+
+  it('C9: eight lens tokens per theme, outside the glass switch, plus the opaque overrides', () => {
+    const names = ['bg', 'bg-lift', 'rim', 'rim-top', 'rim-top-lift', 'highlight', 'shadow', 'ink']
+    for (const sel of [':root', ':root[data-theme="light"]']) {
+      const body = bodiesFor(s => s === sel).map(b => b.body).join('\n')
+      for (const n of names) expect(body, `${sel} --island-lens-${n}`).toMatch(new RegExp(`--island-lens-${n}:`))
+    }
+    for (const { sel, body } of blocks) {
+      if (/--island-lens-[\w-]+:/.test(body)) expect(sel).not.toMatch(/data-material/)
+    }
+    const op = bodiesFor(s => s === ':root[data-transparency="reduced"]')[0].body
+    expect(op).toMatch(/--island-lens-bg: #173b24/)
+    expect(op).toMatch(/--island-lens-bg-lift: #173b24/)
+    expect(op).toMatch(/--island-lens-rim: var\(--color-border-strong\)/)
+    expect(bodiesFor(s => s === ':root[data-transparency="reduced"][data-theme="light"]')[0].body).toMatch(/--island-lens-bg: #d0f1dc/)
+    expect(index.indexOf(':root[data-transparency="reduced"] {')).toBeGreaterThan(index.indexOf(':root[data-theme="light"] {'))
+  })
+
+  it('C9: one active ink rule for both materials; --glass-island-active is retired', () => {
+    expect(all).not.toMatch(/--glass-island-active/)
+    const ink = blocks.filter(b => /\.gnav-tab\.active\s*$/.test(b.sel) && /(^|[\s;])color:/.test(b.body))
+    expect(ink.some(b => /color:\s*var\(--island-lens-ink\)/.test(b.body))).toBe(true)
+    // the other one is forced colours' Highlight
+    expect(ink.every(b => /var\(--island-lens-ink\)|Highlight/.test(b.body))).toBe(true)
+  })
+
+  it('C9: the lens lifts only for the held ACTIVE tab, and not under reduced motion', () => {
+    const lift = bodiesFor(s => s === '.gnav-bottom:has(.gnav-tab.active:active) .gnav-selector-fill')
+    expect(lift[0].body).toMatch(/transform: scale\(1\.05, 1\.07\)/)
+    expect(lift[0].body).toMatch(/var\(--island-lens-bg-lift\)/)
+    expect(lift[0].body).toMatch(/transition-duration: 120ms/)
+    expect(index).toMatch(/:root\[data-motion="reduced"\] \.gnav-bottom:has\(\.gnav-tab\.active:active\) \.gnav-selector-fill \{ transform: none; \}/)
+    expect(index).toMatch(/:root:not\(\[data-motion="full"\]\) \.gnav-bottom:has\(\.gnav-tab\.active:active\) \.gnav-selector-fill \{ transform: none; \}/)
+  })
+
+  it('C9: the stretch keyframes keep the 18% peak and 60% settle, lifting the glass at the peak', () => {
+    const kf = index.match(/@keyframes gnav-lens-stretch \{([\s\S]*?)\n\}/)[1]
+    expect(kf).toMatch(/18%\s*\{ transform: scaleX\(1\.10\); background-color: var\(--island-lens-bg-lift\)/)
+    expect(kf).toMatch(/60%, 100% \{ transform: scaleX\(1\)/)
   })
 
   it('keeps the global link hover rules off the tabs, at their old specificity', () => {

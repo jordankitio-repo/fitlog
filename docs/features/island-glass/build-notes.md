@@ -110,3 +110,62 @@ Screenshots and JSON are in `/private/tmp/claude-501/s/080491667922/scratchpad/i
 - [ ] `vite build`, inspect `dist/`: island rules keep both blur lines (done here, re-check on the merge build).
 - [ ] Contrast floors re-measured if any island opacity changes (B4 rule).
 - [ ] PM sign-off (`signoff.md`). One go-live decision covers both today-glass-upgrade and island-glass (team-log Q4). The founder says go.
+
+---
+
+## C9 · Tinted glass lens (engineer, 2026-12-13, on a709c8d)
+
+Built from `design-spec.md` §9 as written. The only differences are the measured fallback (dark lens tint) and the note on the stretch-peak frame below.
+
+### What was built
+- **Eight `--island-lens-*` tokens** in `:root` (dark) and `:root[data-theme="light"]`. They are not under `data-material`, so glass and solid get the same lens.
+- **Opaque overrides** on `:root[data-transparency="reduced"]` (`#173b24`) and `[data-theme="light"]` (`#d0f1dc`): `--color-border-strong` rims, highlight and shadow none, no colour lift. They sit after the theme blocks.
+- **`.gnav-selector-fill`** has a flat tint, a 1px rim with a specular top, the inner highlight and the depth shadow, and a 260ms release on `--ease-glide`. It has no `backdrop-filter`, no SVG refraction and no gradient.
+- **Lift** applies only while the active tab is held (`.gnav-bottom:has(.gnav-tab.active:active)`): scale 1.05 × 1.07, the lift tint and the lift rim, 120ms ease-out in. The active glyph holds still. An inactive tab keeps its .94 pill press, and the lens doesn't lift.
+- **The stretch keyframes** keep the designer's 18% peak and 60% settle, and now also lift tint and rim at the peak.
+- **Active ink** is one rule, `.gnav-tab.active { color: var(--island-lens-ink) }`. `--glass-island-active` is retired, and the old `--color-primary` rule and the glass-only ink rule are deleted.
+- **Reduced motion:** no lift scale (both blocks), no stretch, no glide. The colour lift is instant.
+- **Forced colours:** the 2px Highlight ring on Canvas (`border: 0`), no lift colour or scale, Highlight ink.
+- **Tests** in `glassSheetsCss.test.js`, 24/24:
+  - no `backdrop-filter`, `url(#…)` or gradient on any `.gnav-selector*` rule;
+  - eight tokens per theme, none under `data-material`, and the opaque overrides in order;
+  - `--glass-island-active` absent everywhere, and one ink rule;
+  - lift only for the held active tab, and not under reduced motion;
+  - keyframes at 18% and "60%, 100%".
+- **`docs/design-system.md`:**
+  - B4 layer 3 now says a control inside a glass bar never takes its own blur.
+  - The D shape note describes the tinted glass lens.
+  - A new lens token table lists both themes and the opaque values, and `--glass-island-active` is removed from the glass table.
+
+### Contrast (GPU Chromium: `--use-angle=metal --enable-gpu --ignore-gpu-blocklist`; populated day; background = lens pixels beside the glyph in the same rows)
+Spec values first failed in dark glass while held: active label **4.31** (375, max scroll), 4.41 at scroll-top. Fallback §9.5, dark:
+- step 1 (.18 / .26) gave 4.68 / 4.79;
+- step 2, the floor (**.16 / .22**), was applied. Light needed no change.
+
+Final, worst across 320/375/430 (label / icon; inactive = worst inactive label):
+
+| State | Light | Dark |
+|---|---|---|
+| Glass, rest (top + max scroll) | 6.05 / 6.04, inactive 5.31 | 5.41 / 5.33, inactive 4.97 |
+| Glass, held (lift) | 5.82 / 5.80 | 4.84 / 4.82 |
+| Solid (Progress), rest | 7.44 / 7.45, inactive 5.61 | 8.06 / 8.06, inactive 5.01 |
+| Solid, held | 6.96 / 7.00 | 7.14 / 7.14 |
+| `data-transparency="reduced"`, rest and held | 7.50 / 7.50, inactive 5.81 | 7.14 / 7.14, inactive 5.20 |
+| Stretch peak (t ≈ 70ms), measured | 5.47 / 5.46 | **4.36** / 4.35 (320 → Today), 4.43 (320 → Progress), 4.49 (375 → Today) |
+| Stretch peak, final ink on the same lens pixels | 5.87+ | 4.95+ |
+
+**About the peak frame.** At 70ms the ink is still mid cross-fade (C4: the arriving label is rgb(97,191,131) against a final #4ade80), and the outgoing label is mid-fade too (worst "inactive" at the peak is 4.35). The lens is also still in transit and only partly under the label (`island-c9/375-dark-peak-to-today.png`). The tint fallback is exhausted (.16 / .22 is the stated floor), and lowering it further would not touch the cause. The only remaining lever is C4's colour timing. This is a transient 70ms frame and not a steady state, so I did not change C4. Flagged for designer/PM in the team log.
+
+### Behaviour checks (Chromium, 375 dark)
+- Rest: transform none, tint .16.
+- Active held: matrix(1.05, 0, 0, 1.07), tint .22. The lens grows to 85.3 × 44.9 inside the 48px tab, so nothing clips. Pills don't move.
+- Inactive held: that pill goes to .94, and the lens doesn't move or brighten.
+- Reduced motion, active held: transform none, tint lifts instantly. Inactive: no pill scale.
+- Forced colours: Canvas fill, 0 border, a 2px Highlight inset ring, Highlight ink, no lift.
+- The lens computed `backdrop-filter` is `none` in every state captured (66 rows).
+
+### Results
+- `npm test -- --run`: 191 files, 2499 passed, 4 skipped.
+- `npm run build`: passes. In `dist/` the lens rule, the lift rule, both reduced-motion overrides, the keyframes with the lift colours and the opaque token overrides are all present. The island base blur keeps both lines, and `--glass-island-active` is absent.
+- Captures and JSON: `/private/tmp/claude-501/s/080491667922/scratchpad/island-c9/` (`sheet-c9-375.png`, `c9.json`). The dev server is stopped and the 5 temporary food rows are deleted.
+- Still owed in the iOS sim: whether `:active`, and so `:has(:active)`, fires in WKWebView, plus the live Reduce Transparency toggle.
