@@ -2454,9 +2454,9 @@ function Log({ session, profile, hasSoloPremium = true }) {
             )}
           </div>
           {isMobile && tabActive && (
-            <div className="today-head-utils">
+            <div className="page-head-utils">
               <NotificationCenter profile={profile} />
-              <Link to="/profile" aria-label="Your profile" className="today-head-avatar">
+              <Link to="/profile" aria-label="Your profile" className="page-head-avatar">
                 <Avatar url={profile?.avatar_url} name={profile?.full_name} size={32} />
               </Link>
             </div>
