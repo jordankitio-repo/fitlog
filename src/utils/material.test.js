@@ -98,3 +98,26 @@ describe('useGlassMaterial', () => {
     expect(result.current).toBe(false)
   })
 })
+
+describe('glassRoute (one glass owner, App.jsx)', () => {
+  it('is glass on Today and Progress for a client and a solo user', async () => {
+    const { glassRoute } = await import('./material')
+    for (const role of ['client', 'solo']) {
+      expect(glassRoute({ path: '/', role })).toBe(true)
+      expect(glassRoute({ path: '/log', role })).toBe(true)
+    }
+  })
+  it('keeps the coach roster on / solid (B4: coach pages are not glass)', async () => {
+    const { glassRoute } = await import('./material')
+    expect(glassRoute({ path: '/', role: 'coach' })).toBe(false)
+    expect(glassRoute({ path: '/log', role: 'coach' })).toBe(false)
+  })
+  it('is solid everywhere else, and with no role (landing, loading)', async () => {
+    const { glassRoute } = await import('./material')
+    expect(glassRoute({ path: '/profile', role: 'client' })).toBe(false)
+    expect(glassRoute({ path: '/coach', role: 'client' })).toBe(false)
+    expect(glassRoute({ path: '/client/abc', role: 'coach' })).toBe(false)
+    expect(glassRoute({ path: '/', role: undefined })).toBe(false)
+    expect(glassRoute({})).toBe(false)
+  })
+})

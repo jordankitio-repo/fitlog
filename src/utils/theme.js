@@ -24,7 +24,8 @@ export function resolveTheme(pref) {
   return pref === 'auto' || !pref ? systemTheme() : pref
 }
 
-const Appearance = registerPlugin('Appearance')
+// One proxy for the native AppearancePlugin; nativeReduceTransparency.js uses it too.
+export const Appearance = registerPlugin('Appearance')
 
 const theme = createPreference({
   key: 'gardnr-theme',

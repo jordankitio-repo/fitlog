@@ -15,11 +15,14 @@ export default function SortableCard({ id, enabled, children, gripStyle }) {
     transition,
     position: 'relative',
     zIndex: isDragging ? 20 : 'auto',
-    opacity: isDragging ? 0.9 : 1,
   }
 
+  // The lift (opacity, and on glass pages a shadow and scale) is CSS, keyed on
+  // `is-dragging`, so a glass page can lift the card at full opacity: 0.9 of a
+  // 45% frosted card is see-through over the card beneath it. `data-sort-id`
+  // lets a page's grid place the wrapper (Progress, two columns from 1024).
   return (
-    <div ref={setNodeRef} style={style}>
+    <div ref={setNodeRef} style={style} className={`ds-sortable${isDragging ? ' is-dragging' : ''}`} data-sort-id={id}>
       <button
         {...attributes}
         {...listeners}
@@ -37,7 +40,9 @@ export default function SortableCard({ id, enabled, children, gripStyle }) {
           // beside it — a lot of standing weight for an action taken once. It
           // is rank 4 (D3): no chrome until you touch it, --color-faint at rest,
           // and it only needs to be findable, not announced.
-          color: 'var(--color-faint)', lineHeight: 1,
+          // The resting colour is .ds-grip's (index.css), so a glass page can
+          // raise it to muted: faint is never readable ink on glass (B4).
+          lineHeight: 1,
           transition: 'color 140ms ease',
           cursor: isDragging ? 'grabbing' : 'grab',
           // `none`, deliberately: the browser must not treat a drag on this

@@ -8,6 +8,7 @@ import Avatar from './Avatar'
 import { useMediaQuery } from '../hooks/useMediaQuery'
 import { useCoachUnread } from '../hooks/useCoachUnread'
 import { CountBadge } from './ui'
+import { hidesTopBar } from '../utils/pageChrome'
 
 function NavIcon({ label, size = 19 }) {
   const p = { width: size, height: size, viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', strokeWidth: 2, strokeLinecap: 'round', strokeLinejoin: 'round', 'aria-hidden': true, className: 'gnav-mitem-icon' }
@@ -52,9 +53,11 @@ function NavBar({ profile }) {
   }, [isMobile])
 
   // Today has no top bar on a phone (founder, Today redesign round 3): its
-  // bell and avatar sit in the page's own title row. The body class lets the
-  // native shell drop the 56px it reserves for the bar.
-  const noTopBar = isMobile && location.pathname === '/log'
+  // bell and avatar sit in the page's own title row. Progress joins it for
+  // the tracked roles (Progress redesign); a coach's `/` is the roster and
+  // keeps the bar (utils/pageChrome). The body class lets the native shell
+  // drop the 56px it reserves for the bar.
+  const noTopBar = hidesTopBar({ isMobile, path: location.pathname, role: profile?.role })
   useEffect(() => {
     if (!noTopBar) return undefined
     document.body.classList.add('no-top-bar')

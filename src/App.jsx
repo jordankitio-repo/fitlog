@@ -17,6 +17,9 @@ import MfaChallenge from './components/MfaChallenge'
 import { mfaPending } from './utils/mfa'
 import { QUICK_ACTION_EVENT, quickActionRoute, takeLaunchQuickAction } from './utils/quickActions'
 import FeatureRoute from './pages/FeatureRoute'
+import AmbientLayer from './components/today/AmbientLayer'
+import { useGlassMaterial } from './hooks/useGlassMaterial'
+import { glassRoute } from './utils/material'
 
 const Dashboard = lazy(() => import('./pages/Dashboard'))
 const Log = lazy(() => import('./pages/Log'))
@@ -140,6 +143,13 @@ function HomeLanding({ profile, hasSoloPremium }) {
 function AppRoutes({ session, profile, subscription, soloSubscription, hasSoloPremium, onProfileUpdate }) {
   const location = useLocation()
   const path = location.pathname
+
+  // Liquid Glass (B4): ONE owner for the switch and the one ambient layer.
+  // It used to live in Log.jsx; with Progress on glass too, two kept tabs
+  // each writing the attribute would hand it to each other through effect
+  // cleanup order, which is correct only by accident. A coach's `/` is the
+  // roster and stays solid (glassRoute).
+  const glassOn = useGlassMaterial(Boolean(session) && glassRoute({ path, role: profile?.role }))
 
   // Home screen Quick Actions (iOS). One that launched the app is waiting on
   // window from before the page loaded; it is held until there is a session
@@ -275,6 +285,7 @@ function AppRoutes({ session, profile, subscription, soloSubscription, hasSoloPr
       {/* Keyboard users had to tab the whole nav on every route (H13). Visible
           only on focus, so it costs sighted users nothing. */}
       {session && !isFeaturePage && <a href="#main" className="skip-link">Skip to main content</a>}
+      {glassOn && <AmbientLayer />}
       {session && !isFeaturePage && <NavBar profile={profile} />}
       <main id="main" style={mainStyle}>
         <Suspense fallback={<LoadingScreen inline />}>
