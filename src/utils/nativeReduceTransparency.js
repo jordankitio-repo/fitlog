@@ -5,10 +5,8 @@
 //
 // A no-op in every browser and installed PWA: there the media query is the
 // only signal we have.
-import { registerPlugin } from '@capacitor/core'
 import { isNativeApp } from './platform'
-
-const Appearance = registerPlugin('Appearance')
+import { Appearance } from './theme'
 
 // Calls onChange(enabled) once with the current setting, then on every change.
 // Returns an unsubscribe. `native` and `plugin` are injectable for tests.

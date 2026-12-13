@@ -57,7 +57,8 @@ html.native-app body.no-top-bar main { padding-top: var(--space-16) !important; 
    the pinned buttons keep their translucent fills with nothing blurred behind
    them, and the page shows straight through the labels. Make them solid. */
 @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
-  :root[data-material="glass"] {
+  :root[data-material="glass"],
+  :root[data-material="glass"][data-theme="light"] {
     --glass-island-bg: var(--color-surface);
     --glass-pinned-bg: var(--color-surface);
     --glass-pinned-accent-bg: var(--color-primary-fill);
