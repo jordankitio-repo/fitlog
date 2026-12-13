@@ -349,8 +349,9 @@
   --glass-card-bg: rgba(26, 26, 26, 0.45);
   --glass-card-border: rgba(255, 255, 255, 0.06);
   --glass-card-border-top: rgba(255, 255, 255, 0.15);
-  /* .30, was .18: on a populated day meal names and kcal read through the
-     bar (island-glass C8, measured 2026-12-13). */
+  /* .30, was .18: with the blur rendered (GPU), the inactive Progress label
+     measured 4.15:1 at 320, max scroll, on a populated day (island-glass C8
+     and design-review, 2026-12-13). .30 measured 4.69. */
   --glass-island-bg: rgba(20, 20, 20, 0.30);
   --glass-island-border: rgba(255, 255, 255, 0.12);
   --glass-island-border-top: rgba(255, 255, 255, 0.22);
@@ -407,7 +408,10 @@
   --glass-card-bg: rgba(255, 255, 255, 0.55);
   --glass-card-border: rgba(255, 255, 255, 0.50);
   --glass-card-border-top: rgba(255, 255, 255, 0.95);
-  --glass-island-bg: rgba(255, 255, 255, 0.22);
+  /* .34, was .22: with the blur actually rendered (GPU), the inactive
+     Progress label over the green ambient disc measured 4.48:1 at 320
+     (island-glass design-review, Q5). .34 measured 4.87. */
+  --glass-island-bg: rgba(255, 255, 255, 0.34);
   --glass-island-border: rgba(255, 255, 255, 0.50);
   --glass-island-border-top: rgba(255, 255, 255, 0.90);
   --glass-island-active: #14532d;
@@ -1988,7 +1992,9 @@ nav a:where(:not(.gnav-tab)):hover {
   transition: transform 380ms var(--ease-glide), width 380ms var(--ease-glide), opacity 180ms ease;
 }
 /* The liquid stretch (founder Q2, 2026-12-13): the lens widens along its
-   travel and settles, over the same 380ms as the glide, peaking at 40%. The
+   travel and settles, over the same 380ms as the glide: peaks at 18%
+   (mid-travel on --ease-glide) and is back to 1 by 60%, before the lens
+   lands (QA Q6: a 40% peak landed first and read as a wobble). The
    web stand-in for iOS's morph. 10% on a ~81px lens is ~8px, and the 21px
    corners go to ~23 by 21 at the peak, which still reads round. NavBar
    remounts the fill on each tab change to replay it; never on first paint
@@ -1998,7 +2004,8 @@ nav a:where(:not(.gnav-tab)):hover {
 }
 @keyframes gnav-lens-stretch {
   0%   { transform: scaleX(1); }
-  40%  { transform: scaleX(1.10); }
+  18%  { transform: scaleX(1.10); }
+  60%  { transform: scaleX(1); }
   100% { transform: scaleX(1); }
 }
 /* Reduced motion: no stretch, and no press scale either (the global rule

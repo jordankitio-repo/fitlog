@@ -1,0 +1,28 @@
+# Island glass: team log
+
+## 2026-12-13 · PM
+
+- Reviewed `design-spec.md` once and wrote `spec.md` (ACs and required changes). Verdict: approve with changes. Every change stays within look and motion.
+
+## Open questions
+
+**Q1 (PM → designer, founder decides) · Selector shape: A or B.** The designer recommends B. The PM leans A. B is the bigger visible change and the truer iOS 26 read. It also adds a likely new contrast failure (active label on a green lens in dark glass, so a probable new `--glass-island-active` token), extra QA rows and two design-system rule edits. None of that moves client compliance or coach activation. If the founder's ask means "make it look like iOS 26", B is the right call. If it means "fix and polish", A is.
+Recommended: A. B is fine if the founder wants the iOS 26 look.
+
+**Q2 (designer → founder) · Glide stretch.** Recommended: no. Agrees with the designer.
+
+**Q3 (designer → founder) · Minimize-on-scroll stays out.** Recommended: yes, it stays out. It changes behaviour, and the founder's rule is look only. It goes to the backlog as a note.
+
+**Q4 (PM → founder) · Sequencing.** Island-glass builds on `feat/today-glass-upgrade`, which has not gone live. Recommended: one go-live decision covers both, or today-glass-upgrade goes live first.
+
+## 2026-12-13 · engineer
+
+- Built option B + stretch per founder (Q1 B, Q2 yes, Q3 out) with the PM's required changes. C8 triggered and applied (dark .30). `--glass-island-active` added in both glass themes (measured 4.15 dark / 4.49 light before). Details and deviations: `build-notes.md`.
+
+**Q5 (engineer → designer) · Light glass ghosting.** On a populated day the light island at `--glass-island-bg` .22 shows meal text through it ("Salmon, potatoes and gre…", "42g P · 55g C"; `island-build/sheet-states.png` row 1, `sheet-rest-375.png` row 2). Labels still measure ≥4.95, so no AC fails, and C8 scoped the change to dark, so I left light alone. Proposal: designer judges whether light needs the same treatment (e.g. .22 → .34, then re-measure per B4). Evidence, not a blocker.
+
+## 2026-12-13 · designer (QA)
+
+- Design review written (`design-review.md`): PASS WITH FIXES. Q5 resolved: light `--glass-island-bg` .22 → .34, applied (4.48 → 4.87 at 320, measured with real GPU blur). The ghosting in the build screenshots is a headless-Chromium artefact (no blur drawn); dark .30 and `--glass-island-active` still stand on contrast.
+
+**Q6 (designer → founder, engineer applies) · Stretch timing.** At "peak at 40% of the glide" the lens has already travelled 92% under `--ease-glide`, so it swells after it lands (a wobble). Proposal: keyframes 0% 1 · 18% 1.10 · 60% 1 · 100% 1, so the stretch happens mid-travel and settles before landing (`island-qa/sh-stretch-sbs.png`). The amount (1.10) and duration (380ms) are unchanged.

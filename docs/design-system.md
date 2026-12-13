@@ -1014,7 +1014,7 @@ block. **Never hardcode a hex** — ESLint blocks it.
 | `--glass-card-bg` | `rgba(255,255,255,.55)` | `rgba(26,26,26,.45)` |
 | `--glass-card-border` (left, right, bottom) | `rgba(255,255,255,.50)` (was .70) | `rgba(255,255,255,.06)` (was .08) |
 | `--glass-card-border-top` | `rgba(255,255,255,.95)` | `rgba(255,255,255,.15)` |
-| `--glass-island-bg` | `rgba(255,255,255,.22)` | `rgba(20,20,20,.30)` (was .18: meal names read through it on a populated day, island-glass C8) |
+| `--glass-island-bg` | `rgba(255,255,255,.34)` (was .22: inactive label 4.48:1 at 320 over the green disc, island-glass design-review) | `rgba(20,20,20,.30)` (was .18: inactive label 4.15:1 at 320, max scroll, island-glass C8 and design-review) |
 | `--glass-island-border` | `rgba(255,255,255,.50)` | `rgba(255,255,255,.12)` |
 | `--glass-island-border-top` | `rgba(255,255,255,.90)` | `rgba(255,255,255,.22)` |
 | `--glass-island-active` (active tab ink, on the lens) | `#14532d` | `#4ade80` |
