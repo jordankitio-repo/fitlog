@@ -53,7 +53,19 @@ function SectionHeader({ title, collapsed, onToggle, badge, badgeColor, badgeTon
           {/* Overhangs the row like the menu does, so a badged header is the
               same height as a plain one and its title lines up with the drag
               grip; grown, it sat 5px low. */}
-          {badge && <span style={{ display: 'inline-flex', margin: '-5px 0' }}><Badge tone={badgeTone} color={badgeColor || 'var(--color-primary)'}>{badge}</Badge></span>}
+          {/* `badgeTone="text"`: the status as plain coloured text (C1, the
+              founder's rule: no capsule), for pages already rebuilt to it
+              (Progress). The other tones keep the Badge for ClientView. */}
+          {badge && badgeTone === 'text' && (
+            <span className="ds-status-text" style={{
+              fontSize: 'var(--text-sm)',
+              // C1: semibold for a red/amber status, normal for grey.
+              fontWeight: badgeColor === 'var(--color-muted)' ? 'var(--weight-normal)' : 'var(--weight-semibold)',
+              color: badgeColor || 'var(--color-primary)',
+              whiteSpace: 'nowrap',
+            }}>{badge}</span>
+          )}
+          {badge && badgeTone !== 'text' && <span style={{ display: 'inline-flex', margin: '-5px 0' }}><Badge tone={badgeTone} color={badgeColor || 'var(--color-primary)'}>{badge}</Badge></span>}
           {/* Action sits in the title cluster (not the right) so it never
               collides with the absolutely-positioned drag grip. It overhangs
               the row like the badge and the menu: a 30px control (W/M/Y, a

@@ -22,13 +22,20 @@ import IconButton from './IconButton'
 // `icon` takes raw SVG children (paths, circles) rather than an Icon name,
 // because a notice's glyph names its own one-off situation — a bell, a clock, a
 // card — and the Icon set is for marks that recur across the app.
+//
+// The tint rides on `--notice-tint` and `data-tone` rather than an inline
+// background, so a glass page can layer it over the frost (B4 "tints layer on
+// top of the frost"): an inline background beats every stylesheet rule. The
+// card shape is still cardStyle's, and `.ds-notice` (index.css) paints the
+// tint, so every solid page renders exactly as before.
 export default function Notice({ tone = 'primary', icon, children, action, onDismiss }) {
   const accent = tone === 'warning' ? 'var(--color-warning)' : 'var(--color-primary)'
   const tint = tone === 'warning' ? 'var(--color-warning-dim)' : 'var(--color-primary-dim)'
+  const { backgroundColor: _surface, ...shape } = cardStyle // eslint-disable-line no-unused-vars
   return (
-    <div className="ds-notice" style={{
-      ...cardStyle,
-      backgroundColor: tint,
+    <div className="ds-notice" data-tone={tone === 'warning' ? 'warning' : 'primary'} style={{
+      ...shape,
+      '--notice-tint': tint,
       padding: 'var(--space-12) var(--space-16)',
       display: 'flex',
       alignItems: 'center',

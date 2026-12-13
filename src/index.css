@@ -1088,6 +1088,10 @@ html.native-app .coach-page {
   .cv-adherence-row { grid-template-columns: 1fr; --heat-cap: none; }
 }
 
+/* ui/Notice paints its tint from --notice-tint (set inline per tone), so a
+   glass page can layer the same tint over its frost. */
+.ds-notice { background-color: var(--notice-tint, var(--color-primary-dim)); }
+
 /* Three things that only break on a phone, all the same shape of fault: a box
    anchored to something narrower than the box. */
 @media (max-width: 560px) {
@@ -1317,6 +1321,11 @@ html.native-app .coach-page {
 /* The card reorder grip. D5: the native `title` is gone with it — an
    OS-styled grey box in the system font is the one element on screen that is
    not ours, and `aria-label` already carries the same words. */
+/* The grip rests at faint (D3 rank 4: findable, not announced). Moved from
+   SortableCard's inline style so a glass page can raise it to muted. */
+.ds-grip { color: var(--color-faint); }
+/* The card being dragged (SortableCard). Solid pages keep the shipped 0.9. */
+.ds-sortable.is-dragging { opacity: 0.9; }
 .ds-grip:hover { color: var(--color-text-dim) !important; }
 .ds-grip:active { color: var(--color-text) !important; }
 .ds-grip:focus-visible { outline: 2px solid var(--color-primary); outline-offset: 2px; border-radius: 3px; }
