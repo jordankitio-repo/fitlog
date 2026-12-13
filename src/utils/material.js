@@ -7,10 +7,8 @@
 //   - prefers-reduced-transparency: reduce  (Chromium only; WebKit ignores it)
 //   - prefers-contrast: more                (Safari / WKWebView honour it: iOS
 //                                            Increase Contrast)
-// iOS Reduce Transparency has no web signal. The architect ruled a Capacitor
-// bridge (UIAccessibility.isReduceTransparencyEnabled) not worth a native
-// rebuild for now (architecture-review.md, apple-design §4); it goes to the
-// WCAG phase. `nativeReduceTransparency` is the seam it would plug into.
+//   - iOS Reduce Transparency               (no web signal: read from the
+//                                            native shell, utils/nativeReduceTransparency.js)
 //
 // Scope: the client and solo tab pages, Today (/log) and Progress (/). B4:
 // "Coach pages are not glass until the founder says so", and `/` is the

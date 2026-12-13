@@ -280,7 +280,7 @@ span.today-title-roll { display: inline-block; } /* inside the h1: a transform n
   background-color: var(--glass-pinned-bg);
   border-color: var(--glass-pinned-border);
   backdrop-filter: var(--glass-blur);
-  -webkit-backdrop-filter: var(--glass-blur);
+  -webkit-backdrop-filter: blur(20px) saturate(180%); /* literal: older iOS WebKit drops var() here */
 }
 .select-bar-head { display: flex; align-items: center; justify-content: space-between; gap: var(--space-8); }
 .select-bar-count { font-size: var(--text-base); font-weight: var(--weight-medium); color: var(--color-text); }
@@ -490,7 +490,7 @@ span.today-title-roll { display: inline-block; } /* inside the h1: a transform n
   background-color: var(--glass-pinned-bg) !important;
   border: 1px solid var(--glass-pinned-border) !important;
   backdrop-filter: var(--glass-blur);
-  -webkit-backdrop-filter: var(--glass-blur);
+  -webkit-backdrop-filter: blur(20px) saturate(180%); /* literal: older iOS WebKit drops var() here */
   box-shadow: none !important;
 }
 :root[data-material="glass"] .today-bar .today-pin-accent {

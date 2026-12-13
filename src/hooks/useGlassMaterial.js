@@ -3,6 +3,7 @@ import {
   applyMaterial, readMaterialPrefs, shouldUseGlass,
   REDUCED_TRANSPARENCY_QUERY, MORE_CONTRAST_QUERY,
 } from '../utils/material'
+import { watchNativeReduceTransparency } from '../utils/nativeReduceTransparency'
 
 // Turns the glass material on for as long as `active` (a glass route is on
 // screen) and the reader has not asked for less transparency or more
@@ -20,7 +21,11 @@ export function useGlassMaterial(active) {
     return () => lists.forEach(l => l.removeEventListener?.('change', update))
   }, [])
 
-  const on = shouldUseGlass({ active, ...prefs })
+  // iOS Reduce Transparency comes from the native shell, not a media query.
+  const [nativeReduceTransparency, setNativeRT] = useState(false)
+  useEffect(() => watchNativeReduceTransparency(setNativeRT), [])
+
+  const on = shouldUseGlass({ active, ...prefs, nativeReduceTransparency })
   useEffect(() => {
     applyMaterial(on)
     return () => { applyMaterial(false) }

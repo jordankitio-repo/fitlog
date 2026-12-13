@@ -95,7 +95,30 @@ public class AppearancePlugin: CAPPlugin, CAPBridgedPlugin {
     public let jsName = "Appearance"
     public let pluginMethods: [CAPPluginMethod] = [
         CAPPluginMethod(name: "setStyle", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "getReduceTransparency", returnType: CAPPluginReturnPromise),
     ]
+
+    // iOS Reduce Transparency (Settings > Accessibility > Display & Text Size)
+    // has no web signal: WKWebView ignores prefers-reduced-transparency. The
+    // page asks here once and then listens for "reduceTransparencyChange", so
+    // the glass material drops to solid the moment the setting is turned on
+    // (src/utils/material.js, src/hooks/useGlassMaterial.js).
+    override public func load() {
+        NotificationCenter.default.addObserver(
+            self, selector: #selector(reduceTransparencyChanged),
+            name: UIAccessibility.reduceTransparencyStatusDidChangeNotification, object: nil)
+    }
+
+    @objc private func reduceTransparencyChanged() {
+        notifyListeners("reduceTransparencyChange",
+                        data: ["enabled": UIAccessibility.isReduceTransparencyEnabled])
+    }
+
+    @objc func getReduceTransparency(_ call: CAPPluginCall) {
+        DispatchQueue.main.async {
+            call.resolve(["enabled": UIAccessibility.isReduceTransparencyEnabled])
+        }
+    }
 
     // setStyle({ theme: 'light' | 'dark' | 'auto' }). 'auto' follows the phone.
     @objc func setStyle(_ call: CAPPluginCall) {

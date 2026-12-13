@@ -128,3 +128,14 @@ Re-shoot files are in `/private/tmp/claude-501/s/790624420977/scratchpad/shots-q
 - Deviation: the icon-to-label gap is 4, not Penpot's 5, because 5 isn't on the spacing ramp.
 - Deviation: design-QA fix 3 had given the card 16 side padding from 361. It now follows Penpot's 12.
 - The "You're on a roll" caption is kept because the shipped code has it: it shows when the streak is 7 or more and today is logged.
+
+## Liquid Glass audit fixes (2026-12-13)
+
+- **iOS Reduce Transparency bridge.** `AppearancePlugin` (SceneDelegate.swift) gained `getReduceTransparency` and a `reduceTransparencyChange` event (from `UIAccessibility.reduceTransparencyStatusDidChangeNotification`). `src/utils/nativeReduceTransparency.js` feeds it into `shouldUseGlass` through `useGlassMaterial`; no-op in browsers/PWA. Needs a native rebuild; an older app build without the method stays on glass.
+- **Literal `-webkit-backdrop-filter`** on the island, select bar and pinned buttons (older iOS WebKit drops `var()` there).
+- **`@supports not (backdrop-filter)`**: island and pinned fills go solid (glass.css).
+- **`forced-colors: active`**: ambient layer hidden, blur off, `CanvasText` edge on floating surfaces (glass.css).
+- **Contrast, measured** (WCAG, composited: ambient bg → blob at peak → card fill → tint):
+  every text token used on Progress passes 4.5:1 in both themes (each ≥4.5 with one blob at peak; date line `--color-text-dim` on bare backdrop 6.33 dark / 6.68 light).
+  Against pure black/white the 45%/55% cards fail by design; they never sit on either, since content cards have no backdrop-filter and only the fixed ambient layer is behind them. Two blob peaks never overlap (cores ~80px, centres ~340px apart at 390).
+  Open: `--compliance-low` (heat-cell fill, founder's "deeper amber") is ~2.8:1 against a dark card; non-text 1.4.11 wants 3:1. Cells carry a tooltip and legend, so left as decided.
