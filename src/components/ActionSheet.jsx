@@ -22,7 +22,8 @@ import { Icon } from './ui'
 // IT ANIMATES, in and out. It used to appear and vanish in one frame, which
 // read as a glitch rather than a sheet: the backdrop now fades and the panel
 // rises (on a phone; it scales on a desktop), and on close it plays that back
-// before unmounting. Reduced motion is honoured by the global rule.
+// before unmounting. Reduced motion is honoured by the global rule (and, in
+// glass, swapped for a short fade: index.css "Glass sheets").
 //
 // IT IGNORES THE FINGER THAT OPENED IT. A hold opens this while the finger is
 // still down (the way iOS opens a context menu), so the lift of that finger
@@ -58,12 +59,15 @@ export default function ActionSheet({ open, title, actions = [], onClose }) {
   const counts = (e) => armed.current || e.detail === 0
 
   return createPortal(
+    // The scrim is the panel's sibling, never its parent (Modal explains).
+    // The press that arms the sheet may start anywhere in it, so the arming
+    // listener sits on the still layer that holds both.
     <div
       onPointerDown={() => { armed.current = true }}
-      onClick={(e) => { if (counts(e)) onClose() }}
-      className={`sheet-backdrop${closing ? ' sheet-closing' : ''}`}
+      className={`sheet-layer${closing ? ' sheet-closing' : ''}`}
       role="presentation"
     >
+      <div className="sheet-scrim" onClick={(e) => { if (counts(e)) onClose() }} />
       <div
         ref={open ? dialogRef : undefined}
         role="dialog"

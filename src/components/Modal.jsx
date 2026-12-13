@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom'
 import { cardStyle } from '../utils/styles'
 import { useFocusTrap } from '../hooks/useFocusTrap'
 import { usePresence } from '../hooks/usePresence'
+import { useSourceZoom } from '../hooks/useSourceZoom'
 import { Icon } from './ui'
 
 // Branded content modal: a centered tile over a dimmed, blurred backdrop, with
@@ -21,7 +22,16 @@ import { Icon } from './ui'
 // hairline. `onBackdrop` overrides what a backdrop click does (default
 // onClose); pass a no-op to keep a dirty form open. `className` is added to
 // a sheet's panel, for a sheet with its own layout (Today's Add food).
-export default function Modal({ open, title, onClose, children, maxWidth = 520, sheet = false, tall = false, height = null, footer = null, onBackdrop, className = '' }) {
+//
+// A sheet is THREE elements: a still layer, the scrim and the panel as
+// SIBLINGS inside it (today-glass-upgrade §3.6). The scrim used to be the
+// panel's parent and faded with `opacity`, which makes a parent the panel's
+// Backdrop Root: a glass panel inside it would blur nothing, and blank out on
+// every open and close. The layer never animates, filters or fades; the scrim
+// fades itself and the panel moves itself. The solid design paints the same.
+// `origin` (a ref to the control that opened the sheet, or null) lets a glass
+// sheet grow out of that control (D2, hooks/useSourceZoom).
+export default function Modal({ open, title, onClose, children, maxWidth = 520, sheet = false, tall = false, height = null, footer = null, onBackdrop, className = '', origin = null }) {
   // Focus trap + Esc + focus restore (a11y); the hook owns Esc now.
   const dialogRef = useFocusTrap(open, onClose)
 
@@ -34,6 +44,7 @@ export default function Modal({ open, title, onClose, children, maxWidth = 520, 
 
   // A sheet slides back down on close (.sheet-closing) instead of vanishing.
   const presence = usePresence(open && sheet)
+  useSourceZoom({ open: open && sheet, closing: presence.closing, origin, targetRef: dialogRef })
 
   if (!open && !(sheet && presence.shown)) return null
   const backdrop = onBackdrop || onClose
@@ -48,7 +59,8 @@ export default function Modal({ open, title, onClose, children, maxWidth = 520, 
   )
   if (sheet) {
     return createPortal(
-      <div className={`sheet-backdrop${presence.closing ? ' sheet-closing' : ''}`} role="presentation" onClick={presence.closing ? undefined : backdrop}>
+      <div className={`sheet-layer${presence.closing ? ' sheet-closing' : ''}`} role="presentation">
+        <div className="sheet-scrim" onClick={presence.closing ? undefined : backdrop} />
         <div
           ref={dialogRef}
           role="dialog"

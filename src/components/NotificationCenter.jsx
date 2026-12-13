@@ -368,7 +368,7 @@ export default function NotificationCenter({ profile }) {
                           onClick={() => openAlert(a.href)}
                           style={{
                             width: '100%', textAlign: 'left', display: 'flex', alignItems: 'flex-start', gap: 'var(--space-8)',
-                            padding: 'var(--space-12) var(--space-16)', background: isNew ? 'var(--color-primary-dim)' : 'transparent',
+                            padding: 'var(--space-12) var(--space-16)', background: isNew ? 'var(--color-primary-dim)' : 'var(--notif-row-rest, transparent)',
                             border: 'none', borderBottom: '1px solid var(--color-border)', cursor: 'pointer', color: 'var(--color-text)',
                           }}
                         >
@@ -400,7 +400,7 @@ export default function NotificationCenter({ profile }) {
                         onClick={() => openEvent(i)}
                         style={{
                           width: '100%', textAlign: 'left', display: 'flex', alignItems: 'flex-start', gap: 'var(--space-8)',
-                          padding: 'var(--space-12) var(--space-16)', background: 'transparent',
+                          padding: 'var(--space-12) var(--space-16)', background: 'var(--notif-row-rest, transparent)',
                           border: 'none', borderBottom: '1px solid var(--color-border)', cursor: 'pointer', color: 'var(--color-text)',
                         }}
                       >
@@ -456,7 +456,8 @@ export default function NotificationCenter({ profile }) {
         </>
       )}
       {sheet.shown && isPhone && createPortal(
-        <div className={`sheet-backdrop${sheet.closing ? ' sheet-closing' : ''}`} role="presentation" onClick={() => setOpen(false)}>
+        <div className={`sheet-layer${sheet.closing ? ' sheet-closing' : ''}`} role="presentation">
+          <div className="sheet-scrim" onClick={() => setOpen(false)} />
           <div
             ref={sheetRef}
             role="dialog"

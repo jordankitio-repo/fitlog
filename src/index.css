@@ -350,7 +350,39 @@
   --glass-pinned-bg: rgba(23, 23, 23, 0.72);
   --glass-pinned-accent-bg: rgba(22, 101, 52, 0.80);
   --glass-pinned-border: rgba(255, 255, 255, 0.14);
+  /* Glass blur in the build. Every blur that uses this is written out as
+     its value, the PREFIXED line first:
+       -webkit-backdrop-filter: blur(20px) saturate(180%);
+       backdrop-filter: blur(20px) saturate(180%);
+     The build's CSS minifier (Lightning CSS, Vite 8) treats the two lines as
+     ONE property and keeps the later one's form only. Unprefixed first: the
+     unprefixed line is dropped, and Chromium and Firefox get no blur at all.
+     var() last: the prefixed line becomes var() too, which old iOS Safari
+     drops. Only this order with this literal survives both ways (checked in
+     dist/, 2026-12-13; glassSheetsCss.test.js holds the source to it). The
+     token stays as the documented value. */
   --glass-blur: blur(20px) saturate(180%);
+  /* Sheets, dialogs and the long-press menu (today-glass-upgrade §3.2): one
+     glass panel each, mostly opaque the way Apple's sheets are. .90 / .94 are
+     FLOORS: every shipped text colour holds 4.5:1 with the fill over pure
+     black and pure white and no credit for the blur (spec §3.1). Lower one
+     and you re-measure. rgba(), never color-mix(): iOS 15.0 to 16.1 drops
+     color-mix() and legibility cannot depend on it. */
+  --glass-sheet-bg: rgba(20, 20, 20, 0.90);
+  --glass-sheet-full-bg: rgba(20, 20, 20, 0.94);
+  --glass-sheet-well: rgba(0, 0, 0, 0.32);
+  --glass-sheet-divider: rgba(255, 255, 255, 0.08);
+  --glass-sheet-fill-2: rgba(240, 240, 240, 0.07);
+  /* fill-2 at alpha 0: a row that lights up starts from its own rgb, never
+     from `transparent` (black), so the fade does not smear through grey. */
+  --glass-sheet-fill-2-rest: rgba(240, 240, 240, 0);
+  --glass-scrim: rgba(0, 0, 0, 0.50);
+  /* Floating chrome: 24 = --radius 8 + the footer's 16 inset, so md buttons
+     in a footer are concentric with the sheet's corner (spec §3.2). */
+  --radius-sheet: 24px;
+  --sheet-inset: var(--space-12);
+  /* The island's own bottom formula: a floating sheet lands where it does. */
+  --sheet-offset: calc(max(0px, env(safe-area-inset-bottom, 0px) - 10px) + var(--space-8));
   /* The one retuned text token in dark: #888 measured 3.74:1 on a card. */
   --color-muted: #acacac;
 }
@@ -369,6 +401,15 @@
   --glass-pinned-bg: rgba(255, 255, 255, 0.72);
   --glass-pinned-accent-bg: rgba(20, 83, 45, 0.80);
   --glass-pinned-border: rgba(255, 255, 255, 0.50);
+  --glass-sheet-bg: rgba(251, 252, 251, 0.90);
+  --glass-sheet-full-bg: rgba(251, 252, 251, 0.94);
+  --glass-sheet-well: rgba(22, 24, 28, 0.05);
+  --glass-sheet-divider: rgba(22, 24, 28, 0.10);
+  --glass-sheet-fill-2: rgba(22, 24, 28, 0.07);
+  --glass-sheet-fill-2-rest: rgba(22, 24, 28, 0);
+  /* Lighter than dark's: at .55 the pastel page under a light sheet went
+     muddy grey and the sheet read dirty (spec §3.2). */
+  --glass-scrim: rgba(0, 0, 0, 0.32);
   /* Four text tokens fail on frost at their shipped values (B4 table). */
   --color-muted: #50555a;
   --color-success: #166534;
@@ -1830,6 +1871,10 @@ nav a:hover {
   display: flex;
   align-items: stretch;
   border-radius: 22px;
+  /* rgba first: WebKit before Safari 16.2 has no color-mix() and drops that
+     line, and the iOS target is 15, so on 15.0 to 16.1 the island was
+     transparent. The rgba is the same colour (--color-surface at 82%). */
+  background-color: rgba(20, 20, 20, 0.82);
   background-color: color-mix(in srgb, var(--color-surface) 82%, transparent);
   backdrop-filter: blur(20px) saturate(180%);
   -webkit-backdrop-filter: blur(20px) saturate(180%);
@@ -1891,14 +1936,18 @@ nav a:hover {
 .gnav-selector.is-gliding {
   transition: transform 380ms cubic-bezier(0.32, 0.72, 0, 1), width 380ms cubic-bezier(0.32, 0.72, 0, 1), opacity 180ms ease;
 }
+:root[data-theme="light"] .gnav-bottom {
+  background-color: rgba(251, 252, 251, 0.82);
+  background-color: color-mix(in srgb, var(--color-surface) 82%, transparent);
+}
 /* Glass (B4 layer 3): the island is glass over content. Only its fill and edge
    change; it already carries the blur, and its shape, size, tabs and selector
    are untouched (the island is not part of the Today redesign). */
 :root[data-material="glass"] .gnav-bottom {
   background-color: var(--glass-island-bg);
   border-color: var(--glass-island-border);
-  backdrop-filter: var(--glass-blur);
-  -webkit-backdrop-filter: blur(20px) saturate(180%); /* literal: = --glass-blur; old Safari drops var() in the prefixed property */
+  -webkit-backdrop-filter: blur(20px) saturate(180%); /* = --glass-blur, written out, prefixed line FIRST: see index.css "Glass blur in the build" */
+  backdrop-filter: blur(20px) saturate(180%);
 }
 /* The bar is the selector's frame; the tabs paint over it. */
 .gnav-bottom { isolation: isolate; }
@@ -3034,11 +3083,29 @@ html.native-app .gnav {
   transition-timing-function: cubic-bezier(0.2, 0, 0, 1);
 }
 
-.sheet-backdrop {
+/* ---- Sheets and dialogs: the skeleton -----------------------------------
+   Three elements (today-glass-upgrade §3.6): a still LAYER, and inside it the
+   SCRIM and the PANEL as siblings. The scrim used to be the panel's parent and
+   faded with opacity; a parent with opacity < 1 (or a filter, or a
+   backdrop-filter) is its children's Backdrop Root, so a glass panel inside
+   it blurred nothing and went blank on every open and close (liquid-glass
+   web.md §4). The layer never animates, fades, filters or masks: it only
+   places. The scrim fades itself; the panel moves itself. Used by Modal
+   (sheet), ActionSheet, ConfirmDialog (.is-alert) and the notifications
+   sheet. The solid design paints exactly what it did: same fill, same 3px
+   blur, same panel, same timings. The panel still fades with the scrim, as it
+   did when it was the scrim's child (see "In and out"). */
+.sheet-layer {
   position: fixed; inset: 0; z-index: 4000;
+  display: flex; align-items: center; justify-content: center; padding: var(--space-16);
+}
+/* Behind the panel inside the layer's stacking context, so the panel needs no
+   position of its own (an absolutely placed child inside it keeps the
+   containing block it had). */
+.sheet-scrim {
+  position: fixed; inset: 0; z-index: -1;
   background: rgba(0, 0, 0, 0.55);
   backdrop-filter: blur(3px); -webkit-backdrop-filter: blur(3px);
-  display: flex; align-items: center; justify-content: center; padding: var(--space-16);
 }
 
 .sheet-panel {
@@ -3050,28 +3117,37 @@ html.native-app .gnav {
   box-shadow: 0 16px 48px rgba(0, 0, 0, 0.5);
 }
 
-/* In and out (see ActionSheet). The backdrop fades; the panel scales up a
-   touch on a desktop and rises from the bottom edge on a phone, on the
-   decelerating curve iOS uses for its own sheets, and plays back faster on
-   close. Reduced motion is zeroed by the global rule. */
+/* In and out (see ActionSheet). The scrim fades; the panel scales up a touch
+   on a desktop and rises from the bottom edge on a phone, on the decelerating
+   curve iOS uses for its own sheets, and plays back faster on close. Reduced
+   motion is zeroed by the global rule (glass swaps it for a fade, below).
+   The panel ALSO carries the scrim's fade: when it was the scrim's child it
+   was faded with it, so the solid design keeps that. On the phone that is the
+   panel's own opacity; on the tile, whose pop already animates opacity, it is
+   filter: opacity(), which multiplies with it exactly as a parent's opacity
+   did. Glass panels drop both (their rules below), since a fading glass
+   panel fades its blur. The tile's filter does not fill forwards, so no
+   filter is left on a resting panel. */
 @keyframes sheet-fade-in { from { opacity: 0; } }
 @keyframes sheet-fade-out { to { opacity: 0; } }
 @keyframes sheet-pop-in { from { opacity: 0; transform: scale(0.96); } }
 @keyframes sheet-pop-out { to { opacity: 0; transform: scale(0.97); } }
 @keyframes sheet-rise-in { from { transform: translateY(100%); } }
 @keyframes sheet-rise-out { to { transform: translateY(100%); } }
-.sheet-backdrop { animation: sheet-fade-in 220ms ease-out both; }
-.sheet-backdrop.sheet-closing { animation: sheet-fade-out 200ms ease-in both; }
-.sheet-panel { animation: sheet-pop-in 240ms cubic-bezier(0.32, 0.72, 0, 1) both; }
-.sheet-closing .sheet-panel { animation: sheet-pop-out 180ms ease-in both; }
+@keyframes sheet-dim-in { from { filter: opacity(0); } to { filter: opacity(1); } }
+@keyframes sheet-dim-out { from { filter: opacity(1); } to { filter: opacity(0); } }
+.sheet-scrim { animation: sheet-fade-in 220ms ease-out both; }
+.sheet-closing .sheet-scrim { animation: sheet-fade-out 200ms ease-in both; }
+.sheet-panel { animation: sheet-pop-in 240ms cubic-bezier(0.32, 0.72, 0, 1) both, sheet-dim-in 220ms ease-out backwards; }
+.sheet-closing .sheet-panel { animation: sheet-pop-out 180ms ease-in both, sheet-dim-out 200ms ease-in both; }
 
 /* The phone gets a true sheet: full width, flush to the bottom edge within
    thumb reach, and clearing the home indicator. A centred tile on a phone puts
    the actions under the hand that is reaching for them. */
 @media (max-width: 600px) {
-  .sheet-backdrop { align-items: flex-end; padding: 0; }
-  .sheet-panel { animation-name: sheet-rise-in; animation-duration: 320ms; }
-  .sheet-closing .sheet-panel { animation: sheet-rise-out 200ms cubic-bezier(0.4, 0, 1, 1) both; }
+  .sheet-layer { align-items: flex-end; padding: 0; }
+  .sheet-panel { animation: sheet-rise-in 320ms cubic-bezier(0.32, 0.72, 0, 1) both, sheet-fade-in 220ms ease-out both; }
+  .sheet-closing .sheet-panel { animation: sheet-rise-out 200ms cubic-bezier(0.4, 0, 1, 1) both, sheet-fade-out 200ms ease-in both; }
   .sheet-panel {
     max-width: none;
     border-radius: 16px 16px 0 0;
@@ -3079,6 +3155,27 @@ html.native-app .gnav {
     padding-bottom: calc(var(--space-8) + env(safe-area-inset-bottom, 0px));
   }
 }
+
+/* ConfirmDialog: an alert, centred at every width with a 16px margin, over a
+   lighter 2px blur, no motion (as it ships; glass gives it the tile's pop).
+   The card is cardStyle with the dialog's own padding, gap and shadow, moved
+   here from inline so glass can reach it. */
+.sheet-layer.is-alert { align-items: center; padding: var(--space-16); }
+/* Prefixed line FIRST so the build keeps both (index.css "Glass blur in the
+   build"): main set this blur inline, where both lines reached every engine.
+   .sheet-scrim above keeps main's order on purpose: its build output is
+   prefixed-only, exactly as the old parent scrim's was. */
+.sheet-layer.is-alert .sheet-scrim { animation: none; -webkit-backdrop-filter: blur(2px); backdrop-filter: blur(2px); }
+.alert-panel {
+  width: 100%; max-width: 380px;
+  display: flex; flex-direction: column; gap: 14px;
+  background-color: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  padding: 20px;
+  box-shadow: 0 16px 48px rgba(0, 0, 0, 0.5);
+}
+.sheet-closing.is-alert { pointer-events: none; }
 
 /* The row the actions belong to, so a sheet opened by a hold says what it is
    about. A5 puts it a size down and a grade quieter than the actions. */
@@ -3235,7 +3332,7 @@ html.native-app .gnav {
 .ds-avatar-edit:active .ds-avatar-edit-badge { box-shadow: var(--control-shadow-active); }
 
 /* ---- Notifications as a sheet on a phone (components/NotificationCenter) --
-   The ActionSheet's frame (.sheet-backdrop / .sheet-panel), taller, with the
+   The ActionSheet's frame (.sheet-layer / .sheet-scrim / .sheet-panel), taller, with the
    list scrolling under a fixed header. No inner padding: the rows run edge to
    edge with their own hairlines, as they do in the desktop dropdown. */
 .notif-sheet {
@@ -3299,6 +3396,123 @@ html.native-app .gnav {
   .modal-sheet.is-tall { height: 92dvh; max-height: none; }
   .modal-sheet-body { flex: 1; min-height: 0; }
 }
+
+/* ---- Glass sheets (today-glass-upgrade §3; founder D1-D3, 2026-12-13) -----
+   Only under :root[data-material="glass"] (Today, glass on). Without the
+   attribute every sheet above renders as it ships. Rules:
+   - The PANEL is the only glass in an overlay. Header, body and footer are
+     regions of it; nothing inside gets its own fill or blur (B4, A1).
+   - The scrim dims and does not blur: Apple dims behind a sheet, and a
+     full-viewport blur is the costliest thing on the page.
+   - Inside a panel four tokens are re-pointed, so every field, divider and
+     ghost button picks up the glass values with no per-component edits:
+     --color-bg (fields are wells, darker than the panel: D0), --color-border,
+     --color-surface-2, and the panel's own shadow.
+   - Every blur is the --glass-blur value written out, prefixed line first
+     (the token's note says why the build needs that). */
+:root[data-material="glass"] .sheet-scrim {
+  background: var(--glass-scrim);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+:root[data-material="glass"] .sheet-panel,
+:root[data-material="glass"] .alert-panel {
+  background: var(--glass-sheet-bg);
+  border: 1px solid var(--glass-card-border);
+  border-top-color: var(--glass-card-border-top);
+  border-radius: var(--radius-sheet);
+  box-shadow: var(--shadow-dropdown);
+  -webkit-backdrop-filter: blur(20px) saturate(180%); /* = --glass-blur, written out, prefixed line FIRST: see index.css "Glass blur in the build" */
+  backdrop-filter: blur(20px) saturate(180%);
+  --color-bg: var(--glass-sheet-well);
+  --color-border: var(--glass-sheet-divider);
+  --color-surface-2: var(--glass-sheet-fill-2);
+}
+/* Full height (Add food, Saved meals) is more opaque, as Apple's are. */
+:root[data-material="glass"] .modal-sheet.is-tall { background: var(--glass-sheet-full-bg); }
+
+/* Motion. Desktop tiles keep the shipped pop (it moves and fades the panel
+   itself, which is allowed: the panel is the glass). The solid design's extra
+   dim (the panel fading with the scrim) is dropped. */
+:root[data-material="glass"] .sheet-panel { animation: sheet-pop-in 240ms var(--ease-glide) both; }
+:root[data-material="glass"] .sheet-closing .sheet-panel { animation: sheet-pop-out 180ms ease-in both; }
+/* The alert pops like a tile at every width (it appeared in one frame). */
+:root[data-material="glass"] .sheet-layer.is-alert .sheet-scrim { animation: sheet-fade-in 220ms ease-out both; }
+:root[data-material="glass"] .sheet-closing.is-alert .sheet-scrim { animation: sheet-fade-out 200ms ease-in both; }
+:root[data-material="glass"] .alert-panel { padding: var(--space-16); animation: sheet-pop-in 240ms var(--ease-glide) both; }
+:root[data-material="glass"] .sheet-closing .alert-panel { animation: sheet-pop-out 180ms ease-in both; }
+
+/* The long-press menu: icons from faint to muted (faint is 1.77:1 dark,
+   2.38:1 light on a glass panel; muted 5.80 / 5.57). Destructive stays red. */
+:root[data-material="glass"] .sheet-action:not(.destructive) svg { color: var(--color-muted); }
+/* Notifications: a row lights from the fill's own rgb at alpha 0. */
+:root[data-material="glass"] .notif-sheet { --notif-row-rest: var(--glass-sheet-fill-2-rest); }
+
+/* The phone. A half sheet FLOATS: inset from the sides by --sheet-inset,
+   lifted to the island's bottom line, all four corners round, a full edge.
+   It rises from fully off screen (the travel includes the lift) and lands on
+   the inset. The safe area lives in the lift, so the bottom paddings that
+   carried it drop to their plain values. With a keyboard up (form sheets;
+   --kb-inset from hooks/useKeyboardInset) it sits on the keyboard instead,
+   the way Add food does. Full-height sheets stay attached, as they ship. */
+@keyframes sheet-float-in { from { transform: translateY(calc(100% + var(--sheet-lift))); } }
+@keyframes sheet-float-out { to { transform: translateY(calc(100% + var(--sheet-lift))); } }
+@media (max-width: 600px) {
+  :root[data-material="glass"] .sheet-panel:not(.is-tall) {
+    --sheet-lift: max(var(--sheet-offset), calc(var(--kb-inset, 0px) + var(--space-8)));
+    width: calc(100% - 2 * var(--sheet-inset));
+    margin: 0 var(--sheet-inset) var(--sheet-lift);
+    border-bottom: 1px solid var(--glass-card-border);
+    border-radius: var(--radius-sheet);
+    max-height: min(
+      calc(85dvh - var(--sheet-offset)),
+      calc(100dvh - var(--sheet-lift) - env(safe-area-inset-top, 0px) - var(--space-16))
+    );
+    animation: sheet-float-in 320ms var(--ease-glide) both;
+  }
+  :root[data-material="glass"] .sheet-closing .sheet-panel:not(.is-tall) {
+    animation: sheet-float-out 200ms cubic-bezier(0.4, 0, 1, 1) both;
+  }
+  /* The ActionSheet carries its own bottom padding; Modal and the
+     notifications put theirs in the body or footer. */
+  :root[data-material="glass"] .sheet-panel:not(.is-tall):not(.modal-sheet):not(.notif-sheet) { padding-bottom: var(--space-8); }
+  :root[data-material="glass"] .modal-sheet:not(.is-tall) .modal-sheet-body { padding-bottom: var(--space-16); }
+  :root[data-material="glass"] .modal-sheet:not(.is-tall) .modal-footer { padding-bottom: var(--space-16); }
+  :root[data-material="glass"] .notif-sheet .notif-sheet-body { padding-bottom: 0; }
+
+  :root[data-material="glass"] .sheet-panel.is-tall {
+    border-radius: var(--radius-sheet) var(--radius-sheet) 0 0;
+    border-bottom: none;
+    animation: sheet-rise-in 320ms var(--ease-glide) both;
+  }
+  :root[data-material="glass"] .sheet-closing .sheet-panel.is-tall {
+    animation: sheet-rise-out 200ms cubic-bezier(0.4, 0, 1, 1) both;
+  }
+}
+
+/* Reduced motion (prefers-reduced-motion, or data-motion="reduced"): no
+   movement, a short fade instead, so a sheet no longer cuts in and out
+   (Apple: swap movement for fades). The blur is static throughout: nothing
+   animates into or out of blur. Outranks the global zeroing rule, (0,2,0)
+   !important, on specificity; data-motion="full" still wins by not matching. */
+@media (prefers-reduced-motion: reduce) {
+  :root[data-material="glass"]:not([data-motion="full"]) .sheet-scrim,
+  :root[data-material="glass"]:not([data-motion="full"]) .sheet-panel,
+  :root[data-material="glass"]:not([data-motion="full"]) .alert-panel { animation: sheet-fade-in 180ms ease-out both !important; }
+  :root[data-material="glass"]:not([data-motion="full"]) .pp-view { animation: pp-view-in 160ms ease !important; }
+  :root[data-material="glass"]:not([data-motion="full"]) .sheet-closing .sheet-scrim,
+  :root[data-material="glass"]:not([data-motion="full"]) .sheet-closing .sheet-panel,
+  :root[data-material="glass"]:not([data-motion="full"]) .sheet-closing .alert-panel { animation: sheet-fade-out 150ms ease-in both !important; }
+  :root[data-material="glass"]:not([data-motion="full"]) .pp-view.is-closing { animation: pp-view-out 150ms ease-in both !important; }
+}
+:root[data-material="glass"][data-motion="reduced"] .sheet-scrim,
+:root[data-material="glass"][data-motion="reduced"] .sheet-panel,
+:root[data-material="glass"][data-motion="reduced"] .alert-panel { animation: sheet-fade-in 180ms ease-out both !important; }
+:root[data-material="glass"][data-motion="reduced"] .pp-view { animation: pp-view-in 160ms ease !important; }
+:root[data-material="glass"][data-motion="reduced"] .sheet-closing .sheet-scrim,
+:root[data-material="glass"][data-motion="reduced"] .sheet-closing .sheet-panel,
+:root[data-material="glass"][data-motion="reduced"] .sheet-closing .alert-panel { animation: sheet-fade-out 150ms ease-in both !important; }
+:root[data-material="glass"][data-motion="reduced"] .pp-view.is-closing { animation: pp-view-out 150ms ease-in both !important; }
 
 /* ---- First-run setup (pages/Onboarding) -----------------------------------
    One question a screen: a top row (back, progress, "Set up later"), the
@@ -3588,9 +3802,12 @@ html[data-text-grown] .log-macro-line { white-space: normal; overflow: visible; 
 }
 .pp-retry { background: none; border: 0; padding: 0; font: inherit; color: var(--color-primary); cursor: pointer; text-decoration: underline; }
 .pp-open:focus-visible { outline: 2px solid var(--color-primary); outline-offset: 2px; }
-/* The photo viewer: always dark, whatever the theme, the way Photos is. */
+/* The photo viewer: always dark, whatever the theme, the way Photos is.
+   z-index 4000, the overlay layer: on Today it opens from the Progress photos
+   sheet's slot menu, and at 2000 it painted UNDER that sheet (4000). Later in
+   the DOM than the sheet, so it wins the tie. */
 .pp-view {
-  position: fixed; inset: 0; z-index: 2000; display: flex; flex-direction: column;
+  position: fixed; inset: 0; z-index: 4000; display: flex; flex-direction: column;
   background: #000; color: #fff;
   padding: env(safe-area-inset-top, 0px) 0 env(safe-area-inset-bottom, 0px);
   animation: pp-view-in 160ms ease;
@@ -3605,6 +3822,17 @@ html[data-text-grown] .log-macro-line { white-space: normal; overflow: visible; 
 /* Dark glass, not white: a white 14% disc vanished over a light photo. */
 .pp-view-arrow { position: absolute; top: 50%; margin-top: -22px; background: rgba(30, 30, 30, 0.72); }
 .pp-view-arrow:disabled { opacity: 0.3; cursor: default; }
+/* Glass (today-glass-upgrade A17): the arrows are clear glass over the photo,
+   Apple's one sanctioned clear use, and the .72 fill stays as its dimming
+   layer (white glyph worst 6.58:1). Close sits on the black bar, where a blur
+   would sample black: unchanged. Its exit is a 150ms fade (the solid viewer
+   still closes in one frame); it grows from its slot via hooks/useSourceZoom. */
+:root[data-material="glass"] .pp-view-arrow {
+  -webkit-backdrop-filter: blur(20px) saturate(180%); /* = --glass-blur, written out, prefixed line FIRST: see index.css "Glass blur in the build" */
+  backdrop-filter: blur(20px) saturate(180%);
+}
+@keyframes pp-view-out { to { opacity: 0; } }
+.pp-view.is-closing { animation: pp-view-out 150ms ease-in both; pointer-events: none; }
 .pp-view-stage { flex: 1; min-height: 0; overflow: hidden; display: flex; align-items: center; justify-content: center; padding: 0 var(--space-16) var(--space-16); }
 .pp-view-stage img { max-width: 100%; max-height: 100%; object-fit: contain; border-radius: 8px; transition: transform 180ms ease; user-select: none; }
 

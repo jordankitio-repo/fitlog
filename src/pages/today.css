@@ -10,7 +10,9 @@
    --color-bg. Glass (:root[data-material="glass"], hooks/useGlassMaterial) is
    B4 exactly: a fixed ambient layer, frosted cards with NO backdrop-filter
    (card border D: a side token plus a brighter top edge), real blur only on
-   the island, the pinned pair and the sticky select bar. Sheets stay solid.
+   the island, the pinned pair, the sticky select bar and the status bar's
+   scroll edge. Sheets are one glass panel each (index.css "Glass sheets",
+   docs/features/today-glass-upgrade/design-spec.md).
    ========================================================================== */
 
 /* ---- The ambient layer (glass only; AmbientLayer renders it then) -------- */
@@ -34,6 +36,29 @@
   --amb-stops-3: color-mix(in srgb, var(--ambient-3) 98%, transparent) 30.4%, color-mix(in srgb, var(--ambient-3) 84%, transparent) 44.4%, color-mix(in srgb, var(--ambient-3) 50%, transparent) 58.5%, color-mix(in srgb, var(--ambient-3) 16%, transparent) 72.5%, color-mix(in srgb, var(--ambient-3) 2%, transparent) 86.5%, transparent 100%;
   --amb-stops-4: color-mix(in srgb, var(--ambient-4) 98%, transparent) 30.4%, color-mix(in srgb, var(--ambient-4) 84%, transparent) 44.4%, color-mix(in srgb, var(--ambient-4) 50%, transparent) 58.5%, color-mix(in srgb, var(--ambient-4) 16%, transparent) 72.5%, color-mix(in srgb, var(--ambient-4) 2%, transparent) 86.5%, transparent 100%;
   --amb-stops-5: color-mix(in srgb, var(--ambient-5) 98%, transparent) 30.4%, color-mix(in srgb, var(--ambient-5) 84%, transparent) 44.4%, color-mix(in srgb, var(--ambient-5) 50%, transparent) 58.5%, color-mix(in srgb, var(--ambient-5) 16%, transparent) 72.5%, color-mix(in srgb, var(--ambient-5) 2%, transparent) 86.5%, transparent 100%;
+}
+
+/* ---- The status bar's soft scroll edge (today-glass-upgrade S15) ----------
+   Mounted with the ambient layer, so only in glass. A blur with NO fill under
+   the status bar, faded out over its last 16px by a mask (F8: an edge fade is
+   a mask, not a painted gradient; this is not a third gradient use). Phone
+   only, and only with a top safe area: max-height is the safe area x 1000, so
+   it is 0 (nothing rendered) in a browser tab and tall enough everywhere else.
+   Static: it never animates. z 95 (spec), between the pinned pair (90) and
+   the island (100), though it never meets either. */
+.scroll-edge-top { display: none; }
+@media (max-width: 600px) {
+  :root[data-material="glass"] .scroll-edge-top {
+    display: block;
+    position: fixed; top: 0; left: 0; right: 0; z-index: 95;
+    height: calc(env(safe-area-inset-top, 0px) + var(--space-16));
+    max-height: calc(env(safe-area-inset-top, 0px) * 1000);
+    pointer-events: none;
+    -webkit-backdrop-filter: blur(12px) saturate(180%);
+    backdrop-filter: blur(12px) saturate(180%);
+    -webkit-mask-image: linear-gradient(black calc(100% - var(--space-16)), transparent);
+    mask-image: linear-gradient(black calc(100% - var(--space-16)), transparent);
+  }
 }
 
 /* ---- Page frame ---------------------------------------------------------- */
@@ -321,8 +346,8 @@ span.today-title-roll { display: inline-block; } /* inside the h1: a transform n
 :root[data-material="glass"] .today-page .select-bar {
   background-color: var(--glass-pinned-bg);
   border-color: var(--glass-pinned-border);
-  backdrop-filter: var(--glass-blur);
-  -webkit-backdrop-filter: blur(20px) saturate(180%); /* literal: = --glass-blur; old Safari drops var() in the prefixed property */
+  -webkit-backdrop-filter: blur(20px) saturate(180%); /* = --glass-blur, written out, prefixed line FIRST: see index.css "Glass blur in the build" */
+  backdrop-filter: blur(20px) saturate(180%);
 }
 .select-bar-head { display: flex; align-items: center; justify-content: space-between; gap: var(--space-8); }
 .select-bar-count { font-size: var(--text-base); font-weight: var(--weight-medium); color: var(--color-text); }
@@ -385,7 +410,8 @@ span.today-title-roll { display: inline-block; } /* inside the h1: a transform n
 .copy-row:focus-visible { outline: 2px solid var(--color-primary); outline-offset: 2px; border-radius: 4px; }
 
 /* ---- Add food sheet (redesign 2026-12-11) --------------------------------- */
-/* Solid, never glass (B4). Groups 16 apart, 8 inside a group, 4 from a label
+/* A full-height sheet: solid, or in glass the more opaque full-height panel
+   (index.css "Glass sheets"); nothing inside it is glass. Groups 16 apart, 8 inside a group, 4 from a label
    to its field. Fields take their 44px height from controlStyle; here they
    get 16px values (also stops iOS zooming). */
 .af { display: flex; flex-direction: column; gap: var(--space-16); }
@@ -541,8 +567,8 @@ span.today-title-roll { display: inline-block; } /* inside the h1: a transform n
 :root[data-material="glass"] .today-bar .today-pin {
   background-color: var(--glass-pinned-bg) !important;
   border: 1px solid var(--glass-pinned-border) !important;
-  backdrop-filter: var(--glass-blur);
-  -webkit-backdrop-filter: blur(20px) saturate(180%); /* literal: = --glass-blur; old Safari drops var() in the prefixed property */
+  -webkit-backdrop-filter: blur(20px) saturate(180%); /* = --glass-blur, written out, prefixed line FIRST: see index.css "Glass blur in the build" */
+  backdrop-filter: blur(20px) saturate(180%);
   box-shadow: none !important;
 }
 :root[data-material="glass"] .today-bar .today-pin-accent {

@@ -63,3 +63,10 @@ export function applyMaterial(on, root = typeof document !== 'undefined' ? docum
   root.removeAttribute(MATERIAL_ATTR)
   return null
 }
+
+// Whether the glass switch is on right now. For components that change
+// BEHAVIOUR with the material (a dialog kept on screen for a glass-only exit),
+// not for styling: styling reads the attribute in CSS.
+export function isGlassOn(root = typeof document !== 'undefined' ? document.documentElement : undefined) {
+  return root?.getAttribute?.(MATERIAL_ATTR) === GLASS
+}
