@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef, useContext } from 'react'
-import { useSearchParams, useNavigate } from 'react-router-dom'
+import { useSearchParams, useNavigate, Link } from 'react-router-dom'
 import { supabase } from '../supabase'
 import { useTabReturn, TabActiveContext } from '../hooks/useTabReturn'
 import PullToRefresh from '../components/PullToRefresh'
@@ -34,8 +34,13 @@ import { checkinSchedule, firstDayTargetsKey, formatDueDay } from '../utils/firs
 import { firstWeekCopy } from '../utils/firstWeekCopy'
 import { blankValue, validateAnswers, buildAnswers, formatAnswer } from '../utils/checkinQuestions'
 import ConfirmDialog from '../components/ConfirmDialog'
+import NotificationCenter from '../components/NotificationCenter'
+import Avatar from '../components/Avatar'
+import { useMediaQuery } from '../hooks/useMediaQuery'
+import { useChartInk } from '../hooks/useChartInk'
+import { checkinStatus } from '../utils/checkinStatus'
+import './progress.css'
 
-import { cardStyle as baseCardStyle } from '../utils/styles'
 import { Line, Bar } from 'react-chartjs-2'
 import {
   Chart as ChartJS,
@@ -72,46 +77,10 @@ ChartJS.register(
 const HISTORY_DAYS = LONGEST_RANGE_DAYS * 2
 
 
-// The streak and milestone cards are ALWAYS-DARK surfaces — the one sanctioned
-// place on this page for a gradient, and the gradient is a deep green either
-// theme. That makes them the same case as Toast, and they had the same bug it
-// documents: their foregrounds were tokens, so in LIGHT theme they flipped to
-// the darkened light-mode values while the background stayed dark.
-//
-// Measured in light, before this: the streak numeral was --color-primary
-// (#166534) on a #064e3b card — a dark green on a dark green, effectively
-// invisible; the "log today" line was --color-warning (#b45309) on the same
-// ground. The milestone card was worse than low-contrast, it was inverted: its
-// gradient started at --color-surface-2, which is #1a1a1a in dark but #eef0ee in
-// light, so the card ran near-WHITE into near-black with --color-muted (#5f6469)
-// text across it.
-//
-// So these are the dark-mode values, pinned. A token here is the bug.
-/* eslint-disable no-restricted-syntax -- always-dark surfaces, see above */
-//
-// Six of these went with the standing streak card when 6.1 replaced it with a
-// stat strip: the two streak gradients and the decorative #86efac/#6ee7b7
-// pair, plus the primary and warning it painted its numeral and nudge in. They
-// were literals exempted by name for a surface that no longer exists, which is
-// the failure the design system names — a literal sanctioned by name outlives
-// the thing it named. What is left is the milestone card, which is still an
-// always-dark surface and still the one place a gradient is sanctioned.
-const ALWAYS_DARK = {
-  milestone:   'linear-gradient(135deg, #1a1a1a 0%, #1f2a1f 100%)',
-  success:     '#34d399', // --color-success,  dark
-  muted:       '#888',    // --color-muted,    dark
-}
-/* eslint-enable no-restricted-syntax */
-
-// The A5 panel-heading role, for the cards on this page that carry a heading
-// without a SectionHeader (they don't collapse). Same three values SectionHeader
-// and ui/Panel set, so a heading is the same size whichever card it sits in.
-const sectionHeadingStyle = {
-  margin: 0,
-  fontSize: 'var(--text-body)',
-  fontWeight: 'var(--weight-medium)',
-  letterSpacing: '-0.005em',
-}
+// The milestone card used to be an ALWAYS-DARK gradient surface with pinned
+// dark-mode literals. The Progress redesign (founder round 2, item 1) makes it
+// one of the page's tinted see-through cards in its own tone, like the
+// notices, so it now takes the theme's tokens and needs no literal at all.
 
 // B1: one ramp for "how much of this window did you log?", used by every cell
 // in the consistency strip. Stating it once is the point — the best-week cell
@@ -131,7 +100,9 @@ function ConsistencyStat({ label, hint, n, of, tone, sub }) {
       {/* F12: the LABEL is the trigger. The bare mark cost a glyph plus its
           margin in a 110px cell, which is what pushed these labels onto two
           lines and knocked the strip's numerals off a shared baseline. */}
-      <span style={{ fontSize: 'var(--text-xs)', letterSpacing: '0.08em', textTransform: 'uppercase', color: 'var(--color-faint)', fontWeight: 'var(--weight-medium)' }}>
+      {/* .cons-label: faint on a solid card as shipped; text-dim on glass,
+          where faint is never readable ink (B4, design.md 7a). */}
+      <span className="cons-label" style={{ fontSize: 'var(--text-xs)', letterSpacing: '0.08em', textTransform: 'uppercase', color: 'var(--color-faint)', fontWeight: 'var(--weight-medium)' }}>
         <InfoTip text={hint}>{label}</InfoTip>
       </span>
       <span className="tnum" style={{ fontSize: 'var(--text-xl)', fontWeight: 'var(--weight-semibold)', color: tone, lineHeight: 1.1 }}>
@@ -143,36 +114,26 @@ function ConsistencyStat({ label, hint, n, of, tone, sub }) {
   )
 }
 
-// One cell of the identity strip. Same shape as ConsistencyStat above — the
-// page should have one cell vocabulary, not two — but it states a whole number
-// rather than a ratio, and its sub-line is where the nudge lives.
-function IdentityStat({ label, value, unit, sub, subTone, icon, reserveSub = true }) {
+// One cell of the streak card (the identity strip, roadmap 6.1, now inside
+// one green see-through card: founder round 2 item 4, design.md 5.5). The
+// label carries its glyph in front, sentence case. The numeral and its unit
+// are ONE inline run, so "12 days" sits on one text baseline whatever the two
+// sizes are (design.md 5.4), never box-bottom aligned. Current streak is the
+// lead figure (semibold, text); the other two are medium text-dim, which gives
+// one lead without breaking three equal columns (design.md 5.10).
+function StreakStat({ label, icon, value, unit, sub, lead = false, reserveSub = true }) {
   return (
-    <span className="ds-statcell" style={{ flex: '1 1 160px', minWidth: 0, gap: 'var(--space-6)' }}>
-      <span style={{ fontSize: 'var(--text-xs)', letterSpacing: '0.08em', textTransform: 'uppercase', color: 'var(--color-faint)', fontWeight: 'var(--weight-medium)' }}>
+    <span className="ds-statcell" style={{ minWidth: 0 }}>
+      <span className="streak-label">
+        <Icon name={icon} size={13} />
         {label}
       </span>
-      <span className="tnum" style={{ fontSize: 'var(--text-xl)', fontWeight: 'var(--weight-semibold)', color: 'var(--color-text)', lineHeight: 1.1, display: 'inline-flex', alignItems: 'baseline', gap: 'var(--space-6)' }}>
-        {/* The growth motif, which the system sanctions on streaks (and on
-            milestones, empty states and celebrations -- not everywhere). A
-            line glyph, never an emoji. Green because B1 grades a live run as
-            "fine"; it is the data's own colour, not chrome. */}
-        {icon && <Icon name={icon} size={18} style={{ color: 'var(--color-primary)', alignSelf: 'center' }} />}
-        {value}
-        {unit && (
-          <span style={{ fontSize: 'var(--text-base)', color: 'var(--color-muted)', fontWeight: 'var(--weight-normal)' }}> {unit}</span>
-        )}
+      <span className={`streak-num tnum${lead ? ' is-lead' : ''}`}>
+        {value}<span className="streak-unit"> {unit}</span>
       </span>
       {/* Reserved whether or not THIS cell has anything to say, so the
-          numerals keep a shared baseline instead of lifting whenever a
-          neighbour's sub-line is absent. Dropped entirely when NO cell in the
-          strip has one, which would otherwise leave a blank line under the
-          whole row -- the caller knows that, this does not. */}
-      {reserveSub && (
-        <span style={{ fontSize: 'var(--text-xs)', color: subTone || 'var(--color-muted)', minHeight: '1em' }}>
-          {sub || '\u00a0'}
-        </span>
-      )}
+          numerals keep a shared baseline; dropped when no cell has one. */}
+      {reserveSub && <span className="streak-sub">{sub || '\u00a0'}</span>}
     </span>
   )
 }
@@ -203,6 +164,8 @@ function Dashboard({ profile, hasSoloPremium = true }) {
   // Pre-first check-in and not yet in a due window: no "To do" (AC 32).
   const [checkinNotYetOwed, setCheckinNotYetOwed] = useState(false)
   const [firstCheckinDueDate, setFirstCheckinDueDate] = useState(null)
+  // This period's due day (YYYY-MM-DD): "To do" is muted before it, red from it.
+  const [checkinDueDate, setCheckinDueDate] = useState(null)
   // The plan in force on any day (utils/targetHistory): past days are graded
   // against it, never against today's targets.
   const [targetOn, setTargetOn] = useState(() => constantLookup(null))
@@ -280,6 +243,12 @@ function Dashboard({ profile, hasSoloPremium = true }) {
   // Only the tab on screen may act on (and consume) ?focus: kept alive, a
   // hidden My Progress would otherwise eat a parameter meant for another page.
   const tabActive = useContext(TabActiveContext)
+  // The phone title row carries the bell and avatar (the slim top bar is
+  // hidden on / for client and solo: utils/pageChrome); desktop keeps its bar.
+  const isMobile = useMediaQuery('(max-width: 600px)')
+  // Chart axis, legend and title ink: the page's own --color-muted, so it
+  // follows the glass retune (#888 fails on frost). See hooks/useChartInk.
+  const chartInk = useChartInk()
   useEffect(() => {
     if (!tabActive) return
     const focus = searchParams.get('focus')
@@ -611,6 +580,7 @@ function Dashboard({ profile, hasSoloPremium = true }) {
     const sched = checkinSchedule({ joinedAt: rel?.created_at, intervalWeeks: interval, weekday, latest: rows?.[0] })
     setCheckinNotYetOwed(sched.preFirst && !sched.due)
     setFirstCheckinDueDate(sched.firstDue)
+    setCheckinDueDate(sched.dueDate)
     setCoveringCheckIn(covering)
     const data = requested ? null : covering
     setExistingCheckIn(data)
@@ -827,7 +797,7 @@ function Dashboard({ profile, hasSoloPremium = true }) {
       legend: {
         display: true,
         labels: {
-          color: CHART.tick,
+          color: chartInk,
           boxWidth: 12,
           padding: 12,
           font: { size: 11 },
@@ -845,20 +815,13 @@ function Dashboard({ profile, hasSoloPremium = true }) {
       }
     },
     scales: {
-      x: { ticks: { color: CHART.tick, maxRotation: 0, autoSkip: true, autoSkipPadding: 12 }, grid: { color: CHART.grid } },
-      y: { ticks: { color: CHART.tick }, grid: { color: CHART.grid } }
+      x: { ticks: { color: chartInk, maxRotation: 0, autoSkip: true, autoSkipPadding: 12 }, grid: { color: CHART.grid } },
+      y: { ticks: { color: chartInk }, grid: { color: CHART.grid } }
     }
   }
-  // Byte-identical to ClientView's sectionCardStyle. A2's comfortable density
-  // (20/24) — these are sections people read, not a repeating roster — and the
-  // one place this page's section padding is decided. It used to be
-  // baseCardStyle's 16px here and 20/24 there, so the two client-facing pages
-  // disagreed on the width of the same margin.
-  const cardStyle = {
-    ...baseCardStyle,
-    padding: 'var(--space-20) var(--space-24)',
-    display: 'flex', flexDirection: 'column', gap: 'var(--space-12)'
-  }
+  // Cards are `.progress-card` (pages/progress.css): cardStyle's solid values
+  // exactly, padded 16 on a phone and 20 from 601 (design.md 5.2), and frosted
+  // under the glass switch. An inline style would beat every glass rule.
   // Plot the weight trend in the coach-set goal's unit (falling back to the most
   // recent logged unit) so the chart tracks the goal instead of whatever unit
   // each weigh-in happened to be logged in. Convert every point into that unit.
@@ -879,14 +842,14 @@ function Dashboard({ profile, hasSoloPremium = true }) {
     },
     scales: {
       ...chartOptions.scales,
-      y: { ...chartOptions.scales.y, title: { display: true, text: `Weight (${unitLabel(weightDisplayUnit)})`, color: CHART.tick } },
+      y: { ...chartOptions.scales.y, title: { display: true, text: `Weight (${unitLabel(weightDisplayUnit)})`, color: chartInk } },
     },
   }
   // Value-axis title so every chart names its metric + unit (matches the
   // weight-trend chart). Same base options; only the y-axis title differs.
   const withYTitle = (base, text) => ({
     ...base,
-    scales: { ...base.scales, y: { ...base.scales.y, title: { display: true, text, color: CHART.tick } } },
+    scales: { ...base.scales, y: { ...base.scales.y, title: { display: true, text, color: chartInk } } },
   })
   const calorieChartOptions = withYTitle(chartOptions, 'Calories (kcal)')
   const cardioChartOptions = withYTitle(chartOptions, 'Cardio (min)')
@@ -912,7 +875,8 @@ function Dashboard({ profile, hasSoloPremium = true }) {
   // bare switch alone said nothing about what it switched.
   const gradedChart = (key, chart) => (
     <>
-      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'flex-end', gap: 'var(--space-8)', marginBottom: 'var(--space-8)' }}>
+      {/* Label left, switch right (frame D3; it was right-aligned as a pair). */}
+      <div className="progress-chart-toggle">
         <span style={{ fontSize: 'var(--text-xs)', color: 'var(--color-muted)' }}>Color bars by target</span>
         <ChartColorToggle plain={plainCharts.has(key)} onToggle={() => togglePlain(key)} />
       </div>
@@ -1029,7 +993,10 @@ function Dashboard({ profile, hasSoloPremium = true }) {
       // unit as the goal rather than whatever unit each weigh-in was logged in.
       const t = windowTrend(weightHistoryDisplay, 'weight', { days: TREND_DAYS, minMaterial: MIN_MATERIAL.weight })
       return {
-        key: 'weight', label: 'Weight', color: 'var(--color-weight)', trend: t,
+        // The direction mark is GREY for weight (founder rule, coach review
+        // 1): up is good on a bulk and bad on a cut, so the mark never grades
+        // it. The weight hue stays on the chart line only.
+        key: 'weight', label: 'Weight', color: 'var(--color-muted)', trend: t,
         display: t.current != null ? `${t.current.toFixed(1)} ${unitLabel(weightDisplayUnit)}` : '—',
         sub: trendSub(t, ` ${unitLabel(weightDisplayUnit)}`, 1),
         chart: weightHistory.length > 1 ? rangedChart(weightHistoryDisplay, 'weight', (rows, rangeKey) => (
@@ -1097,202 +1064,208 @@ function Dashboard({ profile, hasSoloPremium = true }) {
     stepsHistory.length === 0 &&
     !loggedToday
 
+  // Trends hides while a client is locked, and when no metric has anything.
+  const trendsShown = !(profile?.role === 'client' && lockInfo.locked) && trendMetrics.length > 0
+  const checkinBadge = checkinStatus({
+    requested: checkinRequested,
+    submitted: Boolean(existingCheckIn),
+    notYetOwed: checkinNotYetOwed,
+    dueDate: checkinDueDate,
+    today: toLocalDateString(new Date()),
+  })
+  const paused = profile?.role === 'client' && (lockInfo.locked || lockInfo.reason === 'coach-unlocked')
+  const anyNotice = Boolean(milestone || showOffboardNotice || showNudgeNotice || showMeasReminder || paused)
+  // The date under the title, in the device's own locale (design.md 6a):
+  // "Sunday, Dec 13".
+  const dateLine = new Date().toLocaleDateString(undefined, { weekday: 'long', month: 'short', day: 'numeric' })
+
   return (
     <PullToRefresh onRefresh={pullRefresh}>
-    <div className="page-fade-in" style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-24)' }}>
-      {pageLoading ? (
-        <div className="page-fade-in" style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-24)' }}>
-          {/* Streak skeleton */}
-          <Skeleton height="100px" />
+    <div className="page-fade-in progress-page">
+      {/* THE LEAD CLUSTER: title block, the notices, the streak card, 12
+          apart (design.md 5.1-5.2). The title block is the iOS Fitness
+          "Summary" header (founder 2026-12-13, design.md 6a): "Progress" with
+          today's date under it. E1: one name, on both sides and for both
+          roles; the island tab says Progress too. No date CONTROL: picking a
+          day is the Today tab's. */}
+      <header className="progress-lead">
+        <div className="progress-head">
+          <div className="progress-head-text">
+            <h1 className="progress-title">Progress</h1>
+            <p className="progress-date">{dateLine}</p>
+          </div>
+          {/* Phone: the bell and avatar live here, the slim top bar is gone
+              (NavBar, utils/pageChrome). Mounted only while this tab is on
+              screen: NotificationCenter fetches on mount, and a second copy
+              in the hidden kept tab would double the requests. */}
+          {isMobile && tabActive && (
+            <div className="page-head-utils">
+              <NotificationCenter profile={profile} />
+              <Link to="/profile" aria-label="Your profile" className="page-head-avatar">
+                <Avatar url={profile?.avatar_url} name={profile?.full_name} size={44} />
+              </Link>
+            </div>
+          )}
+        </div>
 
-          {/* Stats skeleton */}
-          <div style={cardStyle}>
-            <Skeleton height="22px" width="120px" />
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: 'var(--space-16)' }}>
-              {[...Array(6)].map((_, i) => <Skeleton key={i} height="72px" />)}
+        {pageLoading ? (
+          <Skeleton height="69px" />
+        ) : (
+          <>
+          {/* The notices and the paused card, one group 8 apart, under the
+              title block and above the streak card (design.md 7c / 7d). */}
+          {anyNotice && (
+            <div className="progress-notices">
+            {milestone && (
+              // Behaviour, not identity (reel polish): one line, no emoji, no
+              // second line. Praise for an unbroken food streak is an ED-risk
+              // pattern. A tinted card like the notices (founder round 2).
+              <div className="progress-card is-tint-primary progress-milestone">
+                <p className="progress-tint-heading is-subhead">{milestoneTitle(milestone)}</p>
+                <IconButton onClick={() => setMilestone(null)} aria-label="Dismiss">
+                  <Icon name="x" size={18} />
+                </IconButton>
+              </div>
+            )}
+            {showOffboardNotice && (
+              <Notice
+                tone="warning"
+                icon={<><circle cx="12" cy="12" r="10" /><path d="M12 16v-4M12 8h.01" /></>}
+                onDismiss={async () => {
+                  const { data: { session } } = await supabase.auth.getSession()
+                  if (session) {
+                    const { error } = await supabase
+                      .from('profiles')
+                      .update({ offboarded_at: null, offboard_reason: null })
+                      .eq('id', session.user.id)
+                    if (error) console.warn('Failed to clear offboard notice:', error.message)
+                  }
+                  setShowOffboardNotice(false)
+                }}
+              >
+                {offboardReason === 'coach_deleted'
+                  ? "Your coach's account was closed. Your data is preserved. You're now on a solo plan and can keep tracking on your own."
+                  : "Your coach ended the coaching relationship. Your data is preserved. You're now on a solo plan and can keep tracking on your own."
+                }
+              </Notice>
+            )}
+
+            {showNudgeNotice && (
+              <Notice
+                icon={<><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9" /><path d="M13.73 21a2 2 0 0 1-3.46 0" /></>}
+                onDismiss={() => {
+                  localStorage.setItem(`nudge_dismissed_${profile.id}_${nudgeTimestamp}`, 'true')
+                  setShowNudgeNotice(false)
+                }}
+              >
+                Your coach checked in on you. Log your nutrition today to keep your progress on track.
+              </Notice>
+            )}
+
+            {showMeasReminder && (
+              <Notice
+                icon={<><circle cx="12" cy="12" r="10" /><polyline points="12 6 12 12 16 14" /></>}
+                action={<Button onClick={() => navigate('/log')} variant="muted" size="sm">Update</Button>}
+                onDismiss={() => {
+                  if (lastMeasuredIso) localStorage.setItem(`meas_reminder_dismissed_${profile.id}_${lastMeasuredIso}`, 'true')
+                  setShowMeasReminder(false)
+                }}
+              >
+                {/* E-rule 0: the em dash here was a full stop wearing a costume. */}
+                It's been {measurementStatus({ lastMeasuredIso, cadenceDays: 28 }).daysSince} days since your last measurements. A good time for a fresh set.
+              </Notice>
+            )}
+
+            {paused && (
+              <div className="progress-card is-tint-warning">
+                <div className="progress-tint-headrow">
+                  <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="var(--color-warning)" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                    <rect x="3" y="11" width="18" height="11" rx="2" />
+                    <path d="M7 11V7a5 5 0 0 1 10 0v4" />
+                  </svg>
+                  <h2 className="progress-tint-heading">Progress view paused</h2>
+                </div>
+                <p className="progress-tint-body">
+                  {lockInfo.reason === 'coach-unlocked'
+                    ? 'Your coach unlocked your account. You have 48 hours to log your nutrition before it locks again.'
+                    : `No nutrition logged for ${lockInfo.days} ${lockInfo.days === 1 ? 'day' : 'days'}. Log today to bring your progress view back, or ask your coach to unlock it.`}
+                </p>
+                <p className="progress-tint-foot">
+                  Your logging form is still fully available. Keep adding entries any time.
+                </p>
+              </div>
+            )}
+            </div>
+          )}
+
+          {/* THE STREAK CARD (roadmap 6.1's identity strip, inside one green
+              see-through card: founder round 2 item 4). THREE CELLS, ALWAYS:
+              dropping Longest when it matched Current made a column vanish at
+              the moment of a personal best. The growth motif runs leaf -> tree
+              (current run -> best run); Days logged is a tally and takes the
+              calendar. Labels may wrap to two lines on a 320 phone (is-wrap),
+              the numerals keep one line. */}
+          <div className="progress-card is-tint-primary progress-streak">
+            <div className="ds-statstrip is-compact is-wrap">
+              <StreakStat
+                label="Current streak"
+                icon="leaf"
+                value={streak}
+                unit={streak === 1 ? 'day' : 'days'}
+                sub={streakSub}
+                lead
+                reserveSub={Boolean(streakSub)}
+              />
+              <StreakStat
+                label="Longest streak"
+                icon="tree"
+                value={longestStreak}
+                unit={longestStreak === 1 ? 'day' : 'days'}
+                reserveSub={Boolean(streakSub)}
+              />
+              <StreakStat
+                label="Days logged"
+                icon="calendar"
+                value={daysLogged}
+                unit={daysLogged === 1 ? 'day' : 'days'}
+                reserveSub={Boolean(streakSub)}
+              />
             </div>
           </div>
+          </>
+        )}
+      </header>
 
-          {/* Targets skeleton */}
-          <div style={cardStyle}>
-            <Skeleton height="22px" width="140px" />
-            {[...Array(4)].map((_, i) => (
-              <div key={i} style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-6)' }}>
-                <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-                  <Skeleton height="14px" width="70px" />
-                  <Skeleton height="14px" width="110px" />
-                </div>
-                <Skeleton height="6px" borderRadius="3px" />
+      {pageLoading ? (
+        // The shapes of the sections to come (design.md Q4): check-in
+        // (client), then Trends and photos, paired from 1024 as the page is.
+        <>
+          {profile?.role === 'client' && (
+            <div className="progress-card">
+              <Skeleton height="20px" width="160px" />
+              <Skeleton height="14px" width="70%" />
+              <Skeleton height="30px" width="80px" />
+            </div>
+          )}
+          <div className="progress-cards is-paired">
+            <div className="progress-card">
+              <Skeleton height="20px" width="120px" />
+              {[...Array(4)].map((_, i) => <Skeleton key={i} height="52px" />)}
+            </div>
+            <div className="progress-card">
+              <Skeleton height="20px" width="140px" />
+              <Skeleton height="30px" width="180px" />
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 'var(--space-12)' }}>
+                <Skeleton height="209px" /><Skeleton height="209px" />
               </div>
-            ))}
+            </div>
           </div>
-
-          {/* Chart skeleton */}
-          <div style={cardStyle}>
-            <Skeleton height="22px" width="160px" />
-            <Skeleton height="180px" />
-          </div>
-        </div>
-	      ) : (
-	      <>
-	      {milestone && (
-	        <div style={{
-	          background: ALWAYS_DARK.milestone,
-	          border: `1px solid ${ALWAYS_DARK.success}`,
-	          borderRadius: 'var(--radius)',
-	          padding: 'var(--space-8) var(--space-8) var(--space-8) var(--space-20)',
-	          minHeight: '60px',
-	          display: 'flex',
-	          alignItems: 'center',
-	          justifyContent: 'space-between',
-	          gap: 'var(--space-16)',
-	        }}>
-	          {/* Behaviour, not identity (reel polish): one line, no emoji, no
-	              second line. The identity lines and the emoji went: praise for
-	              an unbroken food streak is an ED-risk pattern. */}
-	          <p style={{ fontWeight: 'var(--weight-semibold)', color: ALWAYS_DARK.success, margin: 0, fontSize: 'var(--text-md)' }}>
-	            {milestoneTitle(milestone)}
-	          </p>
-	          <IconButton onClick={() => setMilestone(null)} aria-label="Dismiss">
-	            <Icon name="x" size={18} />
-	          </IconButton>
-	        </div>
-	      )}
-
-	      {showOffboardNotice && (
-	        <Notice
-	          tone="warning"
-	          icon={<><circle cx="12" cy="12" r="10" /><path d="M12 16v-4M12 8h.01" /></>}
-	          onDismiss={async () => {
-	            const { data: { session } } = await supabase.auth.getSession()
-	            if (session) {
-	              const { error } = await supabase
-	                .from('profiles')
-	                .update({ offboarded_at: null, offboard_reason: null })
-	                .eq('id', session.user.id)
-	              if (error) console.warn('Failed to clear offboard notice:', error.message)
-	            }
-	            setShowOffboardNotice(false)
-	          }}
-	        >
-	          {offboardReason === 'coach_deleted'
-	            ? "Your coach's account was closed. Your data is preserved. You're now on a solo plan and can keep tracking on your own."
-	            : "Your coach ended the coaching relationship. Your data is preserved. You're now on a solo plan and can keep tracking on your own."
-	          }
-	        </Notice>
-	      )}
-
-	      {showNudgeNotice && (
-	        <Notice
-	          icon={<><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9" /><path d="M13.73 21a2 2 0 0 1-3.46 0" /></>}
-	          onDismiss={() => {
-	            localStorage.setItem(`nudge_dismissed_${profile.id}_${nudgeTimestamp}`, 'true')
-	            setShowNudgeNotice(false)
-	          }}
-	        >
-	          Your coach checked in on you. Log your nutrition today to keep your progress on track.
-	        </Notice>
-	      )}
-
-	      {showMeasReminder && (
-	        <Notice
-	          icon={<><circle cx="12" cy="12" r="10" /><polyline points="12 6 12 12 16 14" /></>}
-	          action={<Button onClick={() => navigate('/log')} variant="muted" size="sm">Update</Button>}
-	          onDismiss={() => {
-	            if (lastMeasuredIso) localStorage.setItem(`meas_reminder_dismissed_${profile.id}_${lastMeasuredIso}`, 'true')
-	            setShowMeasReminder(false)
-	          }}
-	        >
-	          {/* E-rule 0: the em dash here was a full stop wearing a costume. */}
-	          It's been {measurementStatus({ lastMeasuredIso, cadenceDays: 28 }).daysSince} days since your last measurements. A good time for a fresh set.
-	        </Notice>
-	      )}
-
-	      <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-8)' }}>
-	        {/* E1: the nav said "Dashboard" and the page said "Progress", so a
-	            client had to check they were in the right place. One name now, on
-	            both sides and for both roles — "Dashboard" was a placeholder word
-	            for the solo view, the way "Coach Dashboard" was for the roster
-	            before it became "Clients". NavBar carries the matching label. */}
-	        {/* No date control: this page is trends and history, read back from
-	            today. Picking a day, and that day against its targets, is the
-	            Today tab's (components/TodayPanel), and the panel that used to
-	            sit here repeated it one tab over. */}
-	        <h1>Progress</h1>
-
-        {/* THE IDENTITY STRIP (roadmap 6.1).
-            Three facts about one subject is a StatCell strip (C1), and these
-            three are the ones a person's logging history says about them.
-
-            It replaces the standing gradient streak card, which stated the
-            current streak in a surface of its own directly above a page that
-            now states it here. C6: a number met twice on one screen is the
-            duplication that survives review, because each surface reads as
-            reasonable on its own. The CELEBRATION is not lost — the milestone
-            card below is the earned, transient one, and it is the half the
-            design system sanctions a gradient for. What went is the permanent
-            card that re-announced a number every day whether or not anything
-            had happened.
-
-            The nudge went with it, into the sub-line under the number it is
-            about, which is nearer to the thing it is asking for than a
-            sentence in a separate card was. */}
-        {/* The parent's 8px gap was sized for a BORDERED card: the streak card
-            drew its own edge, so the space around it only had to stop it
-            touching its neighbours. A borderless strip has nothing but space
-            to separate it from the title above and the date control below, so
-            it carries its own — A3 wants ≥24 between groups, and 8 + 16 is
-            where that lands. */}
-        {/* THREE CELLS, ALWAYS. An earlier pass dropped the Longest cell when
-            it matched Current, on the grounds that C6 forbids printing one
-            fact twice. That traded a C6 duplication for a B3 breach -- "a bar
-            read daily should not move" -- and it moved it at the worst moment,
-            so the reward for reaching a personal best was a vanishing column.
-            Three stable cells, and the repeat is answered by TELLING THEM
-            APART instead of deleting one: the growth motif runs leaf -> tree,
-            current run to best run, so two cells showing 12 read as a
-            progression that has arrived rather than one number stuttering.
-            Days logged carries no glyph on purpose. It is a tally, not a run,
-            and giving it one would flatten the pair back into three of a kind.
-            No gradient, either: the decorated streak card was deleted in Oct
-            2026 for stating a number the strip below it already stated, and
-            chrome here would walk that back. */}
-        <div className="ds-statstrip is-compact" style={{ margin: 'var(--space-16) 0' }}>
-          <IdentityStat
-            label="Current streak"
-            value={streak}
-            unit={streak === 1 ? 'day' : 'days'}
-            icon={streak > 0 ? 'leaf' : undefined}
-            // Ordered by what the reader can act on. The nudge outranks the
-            // compliment: a run about to break matters more than how long it
-            // got.
-            sub={streakSub}
-            subTone={!loggedToday && streak > 0 ? 'var(--color-warning)' : undefined}
-            reserveSub={Boolean(streakSub)}
-          />
-          <IdentityStat
-            label="Longest streak"
-            value={longestStreak}
-            unit={longestStreak === 1 ? 'day' : 'days'}
-            icon={longestStreak > 0 ? 'tree' : undefined}
-            reserveSub={Boolean(streakSub)}
-            // No sub-line. "Your best, right now" lived here and wrapped onto a
-            // second line, leaving the row ragged; the same news now sits on
-            // the Current cell as "Your best yet", which is where the reader
-            // looks first and where it is about the run they are still in.
-          />
-          <IdentityStat
-            label="Days logged"
-            value={daysLogged}
-            unit={daysLogged === 1 ? 'day' : 'days'}
-            reserveSub={Boolean(streakSub)}
-          />
-        </div>
-	      </div>
-
+        </>
+      ) : (
+      <>
       {isEmptyAccount && (
-        <div style={{ ...cardStyle, backgroundColor: 'var(--color-primary-dim)' }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-10)' }}>
+        <div className="progress-card is-tint-primary">
+          <div className="progress-tint-headrow">
             <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="var(--color-primary)" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
               <path d="M12 21V9" />
               <path d="M12 13C12 8.5 8.5 5.5 3.5 5.5 3.5 10 7 13 12 13z" />
@@ -1301,13 +1274,13 @@ function Dashboard({ profile, hasSoloPremium = true }) {
             {/* A5: a section heading on this page is --text-body / medium, which
                 is what SectionHeader renders for every sibling card. The bare
                 global h2 made these two the only --text-lg headings on screen. */}
-            <h2 style={sectionHeadingStyle}>
+            <h2 className="progress-tint-heading is-subhead">
               {profile?.role === 'client' ? "Let's get your first day in" : 'Welcome to Gardnr'}
             </h2>
           </div>
           {/* Says the coach set the targets only when the coach did. Withheld
               while loading, with the line's height kept so nothing jumps. */}
-          <p style={{ margin: 0, color: 'var(--color-muted)', fontSize: 'var(--text-base)', lineHeight: 1.6, maxWidth: '54ch', minHeight: 'calc(var(--text-base) * 1.6)' }}>
+          <p className="progress-tint-body" style={{ minHeight: 'calc(var(--text-base) * 1.5)' }}>
             {profile?.role === 'client'
               ? (() => {
                   const key = firstDayTargetsKey({ targets: targetsWriter.loaded ? targets : undefined, latestSetBy: targetsWriter.latestSetBy, uid: targetsWriter.uid, failed: targetsWriter.failed })
@@ -1324,41 +1297,23 @@ function Dashboard({ profile, hasSoloPremium = true }) {
         </div>
       )}
 
-      {profile?.role === 'client' && (lockInfo.locked || lockInfo.reason === 'coach-unlocked') && (
-        <div style={{ ...cardStyle, backgroundColor: 'var(--color-warning-dim)' }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-10)' }}>
-            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="var(--color-warning)" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-              <rect x="3" y="11" width="18" height="11" rx="2" />
-              <path d="M7 11V7a5 5 0 0 1 10 0v4" />
-            </svg>
-            <h2 style={sectionHeadingStyle}>Progress view paused</h2>
-          </div>
-          <p style={{ margin: 0, color: 'var(--color-muted)', fontSize: 'var(--text-base)', lineHeight: 1.6, maxWidth: '54ch' }}>
-            {lockInfo.reason === 'coach-unlocked'
-              ? 'Your coach unlocked your account. You have 48 hours to log your nutrition before it locks again.'
-              : `No nutrition logged for ${lockInfo.days} ${lockInfo.days === 1 ? 'day' : 'days'}. Log today to bring your progress view back, or ask your coach to unlock it.`}
-          </p>
-          <p style={{ margin: 0, color: 'var(--color-muted)', fontSize: 'var(--text-sm)' }}>
-            Your logging form is still fully available. Keep adding entries any time.
-          </p>
-        </div>
-      )}
-
 
       {/* Coach reports used to live here. They are correspondence, not
-          progress data, and they now sit on /coach with the conversation —
-          one surface for one relationship. This page is progress again. */}
+          progress data, and they now sit on /coach with the conversation. */}
 
       {/* Weekly check-in */}
       {profile?.role === 'client' && (
-        <div id="section-checkin" tabIndex={-1} style={cardStyle}>
+        <div id="section-checkin" tabIndex={-1} className="progress-card">
           <SectionHeader
             title={`${cadenceLabel(checkinInterval)} check-in`}
             collapsed={sectionsCollapsed.checkin}
             onToggle={() => toggleSection('checkin')}
-            badge={checkinRequested ? 'Requested' : !existingCheckIn && !checkinNotYetOwed ? 'To do' : null}
-            // A request is an ask, not a miss: amber, not the overdue red.
-            badgeColor={checkinRequested ? 'var(--color-warning)' : 'var(--color-error)'}
+            // Plain coloured status text (C1). A request is an ask, not a miss:
+            // amber. "To do" is muted until the due day and red from it
+            // (founder pick E2; utils/checkinStatus).
+            badge={checkinBadge?.label}
+            badgeColor={checkinBadge?.color}
+            badgeTone="text"
           >
               <p style={{ fontSize: 'var(--text-base)', color: 'var(--color-muted)', margin: 'var(--space-8) 0' }}>
                 {existingCheckIn
@@ -1390,7 +1345,7 @@ function Dashboard({ profile, hasSoloPremium = true }) {
                 </div>
               )}
               {showCheckIn && (
-                <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-16)', paddingTop: 'var(--space-16)', borderTop: '1px solid var(--color-border)', marginTop: 'var(--space-16)' }}>
+                <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-16)', paddingTop: 'var(--space-16)', borderTop: '1px solid var(--color-border)', marginTop: 'var(--space-16)' }} className="ci-divider">
                   {questions.length > 0 ? (
                     questions.map(q => {
                       const val = answers[q.id]
@@ -1477,6 +1432,7 @@ function Dashboard({ profile, hasSoloPremium = true }) {
         </div>
       )}
 
+      <div className={`progress-cards${trendsShown ? ' is-paired' : ''}`}>
       <Reorderable order={cardOrder} onReorder={saveCardOrder} enabled={profile?.role === 'solo' && hasSoloPremium}>
 
       {/* Trends — the question this page never answered: which way am I going?
@@ -1486,8 +1442,8 @@ function Dashboard({ profile, hasSoloPremium = true }) {
           four left the comparison to the reader; thirty bars are a picture of a
           series, not a statement about it. Each row now states the move, and
           the chart is the row's disclosure rather than a standing panel. */}
-      {!(profile?.role === 'client' && lockInfo.locked) && trendMetrics.length > 0 && (
-        <div key="trends" style={cardStyle}>
+      {trendsShown && (
+        <div key="trends" className="progress-card">
           {/* The window and the method hang off the title itself rather than
               sitting above the rows as a standing paragraph. This was a hand-
               placed InfoTip wrapping the title; SectionHeader does exactly that
@@ -1503,7 +1459,7 @@ function Dashboard({ profile, hasSoloPremium = true }) {
       )}
 
       {/* Progress photos, compared: the change a scale and a tape miss. */}
-      <div key="photos" style={cardStyle}>
+      <div key="photos" className="progress-card">
         <SectionHeader title="Progress photos">
           {/* No standing consent switch here any more: a coach asks per image,
               in the Coach thread, and what was allowed is listed in Profile ›
@@ -1519,7 +1475,7 @@ function Dashboard({ profile, hasSoloPremium = true }) {
           best week, weekday/weekend split, and a 90-day heatmap. Reports the
           user's own consistency, never prescribes or adjusts a plan. */}
       {profile?.role !== 'client' && (
-        <div key="consistency" id="section-consistency" tabIndex={-1} style={cardStyle}>
+        <div key="consistency" id="section-consistency" tabIndex={-1} className="progress-card">
           {/* This was the one section on the page with a bare <h3> and no
               SectionHeader, so it was the only card that could not be collapsed
               and the only heading a step off the ramp. */}
@@ -1604,11 +1560,9 @@ function Dashboard({ profile, hasSoloPremium = true }) {
       )}
 
       </Reorderable>
+      </div>
 
-      {/* "Leave coaching plan" moved to Profile > Account, beside the coach
-          it ends the relationship with. A destructive account action at the
-          foot of a progress page was in nobody's path for the right reason
-          and in everyone's for the wrong one. */}
+      {/* "Leave coaching plan" moved to Profile > Account. */}
       </>
       )}
       <ConfirmDialog
