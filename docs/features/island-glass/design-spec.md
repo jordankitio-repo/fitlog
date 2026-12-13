@@ -276,3 +276,193 @@ Run on a local dev server with a **populated** seeded client (food logged so the
 - **Shadows:** add `--shadow-island` beside `--shadow-card` and `--shadow-dropdown`.
 - **B4 fallback:** record `data-transparency="reduced"` as the app-wide signal that makes the island (and any future always-on chrome) opaque, separate from the per-page `data-material`.
 - **D shape note and radius section:** only if option B is chosen (see C6).
+
+---
+
+## 9. Addendum C9 · Tinted glass lens (2026-12-13)
+
+**Founder, decided:** "the tinted liquid glass selector is what i want." So the lens stays green and becomes tinted Liquid Glass: Apple's prominent/tinted glass, with the colour in the glass itself. This section is only the how. It supersedes C6's lens fill (`--color-primary-dim`) and the two active-ink rules (`.gnav-tab.active` primary, glass `--glass-island-active`). Everything else in C1-C8 stands.
+
+### 9.1 Verdict (design, before build)
+
+**Buildable as specced, with no second blur.**
+- **Apple's tab bar.** At rest the selection is a soft platter inside the bar, and the symbol and label carry the tint. While touched it becomes a lifted droplet: larger, brighter, with a stronger specular rim. Then it settles. We have no drag gesture (look-only), so the "lifted" look shows in two places: while the active tab is held, and at the peak of the glide stretch.
+- **No glass on glass (rule 5).** Apple's lens is part of the one tab-bar glass container, not a second glass panel. We match that by giving the lens **no `backdrop-filter`**.
+  - The island has `backdrop-filter`, so it is a **Backdrop Root** (web.md §4). A blurred child would sample only the island's own translucent fill, not the page. Blurring that again gives the muddy blur-on-blur, and WebKit handles nested backdrop roots inconsistently.
+  - The glass character therefore comes from the material cues: a tinted translucent fill, a specular rim (brighter top edge), an inner top highlight, a soft depth shadow, and a brightness lift on press and in travel.
+- **Refraction (`backdrop-filter: url(#svg)`)** is not used. It is Chromium-only, and it crashes or does nothing in WebKit, and the app ships in a WKWebView (web.md §5: never ship it to iOS).
+- **Colour (rule 7).** Tinting the background of the one selected control is exactly what Apple's prominent style does. This is the only tinted glass in the bar, so the rule holds. Labels and icons stay monochrome on unselected tabs.
+- **No gradient fill.** Design-system rule: gradients appear only on the milestone card and the ambient layer. The tint is flat. The highlight is an inset shadow and a per-side border colour, the same edge language as the glass cards and the island.
+- **One lens in both materials.** The lens tokens depend on theme only, not on material. Gliding from Today (glass) to Progress (solid) never changes the lens, so C2's fill fade stays the only material change. A tinted lens on the solid bar is a coloured control, not page glass, so B4's "glass on Today only" is not reopened.
+
+### 9.2 Tokens (new, theme-scoped, both materials)
+
+These go in the base `:root` (dark) and the light theme block. They are **not** under `[data-material="glass"]`.
+
+| Token | Dark | Light | Job |
+|---|---|---|---|
+| `--island-lens-bg` | `rgba(34,197,94,.22)` | `rgba(34,197,94,.20)` | tinted glass at rest |
+| `--island-lens-bg-lift` | `rgba(34,197,94,.30)` | `rgba(34,197,94,.28)` | pressed, and at the stretch peak |
+| `--island-lens-rim` | `rgba(74,222,128,.28)` | `rgba(22,101,52,.18)` | 1px rim, left, right and bottom |
+| `--island-lens-rim-top` | `rgba(255,255,255,.30)` | `rgba(255,255,255,.85)` | specular top edge at rest |
+| `--island-lens-rim-top-lift` | `rgba(255,255,255,.45)` | `rgba(255,255,255,1)` | specular top edge, lifted |
+| `--island-lens-highlight` | `inset 0 6px 10px -6px rgba(255,255,255,.14)` | `inset 0 6px 10px -6px rgba(255,255,255,.55)` | inner top highlight (light catching the top of the droplet) |
+| `--island-lens-shadow` | `0 1px 4px rgba(0,0,0,.35)` | `0 1px 4px rgba(20,83,45,.20)` | depth: the lens sits on the bar, not in it |
+| `--island-lens-ink` | `#4ade80` | `#14532d` | active icon and label, in **both** materials |
+
+- `--island-lens-ink` replaces `--glass-island-active`, with the same values, so retire that token.
+- One ink for both materials means the active colour does not change mid-glide between Today and the other tabs.
+- In solid mode this moves the dark ink from `#22c55e` to `#4ade80`, and the light ink from `#166534` to `#14532d`. This is a deliberate small change, because the lens is now a stronger tint than the old 12% wash.
+
+**Opaque fallback, by overriding the same tokens** (so the keyframes and press rules below follow automatically):
+
+```css
+:root[data-transparency="reduced"] {
+  --island-lens-bg: #173b24;            /* dark: 22% green over --color-surface #141414, flattened */
+  --island-lens-bg-lift: #173b24;       /* no colour lift: nothing see-through to brighten */
+  --island-lens-rim: var(--color-border-strong);
+  --island-lens-rim-top: var(--color-border-strong);
+  --island-lens-rim-top-lift: var(--color-border-strong);
+  --island-lens-highlight: 0 0 #0000;
+  --island-lens-shadow: 0 0 #0000;
+}
+:root[data-transparency="reduced"][data-theme="light"] {
+  --island-lens-bg: #d0f1dc;            /* light: 20% green over --color-surface #fbfcfb, flattened */
+  --island-lens-bg-lift: #d0f1dc;
+}
+```
+
+Placement: after the theme blocks, so equal-specificity source order wins.
+
+### 9.3 CSS (replaces the current `.gnav-selector-fill`, the stretch keyframes and the two active-ink rules)
+
+```css
+.gnav-selector-fill {
+  display: block;
+  width: 100%;
+  height: 100%;
+  box-sizing: border-box;
+  border-radius: 999px;                                   /* 42px tall: 21, concentric with the 25 bar (C6) */
+  background-color: var(--island-lens-bg);
+  border: 1px solid var(--island-lens-rim);
+  border-top-color: var(--island-lens-rim-top);
+  box-shadow: var(--island-lens-highlight), var(--island-lens-shadow);
+  transform-origin: 50% 50%;
+  /* release: settle back on the glide curve */
+  transition: transform 260ms var(--ease-glide),
+              background-color 260ms var(--ease-glide),
+              border-top-color 260ms var(--ease-glide);
+  /* no backdrop-filter, ever: see 9.1 */
+}
+
+/* Lift (the droplet) while the ACTIVE tab is held. Pressing another tab
+   keeps its own .94 pill press (C7), and the lens answers by gliding on
+   release. :has() is iOS 15.4+ / Chrome 105+; below that, no lift, nothing
+   breaks. */
+.gnav-bottom:has(.gnav-tab.active:active) .gnav-selector-fill {
+  transform: scale(1.05, 1.07);
+  background-color: var(--island-lens-bg-lift);
+  border-top-color: var(--island-lens-rim-top-lift);
+  transition-duration: 120ms;
+  transition-timing-function: ease-out;
+}
+/* The glyph under the droplet holds still rather than shrinking against a
+   growing lens. */
+.gnav-tab.active:active .gnav-tab-pill { transform: none; }
+
+/* Travel: the shipped stretch (QA Q6 timing) now also lifts the glass at
+   its peak, so the lens reads as a droplet in motion and settles before it lands. */
+.gnav-selector-fill.is-stretching { animation: gnav-lens-stretch 380ms ease-in-out; }
+@keyframes gnav-lens-stretch {
+  0%   { transform: scaleX(1);    background-color: var(--island-lens-bg);      border-top-color: var(--island-lens-rim-top); }
+  18%  { transform: scaleX(1.10); background-color: var(--island-lens-bg-lift); border-top-color: var(--island-lens-rim-top-lift); }
+  60%, 100% { transform: scaleX(1); background-color: var(--island-lens-bg);   border-top-color: var(--island-lens-rim-top); }
+}
+
+/* Active ink: one rule, both materials (replaces .gnav-tab.active primary and
+   the glass --glass-island-active rule). */
+.gnav-tab.active { color: var(--island-lens-ink); }
+```
+
+**Fit check.**
+- Lift: the 42px lens becomes 44.9px, leaving 1.5px of clearance inside the 48px tab row. At 430px the 95px lens grows 2.4px a side, against the 4px end-tab clearance, so nothing clips.
+- `overflow: hidden` on the bar stays as the backstop.
+
+**Reduced motion** (extends the existing block; the global rule already zeroes durations):
+
+```css
+@media (prefers-reduced-motion: reduce) {
+  :root:not([data-motion="full"]) .gnav-bottom:has(.gnav-tab.active:active) .gnav-selector-fill { transform: none; }
+}
+:root[data-motion="reduced"] .gnav-bottom:has(.gnav-tab.active:active) .gnav-selector-fill { transform: none; }
+```
+
+- The press keeps its instant colour lift, because a colour change is not motion. There is no scale, no stretch (already `animation: none`) and no glide.
+
+**Forced colours** (extends the existing rule; keeps the 2px Highlight ring):
+
+```css
+@media (forced-colors: active) {
+  .gnav-selector-fill { forced-color-adjust: none; background: Canvas; border: 0; box-shadow: inset 0 0 0 2px Highlight; }
+  .gnav-bottom:has(.gnav-tab.active:active) .gnav-selector-fill { background: Canvas; transform: none; }
+  .gnav-tab.active { color: Highlight; }
+}
+```
+
+### 9.4 States at a glance
+
+| State | Lens |
+|---|---|
+| Glass bar (Today), light | Green 20% glass, white specular top rim .85, inner white highlight, green-ink depth shadow. Ink `#14532d` |
+| Glass bar (Today), dark | Green 22% glass, white top rim .30, faint inner highlight, black depth shadow. Ink `#4ade80` |
+| Solid bar (other tabs) | Identical lens, the same per theme. Only the bar behind it differs (C2 fades the bar) |
+| Active tab held | Scale 1.05 × 1.07, tint +8 points, rim to its lift value; 120ms in, 260ms back |
+| Gliding | Stretch to 1.10 with the same lift at 18%, settled by 60% |
+| `data-transparency="reduced"` | Opaque flattened green (`#173b24` / `#d0f1dc`), `--color-border-strong` rim, no highlight, no shadow, no colour lift; scale lift kept unless motion is reduced |
+| Forced colours | Canvas with a 2px Highlight ring, Highlight ink |
+| Reduced motion | No glide, stretch or scale. Colour lift on press is instant |
+| No active tab (a route no tab owns) | Hidden, as shipped (opacity 180ms) |
+| Coach unread badge | Unchanged. It sits on the pill above the lens (tabs are z-index 1) |
+
+### 9.5 Contrast (GPU Chromium, measured by QA before the founder sees it)
+
+- **Launch flags:** `--use-angle=metal --enable-gpu --ignore-gpu-blocklist`, headed or `headless=new` with the GPU. The default headless renderer does not draw backdrop blur, and its numbers are not valid.
+- **Floors:**
+  - Active **label**: ≥4.5:1 against the lens pixels directly behind it.
+  - Active **icon**: ≥3:1.
+  - Inactive labels: unchanged, ≥4.5:1.
+- **Where:** 320/375/430 × light/dark × glass (Today, at scroll-top and max scroll, on a populated day) and solid (Progress). Each is checked at rest, held (lift) and at the stretch peak (t≈70ms), plus `data-transparency="reduced"` in both themes.
+- **Designer's estimate** (to be replaced by measurement):
+  - Dark at rest: about 6.3:1. Light at rest: about 6.2:1.
+  - Light lifted: about 6.7:1.
+  - Opaque fallback: about 7.1 (dark) and 7.5 (light).
+- **If a floor fails:**
+  - Dark: lower `--island-lens-bg` and `-lift` by .04 each, and stop at `.16 / .22`.
+  - Light: lower the inner highlight alpha to .35 first, then the tint by .04.
+  - Re-measure after each step. Ink values stay fixed.
+
+### 9.6 QA additions to §6
+
+| Check | Pass when |
+|---|---|
+| Lens rest, 3 widths × 2 themes × glass/solid | Rim top brighter than the sides; inner highlight visible in light; depth shadow visible in dark; no blur inside the lens (compare against a frame with `backdrop-filter` toggled on the island: the lens must not double-blur) |
+| Held active tab, 375 both themes | Lens grows and brightens, glyph steady, 1px or more clearance top and bottom, end tabs unclipped |
+| Held inactive tab | That pill presses to .94; the lens does not lift |
+| Glide frames 0/60/120/190/280/400ms, Today→Progress dark + light | Lift peaks near 70ms and settles by about 230ms; lens identical before and after the material change; ink identical |
+| `data-transparency="reduced"` (Chromium emulation + iOS sim Reduce Transparency / Increase Contrast, toggled live) | Opaque flat green, strong rim, no highlight or shadow, on every tab |
+| Forced colours | 2px Highlight ring on Canvas, Highlight ink, no lift colour |
+| Reduced motion | No scale, stretch or glide; instant colour lift on press |
+| iOS sim | `:active` fires in WKWebView (AC 10). If it does not, the lift is simply absent; report it, do not add JS |
+| Tests | Update `islandSelector` / CSS tests: no `backdrop-filter` on `.gnav-selector-fill`; `--glass-island-active` retired; the keyframe percentages 18 / 60 unchanged |
+
+### 9.7 Defaults chosen (no founder question blocks the build)
+
+- **The lens lifts only when the active tab is held, not on any press.** Default: active only. Pressing another tab already gets the .94 pill press and then the glide, and a lens lifting on the wrong tab would point at the page you are leaving.
+- **No drag-to-switch.** Apple's droplet follows a finger dragged along the bar. That is a gesture (behaviour), so it is out of a look-only change. It can be raised later as its own feature.
+- **Same lens on the solid bar.** One look across all tabs, so nothing changes mid-glide.
+
+### 9.8 Design-system edits on build
+
+- **Token table:** add the eight `--island-lens-*` tokens with both themes and the two opaque overrides; retire `--glass-island-active`.
+- **D shape note:** "the tab bar's selection is a tinted glass lens (colour in the glass, specular top rim, inner highlight, depth shadow, no blur of its own), concentric with the bar; the one tinted glass control in the bar."
+- **B4:** a line under layer 3: "A control inside a glass bar never takes its own `backdrop-filter`. It is the bar's Backdrop Root child and would blur only the bar."
