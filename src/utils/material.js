@@ -70,3 +70,53 @@ export function applyMaterial(on, root = typeof document !== 'undefined' ? docum
 export function isGlassOn(root = typeof document !== 'undefined' ? document.documentElement : undefined) {
   return root?.getAttribute?.(MATERIAL_ATTR) === GLASS
 }
+
+// ---- The app-wide transparency signal (island-glass C1) -------------------
+// `data-material` is per page (Today only). `data-transparency="reduced"` is
+// app-wide: it is how chrome that is on screen on EVERY page (the island)
+// hears that the reader asked for less transparency or more contrast, on
+// Progress, Coach and Profile as well as on Today. CSS keys the opaque
+// island on this attribute alone (no media-query copy: it lost to the light
+// theme rule on specificity, island-glass/spec.md change 1).
+export const TRANSPARENCY_ATTR = 'data-transparency'
+export const REDUCED = 'reduced'
+
+// Pure: is the reader asking for opaque chrome? The same four signals that
+// turn the page glass off. Missing backdrop-filter support is deliberately
+// NOT one of them: that is a browser limit, not a reader's preference, and
+// the island's fill already carries legibility without the blur.
+export function shouldReduceTransparency({ reducedTransparency = false, moreContrast = false, forcedColors = false, nativeReduceTransparency = false } = {}) {
+  return Boolean(reducedTransparency || moreContrast || forcedColors || nativeReduceTransparency)
+}
+
+// Writes the signal. Returns the value written ('reduced' or null).
+export function applyTransparency(reduced, root = typeof document !== 'undefined' ? document.documentElement : undefined) {
+  if (!root) return null
+  if (reduced) { root.setAttribute(TRANSPARENCY_ATTR, REDUCED); return REDUCED }
+  root.removeAttribute(TRANSPARENCY_ATTR)
+  return null
+}
+
+// Mounted once, in main.jsx before the first render, so the island is never
+// painted translucent for a reader who asked for opaque (iOS Reduce
+// Transparency is the exception: it arrives from the native bridge a tick
+// after start-up, there is no synchronous way to read it). Follows the media
+// queries and the native setting live. Returns an unsubscribe function.
+export function initTransparencyWatcher({
+  win = typeof window !== 'undefined' ? window : undefined,
+  root = typeof document !== 'undefined' ? document.documentElement : undefined,
+  watchNative,
+} = {}) {
+  let native = false
+  const write = () => applyTransparency(shouldReduceTransparency({ ...readMaterialPrefs(win), nativeReduceTransparency: native }), root)
+  write()
+  const lists = win?.matchMedia
+    ? [REDUCED_TRANSPARENCY_QUERY, MORE_CONTRAST_QUERY, FORCED_COLORS_QUERY].map(q => { try { return win.matchMedia(q) } catch { return null } }).filter(Boolean)
+    : []
+  lists.forEach(l => l.addEventListener?.('change', write))
+  const stopNative = watchNative ? watchNative((on) => { native = on; write() }) : () => {}
+  return () => {
+    lists.forEach(l => l.removeEventListener?.('change', write))
+    stopNative?.()
+  }
+}
