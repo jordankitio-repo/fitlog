@@ -4,11 +4,11 @@ import {
   REDUCED_TRANSPARENCY_QUERY, MORE_CONTRAST_QUERY,
 } from '../utils/material'
 
-// Turns the glass material on for as long as `active` (the Today tab is on
+// Turns the glass material on for as long as `active` (a glass route is on
 // screen) and the reader has not asked for less transparency or more
 // contrast. Follows the OS settings live: flipping Increase Contrast while the
 // app is open drops to solid at once. Returns whether glass is on, so the page
-// can mount its ambient layer only then.
+// can mount its ambient layer only then. One caller: the App shell.
 export function useGlassMaterial(active) {
   const [prefs, setPrefs] = useState(() => readMaterialPrefs())
 

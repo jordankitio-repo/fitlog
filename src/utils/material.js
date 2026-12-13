@@ -12,9 +12,11 @@
 // rebuild for now (architecture-review.md, apple-design §4); it goes to the
 // WCAG phase. `nativeReduceTransparency` is the seam it would plug into.
 //
-// Scope: Today only, for now (B4 "Coach pages are not glass until the founder
-// says so"). The Today page turns the switch on while it is the tab on screen
-// and off when it is not.
+// Scope: the client and solo tab pages, Today (/log) and Progress (/). B4:
+// "Coach pages are not glass until the founder says so", and `/` is the
+// coach's roster for a coach, so the role is part of the test. ONE owner
+// turns the switch: the App shell (App.jsx), from `glassRoute`, so two kept
+// tabs never hand the attribute to each other.
 
 export const MATERIAL_ATTR = 'data-material'
 export const GLASS = 'glass'
@@ -46,4 +48,13 @@ export function applyMaterial(on, root = typeof document !== 'undefined' ? docum
   if (on) { root.setAttribute(MATERIAL_ATTR, GLASS); return GLASS }
   root.removeAttribute(MATERIAL_ATTR)
   return null
+}
+
+// Pure: does this route render on glass? Only Today and Progress, and only
+// for the tracked roles. A coach on `/` is the roster (solid). No role (no
+// profile yet, or signed out on the landing) is never glass.
+export const GLASS_PATHS = ['/', '/log']
+export function glassRoute({ path, role } = {}) {
+  if (!role || role === 'coach') return false
+  return GLASS_PATHS.includes(path)
 }
