@@ -8,6 +8,7 @@ import Avatar from './Avatar'
 import { useMediaQuery } from '../hooks/useMediaQuery'
 import { useCoachUnread } from '../hooks/useCoachUnread'
 import { CountBadge } from './ui'
+import { measureLens, nextSelector } from '../utils/islandSelector'
 
 function NavIcon({ label, size = 19 }) {
   const p = { width: size, height: size, viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', strokeWidth: 2, strokeLinecap: 'round', strokeLinejoin: 'round', 'aria-hidden': true, className: 'gnav-mitem-icon' }
@@ -87,12 +88,14 @@ function NavBar({ profile }) {
         { to: '/profile', label: 'Profile' },
       ]
 
-  // The bottom bar's selector: ONE pill that glides to the selected tab, the
+  // The bottom bar's selector: ONE lens that glides to the selected tab, the
   // way iOS's tab bar moves its selection, rather than one pill per tab that
-  // fades out in one place and in at another. Measured from the selected
-  // tab's own pill, so it lands exactly where that pill sits whatever the bar
-  // width or the number of tabs. It snaps into place on first paint (no
-  // glide from nowhere) and glides from then on.
+  // fades out in one place and in at another. Since island-glass (option B)
+  // it is the iOS 26 lens around icon AND label, measured from the selected
+  // tab itself and inset to sit concentric with the capsule bar, so it lands
+  // exactly whatever the bar width or the number of tabs. It snaps into place
+  // on first paint (no glide from nowhere), glides from then on, and
+  // stretches along its travel on each tab change (utils/islandSelector.js).
   const barRef = useRef(null)
   const activeIndex = links.findIndex(l => isActive(l.to, location.pathname))
   const [selector, setSelector] = useState(null)
@@ -100,14 +103,14 @@ function NavBar({ profile }) {
     const bar = barRef.current
     if (!isMobile || !bar) return undefined
     const place = () => {
-      const pill = bar.querySelectorAll('.gnav-tab-pill')[activeIndex]
-      if (!pill) { setSelector(s => (s ? { ...s, hidden: true } : null)); return }
-      const b = bar.getBoundingClientRect()
-      const r = pill.getBoundingClientRect()
+      const tab = bar.querySelectorAll('.gnav-tab')[activeIndex]
       // No glide while the launch splash is still up: the landing redirect
       // (Progress to Today) happens under it and must not be seen sliding.
       const launching = Boolean(document.getElementById('splash'))
-      setSelector(s => ({ x: r.left - b.left, y: r.top - b.top, w: r.width, h: r.height, hidden: false, glide: Boolean(s) && !launching }))
+      const lens = tab
+        ? measureLens(tab.getBoundingClientRect(), bar.getBoundingClientRect(), bar.clientLeft, bar.clientTop)
+        : null
+      setSelector(s => nextSelector(s, { lens, index: activeIndex, launching }))
     }
     place()
     const ro = new ResizeObserver(place)
@@ -169,7 +172,16 @@ function NavBar({ profile }) {
                 transform: `translate(${selector.x}px, ${selector.y}px)`,
                 opacity: selector.hidden ? 0 : 1,
               }}
-            />
+            >
+              {/* The fill is its own element so the stretch scales the fill,
+                  never the tabs' icon or label (they paint above it). Keyed
+                  on the stretch count: a new key remounts it and replays the
+                  keyframe on every tab change. */}
+              <span
+                key={selector.stretch}
+                className={`gnav-selector-fill${selector.stretch > 0 ? ' is-stretching' : ''}`}
+              />
+            </span>
           )}
           {links.map((l) => {
             const active = isActive(l.to, location.pathname)

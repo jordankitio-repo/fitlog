@@ -92,6 +92,68 @@ describe('old Safari (iOS deployment target 15)', () => {
   })
 })
 
+describe('the island (docs/features/island-glass)', () => {
+  const island = blocks.filter(b => b.sel.split(',').some(x => /\.gnav-bottom$/.test(x.trim())))
+
+  it('every island backdrop-filter, none included, is prefixed first with the same value (AC 16)', () => {
+    const withBlur = island.filter(b => /backdrop-filter/.test(b.body))
+    // base, glass, data-transparency, forced colours
+    expect(withBlur.length).toBeGreaterThanOrEqual(4)
+    for (const { sel, body } of withBlur) {
+      const w = body.match(/-webkit-backdrop-filter:\s*([^;]+);/)
+      const u = body.match(/(^|[\s;])backdrop-filter:\s*([^;]+);/)
+      expect(w, `${sel}: no -webkit- line`).not.toBeNull()
+      expect(u, `${sel}: no unprefixed line`).not.toBeNull()
+      expect(body.indexOf(w[0]), `${sel}: -webkit- must come first`).toBeLessThan(body.indexOf(u[0].trim()))
+      expect(w[1].trim(), sel).toBe(u[2].trim())
+      expect(w[1], `${sel}: literal, not var()`).not.toMatch(/var\(/)
+    }
+  })
+
+  it('goes opaque on the app-wide signal alone, after the theme and glass rules (C1)', () => {
+    const sel = ':root[data-transparency="reduced"] .gnav-bottom'
+    const op = bodiesFor(s => s === sel)
+    expect(op).toHaveLength(1)
+    expect(op[0].body).toMatch(/-webkit-backdrop-filter:\s*none/)
+    expect(op[0].body).toMatch(/background-color:\s*var\(--color-surface\)/)
+    expect(op[0].body).toMatch(/border-color:\s*var\(--color-border-strong\)/)
+    expect(op[0].body).toMatch(/border-top-color:\s*var\(--color-border-strong\)/)
+    // Equal specificity (0,3,0): source order must put it last.
+    const at = index.indexOf(sel + ' {')
+    expect(at).toBeGreaterThan(index.indexOf(':root[data-theme="light"] .gnav-bottom {'))
+    expect(at).toBeGreaterThan(index.indexOf(':root[data-material="glass"] .gnav-bottom {'))
+    // No media-query copy (it lost to the light theme on specificity).
+    expect(index).not.toMatch(/@media \(prefers-reduced-transparency[^{]*\{\s*\.gnav-bottom/)
+    expect(index).not.toMatch(/@media \(prefers-contrast[^{]*\{\s*\.gnav-bottom/)
+  })
+
+  it('fades its material with the glide and never transitions the blur (C2)', () => {
+    const base = bodiesFor(s => s === '.gnav-bottom').find(b => /transition/.test(b.body))
+    expect(base).toBeTruthy()
+    const t = base.body.match(/transition:([^;]+);/)[1]
+    expect(t).toMatch(/background-color 380ms var\(--ease-glide\)/)
+    expect(t).toMatch(/border-color 380ms var\(--ease-glide\)/)
+    expect(t).toMatch(/box-shadow 380ms var\(--ease-glide\)/)
+    for (const b of island) expect(b.body, b.sel).not.toMatch(/transition[^;]*(filter|all)/)
+  })
+
+  it('uses the shadow token and a top-lit edge in glass only (C5)', () => {
+    expect(bodiesFor(s => s === '.gnav-bottom').some(b => /box-shadow:\s*var\(--shadow-island\)/.test(b.body))).toBe(true)
+    expect((index.match(/--shadow-island:/g) || []).length).toBe(2)
+    const top = island.filter(b => /var\(--glass-island-border-top\)/.test(b.body))
+    expect(top.map(b => b.sel)).toEqual([':root[data-material="glass"] .gnav-bottom'])
+  })
+
+  it('stretches only the lens fill, and never under reduced motion (Q2)', () => {
+    expect(bodiesFor(s => s === '.gnav-selector-fill.is-stretching')[0].body).toMatch(/animation: gnav-lens-stretch 380ms/)
+    expect(index).toMatch(/:root\[data-motion="reduced"\] \.gnav-selector-fill\.is-stretching \{ animation: none; \}/)
+    expect(index).toMatch(/@media \(prefers-reduced-motion: reduce\) \{\s*:root:not\(\[data-motion="full"\]\) \.gnav-selector-fill\.is-stretching \{ animation: none; \}/)
+    for (const b of blocks) {
+      if (/gnav-lens-stretch/.test(b.body)) expect(b.sel).toMatch(/\.gnav-selector-fill/)
+    }
+  })
+})
+
 describe('glass only under the switch', () => {
   it('every glass sheet token and panel material sits under :root[data-material="glass"]', () => {
     for (const { sel, body } of blocks) {

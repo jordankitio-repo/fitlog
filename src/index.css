@@ -44,6 +44,9 @@
   --color-control-border: rgba(255, 255, 255, 0.16);
   --shadow-card: 0 1px 3px rgba(0, 0, 0, 0.4);
   --shadow-dropdown: 0 12px 32px rgba(0, 0, 0, 0.5);
+  /* The floating tab bar (island-glass C5). Dark needs a far higher alpha than
+     light to read at all on a near-black ground. */
+  --shadow-island: 0 8px 28px rgba(0, 0, 0, 0.45), 0 1px 2px rgba(0, 0, 0, 0.30);
   /* ── Raised control surfaces ──────────────────────────────────────────
      The recipe both Vercel's and Cloudflare's dashboards use, and the thing
      that separates a control that feels pressable from a flat outline: a
@@ -297,6 +300,7 @@
   /* Softer, cooler shadow so white cards lift gently instead of looking smudged. */
   --shadow-card: 0 1px 3px rgba(16, 24, 40, 0.08), 0 1px 2px rgba(16, 24, 40, 0.04);
   --shadow-dropdown: 0 12px 32px -8px rgba(16, 24, 40, 0.18), 0 2px 6px rgba(16, 24, 40, 0.06);
+  --shadow-island: 0 8px 24px -6px rgba(16, 24, 40, 0.20), 0 1px 3px rgba(16, 24, 40, 0.08);
   --control-sheen: linear-gradient(180deg, rgba(255, 255, 255, 0.3) 0%, rgba(255, 255, 255, 0) 100%);
   --control-bg: #ffffff;
   --control-bg-hover: #f4f6f4;
@@ -347,6 +351,7 @@
   --glass-card-border-top: rgba(255, 255, 255, 0.15);
   --glass-island-bg: rgba(20, 20, 20, 0.18);
   --glass-island-border: rgba(255, 255, 255, 0.12);
+  --glass-island-border-top: rgba(255, 255, 255, 0.22);
   --glass-pinned-bg: rgba(23, 23, 23, 0.72);
   --glass-pinned-accent-bg: rgba(22, 101, 52, 0.80);
   --glass-pinned-border: rgba(255, 255, 255, 0.14);
@@ -398,6 +403,7 @@
   --glass-card-border-top: rgba(255, 255, 255, 0.95);
   --glass-island-bg: rgba(255, 255, 255, 0.22);
   --glass-island-border: rgba(255, 255, 255, 0.50);
+  --glass-island-border-top: rgba(255, 255, 255, 0.90);
   --glass-pinned-bg: rgba(255, 255, 255, 0.72);
   --glass-pinned-accent-bg: rgba(20, 83, 45, 0.80);
   --glass-pinned-border: rgba(255, 255, 255, 0.50);
@@ -1870,18 +1876,32 @@ nav a:hover {
   z-index: 100;
   display: flex;
   align-items: stretch;
-  border-radius: 22px;
+  /* A capsule (island-glass option B, iOS 26's tab bar): 999px on a 50px bar
+     is a 25px radius, and the selection lens inside is concentric with it. */
+  border-radius: 999px;
   /* rgba first: WebKit before Safari 16.2 has no color-mix() and drops that
      line, and the iOS target is 15, so on 15.0 to 16.1 the island was
      transparent. The rgba is the same colour (--color-surface at 82%). */
   background-color: rgba(20, 20, 20, 0.82);
   background-color: color-mix(in srgb, var(--color-surface) 82%, transparent);
-  backdrop-filter: blur(20px) saturate(180%);
+  /* Prefixed line FIRST (index.css "Glass blur in the build"): written the
+     other way round, the build kept only the prefixed form and Chromium and
+     Android shipped this bar with no blur (island-glass F3 / AC 16). */
   -webkit-backdrop-filter: blur(20px) saturate(180%);
+  backdrop-filter: blur(20px) saturate(180%);
   border: 1px solid var(--color-border);
   /* A detached object needs a real shadow to sit above the page rather than
-     float ambiguously in it. Still soft -- the blur does most of the work. */
-  box-shadow: 0 6px 24px rgba(0, 0, 0, 0.16);
+     float ambiguously in it. Tokenized per theme: the old literal was tuned
+     for light and vanished on dark (island-glass C5). */
+  box-shadow: var(--shadow-island);
+  /* The material changes WITH the glide, not a frame before it (C2): leaving
+     or entering Today fades fill, edge and shadow over the selector's 380ms.
+     backdrop-filter is deliberately absent: it is the same in every mode, and
+     nothing animates into or out of blur. Reduced motion zeroes this, so the
+     change is instant. */
+  transition: background-color 380ms var(--ease-glide),
+              border-color 380ms var(--ease-glide),
+              box-shadow 380ms var(--ease-glide);
   /* So an active tab's pill cannot paint outside the rounded container. */
   overflow: hidden;
 }
@@ -1902,9 +1922,13 @@ nav a:hover {
   padding: 4px 4px;
   color: var(--color-muted);
   text-decoration: none;
-  transition: color 0.18s ease;
+  /* The colour arrives WITH the lens (C4). CSS takes the transition from the
+     state being entered: leaving is quick and out of the way, arriving lands
+     with the 380ms glide instead of turning green before the lens is there. */
+  transition: color 160ms ease;
   -webkit-tap-highlight-color: transparent;
 }
+.gnav-tab.active { transition: color 300ms var(--ease-glide); }
 .gnav-tab .gnav-mitem-icon { color: currentColor; flex: 0 0 auto; }
 .gnav-tab-pill {
   display: flex;
@@ -1916,26 +1940,60 @@ nav a:hover {
   height: 26px;
   border-radius: 999px;
   background-color: transparent;
-  transition: background-color 0.2s cubic-bezier(0.16, 1, 0.3, 1),
-              transform 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+  /* Press (C7): a lighter, quicker scale than the old .90, which read as a
+     jump on a 22px glyph. 90ms in, 260ms back out on the glide curve. Only
+     the pill (icon + badge) moves; the label and the lens stay put. */
+  transition: transform 260ms var(--ease-glide);
 }
-.gnav-tab:active .gnav-tab-pill { transform: scale(0.9); }
+.gnav-tab:active .gnav-tab-pill {
+  transform: scale(0.94);
+  transition-duration: 90ms;
+  transition-timing-function: ease-out;
+}
 .gnav-tab.active { color: var(--color-primary); }
 /* The selected tab's tint is ONE element, .gnav-selector, that glides from
-   tab to tab (NavBar measures where). The pills themselves stay transparent:
-   they keep the icon, the badge's anchor and the press scale. */
+   tab to tab (NavBar measures where). Since island-glass option B it is
+   iOS 26's lens: around icon AND label, the tab inset 3px, 42px tall, so
+   999px makes it a 21px radius, concentric with the 25px capsule bar
+   (25 - 1 border - 3 inset). The pills stay transparent: they keep the icon,
+   the badge's anchor and the press scale. */
 .gnav-selector {
   position: absolute; top: 0; left: 0;
+  pointer-events: none;
+}
+/* The tint lives on an inner fill so the glide stretch can scale it without
+   touching the tabs (they paint above, z-index 1). */
+.gnav-selector-fill {
+  display: block;
+  width: 100%;
+  height: 100%;
   border-radius: 999px;
   background-color: var(--color-primary-dim);
-  pointer-events: none;
 }
 /* Gliding, on the curve the sheets and pushed pages use. A touch over a
    third of a second: long enough to read as travel from one tab to the
    next, short enough that a quick second tap never waits on it. */
 .gnav-selector.is-gliding {
-  transition: transform 380ms cubic-bezier(0.32, 0.72, 0, 1), width 380ms cubic-bezier(0.32, 0.72, 0, 1), opacity 180ms ease;
+  transition: transform 380ms var(--ease-glide), width 380ms var(--ease-glide), opacity 180ms ease;
 }
+/* The liquid stretch (founder Q2, 2026-12-13): the lens widens along its
+   travel and settles, over the same 380ms as the glide, peaking at 40%. The
+   web stand-in for iOS's morph. 10% on a ~81px lens is ~8px, and the 21px
+   corners go to ~23 by 21 at the peak, which still reads round. NavBar
+   remounts the fill on each tab change to replay it; never on first paint
+   or under the launch splash. Off under reduced motion (below). */
+.gnav-selector-fill.is-stretching {
+  animation: gnav-lens-stretch 380ms ease-in-out;
+}
+@keyframes gnav-lens-stretch {
+  0%   { transform: scaleX(1); }
+  40%  { transform: scaleX(1.10); }
+  100% { transform: scaleX(1); }
+}
+@media (prefers-reduced-motion: reduce) {
+  :root:not([data-motion="full"]) .gnav-selector-fill.is-stretching { animation: none; }
+}
+:root[data-motion="reduced"] .gnav-selector-fill.is-stretching { animation: none; }
 :root[data-theme="light"] .gnav-bottom {
   background-color: rgba(251, 252, 251, 0.82);
   background-color: color-mix(in srgb, var(--color-surface) 82%, transparent);
@@ -1946,8 +2004,45 @@ nav a:hover {
 :root[data-material="glass"] .gnav-bottom {
   background-color: var(--glass-island-bg);
   border-color: var(--glass-island-border);
+  /* Top-lit, the same edge language as the glass cards (B4, C5): one brighter
+     top edge, per-side colour, never a gradient. Glass only: on the solid
+     bar a white top line reads as a bevel. */
+  border-top-color: var(--glass-island-border-top);
   -webkit-backdrop-filter: blur(20px) saturate(180%); /* = --glass-blur, written out, prefixed line FIRST: see index.css "Glass blur in the build" */
   backdrop-filter: blur(20px) saturate(180%);
+}
+/* Reduce Transparency, Increase Contrast, forced colours (C1): the island goes
+   opaque on EVERY page. Keyed on the app-wide signal alone, written by
+   utils/material.js before first render. After the light-theme and glass
+   rules: equal specificity (0,3,0), so source order decides. The shadow
+   stays; the top-lit edge is cancelled. */
+:root[data-transparency="reduced"] .gnav-bottom {
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  background-color: var(--color-surface);
+  border-color: var(--color-border-strong);
+  border-top-color: var(--color-border-strong);
+}
+/* Windows high contrast: the UA keeps our alpha and our blur, so the bar
+   steps aside itself. System colours only. The lens is a Highlight ring on
+   Canvas, not a 25% Highlight wash: the active label is Highlight too and
+   sits inside the lens (option B), and a wash under it would cut its
+   contrast. */
+@media (forced-colors: active) {
+  .gnav-bottom {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    background: Canvas;
+    border: 1px solid CanvasText;
+    box-shadow: none;
+  }
+  .gnav-tab { color: CanvasText; }
+  .gnav-tab.active { color: Highlight; }
+  .gnav-selector-fill {
+    forced-color-adjust: none;
+    background: Canvas;
+    box-shadow: inset 0 0 0 2px Highlight;
+  }
 }
 /* The bar is the selector's frame; the tabs paint over it. */
 .gnav-bottom { isolation: isolate; }
@@ -1963,6 +2058,9 @@ nav a:hover {
   line-height: 1;
 }
 .gnav-tab.active .gnav-tab-label { font-weight: 650; }
+/* The label follows the tab's colour; weight 500 to 650 stays instant (C4),
+   a weight cannot tween without reflow. */
+.gnav-tab-label { transition: none; }
 
 /* Pad trailing content clear of the fixed bottom bar (and lift the client
    chat FAB above it) whenever the bar is on screen. */
