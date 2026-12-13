@@ -144,6 +144,25 @@ describe('the island (docs/features/island-glass)', () => {
     expect(top.map(b => b.sel)).toEqual([':root[data-material="glass"] .gnav-bottom'])
   })
 
+  it('does not scale the press under reduced motion (AC 13)', () => {
+    expect(index).toMatch(/:root\[data-motion="reduced"\] \.gnav-tab:active \.gnav-tab-pill \{ transform: none; \}/)
+    expect(index).toMatch(/:root:not\(\[data-motion="full"\]\) \.gnav-tab:active \.gnav-tab-pill \{ transform: none; \}/)
+  })
+
+  it('takes the active ink from a glass token that exists in both themes', () => {
+    expect(bodiesFor(s => s === ':root[data-material="glass"] .gnav-tab.active')[0].body).toMatch(/color:\s*var\(--glass-island-active\)/)
+    expect((index.match(/--glass-island-active:/g) || []).length).toBe(2)
+  })
+
+  it('keeps the global link hover rules off the tabs, at their old specificity', () => {
+    // iOS keeps :hover on the last tapped element; these rules would stick to
+    // the tab just tapped and override its colour timing and glass ink.
+    expect(index).toMatch(/\ba:where\(:not\(\.gnav-tab\)\):hover \{/)
+    expect(index).toMatch(/\bnav a:where\(:not\(\.gnav-tab\)\):hover \{/)
+    expect(index).not.toMatch(/(^|\n)a:hover \{/)
+    expect(index).not.toMatch(/(^|\n)nav a:hover \{/)
+  })
+
   it('stretches only the lens fill, and never under reduced motion (Q2)', () => {
     expect(bodiesFor(s => s === '.gnav-selector-fill.is-stretching')[0].body).toMatch(/animation: gnav-lens-stretch 380ms/)
     expect(index).toMatch(/:root\[data-motion="reduced"\] \.gnav-selector-fill\.is-stretching \{ animation: none; \}/)

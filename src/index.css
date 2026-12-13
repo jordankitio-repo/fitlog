@@ -349,9 +349,15 @@
   --glass-card-bg: rgba(26, 26, 26, 0.45);
   --glass-card-border: rgba(255, 255, 255, 0.06);
   --glass-card-border-top: rgba(255, 255, 255, 0.15);
-  --glass-island-bg: rgba(20, 20, 20, 0.18);
+  /* .30, was .18: on a populated day meal names and kcal read through the
+     bar (island-glass C8, measured 2026-12-13). */
+  --glass-island-bg: rgba(20, 20, 20, 0.30);
   --glass-island-border: rgba(255, 255, 255, 0.12);
   --glass-island-border-top: rgba(255, 255, 255, 0.22);
+  /* The active tab's ink in glass (island-glass option B): the label sits ON
+     the green lens, and --color-primary measured 4.15:1 there at the worst
+     scroll. Measured, not assumed: see the island-glass build notes. */
+  --glass-island-active: #4ade80;
   --glass-pinned-bg: rgba(23, 23, 23, 0.72);
   --glass-pinned-accent-bg: rgba(22, 101, 52, 0.80);
   --glass-pinned-border: rgba(255, 255, 255, 0.14);
@@ -404,6 +410,7 @@
   --glass-island-bg: rgba(255, 255, 255, 0.22);
   --glass-island-border: rgba(255, 255, 255, 0.50);
   --glass-island-border-top: rgba(255, 255, 255, 0.90);
+  --glass-island-active: #14532d;
   --glass-pinned-bg: rgba(255, 255, 255, 0.72);
   --glass-pinned-accent-bg: rgba(20, 83, 45, 0.80);
   --glass-pinned-border: rgba(255, 255, 255, 0.50);
@@ -1615,7 +1622,11 @@ button:not(:disabled):not(.ds-control):hover {
   transition: filter 0.15s ease;
 }
 
-a:hover {
+/* Not the island's tabs (island-glass): iOS keeps :hover on the last tapped
+   element, so on a phone these hover rules stuck to the tab just tapped,
+   replacing its colour timing and its glass ink. The tab bar has no hover
+   state, as iOS's has none; the press scale is its feedback. */
+a:where(:not(.gnav-tab)):hover {
   opacity: 0.75;
   transition: opacity 0.15s ease;
 }
@@ -1769,7 +1780,7 @@ button:not(:disabled):not(.ds-control):active {
 }
 
 /* Nav link hover */
-nav a:hover {
+nav a:where(:not(.gnav-tab)):hover {
   color: var(--color-primary) !important;
   opacity: 1;
   transition: color 0.15s ease;
@@ -1990,10 +2001,15 @@ nav a:hover {
   40%  { transform: scaleX(1.10); }
   100% { transform: scaleX(1); }
 }
+/* Reduced motion: no stretch, and no press scale either (the global rule
+   only zeroes the duration, which would make the press an instant jump).
+   The colour change on navigation is the feedback. */
 @media (prefers-reduced-motion: reduce) {
   :root:not([data-motion="full"]) .gnav-selector-fill.is-stretching { animation: none; }
+  :root:not([data-motion="full"]) .gnav-tab:active .gnav-tab-pill { transform: none; }
 }
 :root[data-motion="reduced"] .gnav-selector-fill.is-stretching { animation: none; }
+:root[data-motion="reduced"] .gnav-tab:active .gnav-tab-pill { transform: none; }
 :root[data-theme="light"] .gnav-bottom {
   background-color: rgba(251, 252, 251, 0.82);
   background-color: color-mix(in srgb, var(--color-surface) 82%, transparent);
@@ -2061,6 +2077,8 @@ nav a:hover {
 /* The label follows the tab's colour; weight 500 to 650 stays instant (C4),
    a weight cannot tween without reflow. */
 .gnav-tab-label { transition: none; }
+/* Glass: the active ink holds 4.5:1 on the lens over the ambient layer. */
+:root[data-material="glass"] .gnav-tab.active { color: var(--glass-island-active); }
 
 /* Pad trailing content clear of the fixed bottom bar (and lift the client
    chat FAB above it) whenever the bar is on screen. */
