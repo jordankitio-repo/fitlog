@@ -4,6 +4,7 @@ import { act, createElement } from 'react'
 import { createRoot } from 'react-dom/client'
 import { shouldUseGlass, readMaterialPrefs, applyMaterial, MATERIAL_ATTR } from './material'
 import { useGlassMaterial } from '../hooks/useGlassMaterial'
+import { watchNativeReduceTransparency } from './nativeTransparency'
 
 describe('shouldUseGlass (B4 fallback)', () => {
   it('is glass by default on an active page', () => {
@@ -15,17 +16,30 @@ describe('shouldUseGlass (B4 fallback)', () => {
   it('falls back to solid for each trigger', () => {
     expect(shouldUseGlass({ reducedTransparency: true })).toBe(false)
     expect(shouldUseGlass({ moreContrast: true })).toBe(false)
+    expect(shouldUseGlass({ forcedColors: true })).toBe(false)
+    expect(shouldUseGlass({ noBackdrop: true })).toBe(false)
     expect(shouldUseGlass({ nativeReduceTransparency: true })).toBe(false)
   })
 })
 
 describe('readMaterialPrefs', () => {
-  it('reads both media queries', () => {
-    const win = { matchMedia: (q) => ({ matches: q.includes('contrast') }) }
-    expect(readMaterialPrefs(win)).toEqual({ reducedTransparency: false, moreContrast: true })
+  it('reads all three media queries', () => {
+    const win = { matchMedia: (q) => ({ matches: q.includes('contrast') || q.includes('forced') }) }
+    expect(readMaterialPrefs(win)).toEqual({ reducedTransparency: false, moreContrast: true, forcedColors: true, noBackdrop: false })
   })
   it('treats a missing matchMedia as no preference', () => {
-    expect(readMaterialPrefs({})).toEqual({ reducedTransparency: false, moreContrast: false })
+    expect(readMaterialPrefs({})).toEqual({ reducedTransparency: false, moreContrast: false, forcedColors: false, noBackdrop: false })
+  })
+})
+
+describe('supportsBackdrop', () => {
+  it('accepts the prefixed property alone (Safari 15-17)', () => {
+    const win = { CSS: { supports: (p) => p === '-webkit-backdrop-filter' } }
+    expect(readMaterialPrefs({ ...win }).noBackdrop).toBe(false)
+  })
+  it('falls back to solid when neither form is supported', () => {
+    const win = { CSS: { supports: () => false } }
+    expect(readMaterialPrefs(win).noBackdrop).toBe(true)
   })
 })
 
@@ -96,5 +110,43 @@ describe('useGlassMaterial', () => {
     mockMM(new Set(['(prefers-reduced-transparency: reduce)']))
     const { result } = renderHook(() => useGlassMaterial(true))
     expect(result.current).toBe(false)
+  })
+})
+
+describe('watchNativeReduceTransparency (iOS app bridge)', () => {
+  const flush = () => new Promise(r => setTimeout(r, 0))
+  function fakePlugin(initial) {
+    let cb = null
+    const removed = { n: 0 }
+    return {
+      removed,
+      emit: (v) => cb?.({ enabled: v }),
+      reduceTransparency: () => Promise.resolve({ enabled: initial }),
+      addListener: (_e, fn) => { cb = fn; return Promise.resolve({ remove: () => { removed.n++ } }) },
+    }
+  }
+  it('is a no-op in a browser', async () => {
+    const seen = []
+    const off = watchNativeReduceTransparency(v => seen.push(v), { native: false, plugin: fakePlugin(true) })
+    await flush()
+    expect(seen).toEqual([])
+    off()
+  })
+  it('reports the current value, then live changes, until unsubscribed', async () => {
+    const plugin = fakePlugin(true)
+    const seen = []
+    const off = watchNativeReduceTransparency(v => seen.push(v), { native: true, plugin })
+    await flush()
+    plugin.emit(false)
+    expect(seen).toEqual([true, false])
+    off()
+    plugin.emit(true)
+    expect(seen).toEqual([true, false])
+    expect(plugin.removed.n).toBe(1)
+  })
+  it('survives an app build without the method', async () => {
+    const off = watchNativeReduceTransparency(() => {}, { native: true, plugin: {} })
+    await flush()
+    off()
   })
 })

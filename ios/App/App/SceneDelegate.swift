@@ -95,7 +95,31 @@ public class AppearancePlugin: CAPPlugin, CAPBridgedPlugin {
     public let jsName = "Appearance"
     public let pluginMethods: [CAPPluginMethod] = [
         CAPPluginMethod(name: "setStyle", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "reduceTransparency", returnType: CAPPluginReturnPromise),
     ]
+
+    // iOS Reduce Transparency has no web signal (WebKit never shipped
+    // prefers-reduced-transparency), so the glass material (utils/material.js)
+    // asks here and listens for "reduceTransparencyChange" to drop to solid
+    // live, the way system glass does.
+    override public func load() {
+        NotificationCenter.default.addObserver(
+            self, selector: #selector(reduceTransparencyChanged),
+            name: UIAccessibility.reduceTransparencyStatusDidChangeNotification, object: nil)
+    }
+
+    deinit { NotificationCenter.default.removeObserver(self) }
+
+    @objc private func reduceTransparencyChanged() {
+        notifyListeners("reduceTransparencyChange", data: ["enabled": UIAccessibility.isReduceTransparencyEnabled])
+    }
+
+    // reduceTransparency() -> { enabled: Bool }
+    @objc func reduceTransparency(_ call: CAPPluginCall) {
+        DispatchQueue.main.async {
+            call.resolve(["enabled": UIAccessibility.isReduceTransparencyEnabled])
+        }
+    }
 
     // setStyle({ theme: 'light' | 'dark' | 'auto' }). 'auto' follows the phone.
     @objc func setStyle(_ call: CAPPluginCall) {

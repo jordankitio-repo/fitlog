@@ -1898,7 +1898,7 @@ nav a:hover {
   background-color: var(--glass-island-bg);
   border-color: var(--glass-island-border);
   backdrop-filter: var(--glass-blur);
-  -webkit-backdrop-filter: var(--glass-blur);
+  -webkit-backdrop-filter: blur(20px) saturate(180%); /* literal: = --glass-blur; old Safari drops var() in the prefixed property */
 }
 /* The bar is the selector's frame; the tabs paint over it. */
 .gnav-bottom { isolation: isolate; }
