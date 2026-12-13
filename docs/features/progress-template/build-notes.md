@@ -9,7 +9,7 @@ Sources: `design.md` §5, §6a and §7a–7g, section E (B/B/B); `team-log.md`, 
 1. **Shared glass CSS moved out of `today.css`** into `src/styles/glass.css`, which `main.jsx` imports. It holds the ambient layer, the no-top-bar padding and the head cluster, now renamed `.page-head-*`. Today looks the same.
 2. **One glass owner.** `glassRoute({ path, role })` lives in `utils/material.js`. It returns true for `/` and `/log`, and only for client or solo. It returns false for a coach on `/` (the roster) and when there is no role. `AppRoutes` owns `useGlassMaterial` and the single `<AmbientLayer />`; both were removed from `Log.jsx`.
 3. **Phone top bar hidden on `/` for client and solo** (`utils/pageChrome.hidesTopBar`, used by `NavBar`). The coach roster keeps its bar.
-4. **Title block** (6a). The h1 "Progress" is 32/600 with -0.02em tracking. Under it is the date from `toLocaleDateString(undefined, {weekday:'long', month:'short', day:'numeric'})`. On a phone, a frosted 36 bell and a 44 avatar sit 12 apart in the block. They mount only while the tab is on screen and only on a phone. On desktop the title and date sit top-left and the top bar is unchanged.
+4. **Title block** (6a). The h1 "Progress" is 32/600 with -0.02em tracking. Under it is the date from `toLocaleDateString(undefined, {weekday:'long', month:'short', day:'numeric'})`. On a phone the block's right side mounts the bell and the avatar, only while the tab is on screen. For a **client**, that is a frosted 36 bell and a 44 avatar, 12 apart. A **solo** user gets the avatar only, because NotificationCenter renders nothing for solo (deviation 3). On desktop the title and date sit top-left and the top bar is unchanged.
 5. **Lead cluster, 12 apart.** It holds the title block, then the notice group, then the streak card. The notice group (8 apart) holds the milestone, coach-ended, nudge, measurements and paused cards. The paused card sits above the streak card. Panels after the cluster are 24 apart.
 6. **Streak card.** One green see-through card (`.progress-card.is-tint-primary.progress-streak`) with three equal columns. Each label has its icon in front, in sentence case: leaf "Current streak", tree "Longest streak", calendar "Days logged". Numeral and unit are one inline run on one baseline: 32 numerals, 13 muted unit. Current streak is 600 in text colour; the other two are 500 in text-dim. The scoped modifier `.ds-statstrip.is-wrap` lets labels wrap at 320. Verified: they hold one line at 390 and wrap to two at 320, with the numerals still on one line.
 7. **Tinted family.** The milestone, notices, first-run and paused cards all take the glass base plus a flat 14% (dark) or 16% (light) tint in their own tone. The milestone lost its always-dark gradient and its `ALWAYS_DARK` literals. `ui/Notice` now paints its tint through `--notice-tint` and `data-tone`, and solid pages look the same.
@@ -85,6 +85,21 @@ Files are in `/private/tmp/claude-501/s/790624420977/scratchpad/shots/` (not com
 7. **Solo reorder at 1024 and up.** A dense grid keeps Trends and photos paired in one row whatever order the user dragged them into. The consistency card takes a full row, above the pair only if the user dragged it first. This is still an open founder question; I implemented pairing as briefed. The drag strategy stays vertical, and I did not verify a mid-drag lift in the two-column grid.
 8. **Streak icons always show.** Before, they showed only when the value was above 0, and Days logged had no glyph. The founder's spec puts an icon in front of every label.
 9. **Notice body line height** stays at the shared Notice's 1.6, not 1.5, because the inline style is shared with solid pages.
+
+## Design QA fixes (2026-12-13, design-qa.md: APPROVE WITH FIXES)
+
+1. **W/M/Y.** Confirmed after 639c8ef. At 390 light and dark, each segment is 32x26 and the selected "M" fills its cell.
+2. **"Longest streak" on one line at 390 in light and dark.** From 361px the streak labels are `nowrap` and the icon gap is 2 (was 4). They may wrap only below 361. Measured at 390 in both themes: all three labels are 14px tall (one line) with no overflow (scrollWidth equals the available 96px). At 320 they are 29px (two lines), as allowed.
+3. **Streak card horizontal padding.** It is 16 from 361px and stays 12 below that. Measured text-to-card-edge is 17 at 390 (16 plus the 1px border) and 13 at 320.
+4. **Solo consistency summary** now has `alignSelf: flex-start`, so the box hugs its content. At 1280 it is 86px tall beside the 243px heatmap.
+5. **Light 60–89% (#eab308) edge.** On light only, a 1px inset edge of 25% black is added to the heatmap cells and the legend swatch (`index.css` `.heat-cell.is-under`), and as a 1px border on graded bars (`metricBarChart.js`, `edged`). The edge measures 3.15:1 against #f8f8f4; 12% black (QA's suggestion) gave only 2.33:1, so I used 25%. This is the one exception to the chart's "no stroke" rule, scoped to that colour on light. Covered by `metricBarChart.edge.test.js`.
+7. **`.streak-unit` added to the glass text-dim override.**
+
+QA note, no change: the small "i" next to "Trends" at 1280 is the shipped InfoTip mark, which SectionHeader shows on desktop (14px badge with a 9px glyph, a sanctioned literal in design-system.md). Its press area was not re-measured.
+
+Fix 6 (founder confirmation of the app-wide compliance colours) is not a code change and stays open.
+
+Re-shoot files are in `/private/tmp/claude-501/s/790624420977/scratchpad/shots-qa/`: `client-390-light.png`, `client-390-dark.png`, `solo-1280-light.png`, `client-320-light.png` and `today-390-dark-top.png` (the Today title block, unchanged). They were taken on the same local stack that was already running. I started vite only for the shots and stopped it afterwards.
 
 ## Not verified
 

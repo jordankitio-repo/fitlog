@@ -119,6 +119,9 @@
 
 /* ---- Streak card (founder round 2 item 4; design.md 5.5) ----------------- */
 .progress-streak { padding: var(--space-16) var(--space-12); }
+/* 16 to the edge like every card from 361 up; the 12 is the 320 phone's
+   (design QA fix 3). */
+@media (min-width: 361px) { .progress-streak { padding: var(--space-16); } }
 .progress-streak .ds-statstrip { row-gap: 0; }
 /* Three equal columns with tight cell padding, so "Longest streak" holds one
    line at 390 (design.md 5.5) and only a 320-wide phone wraps it. */
@@ -140,11 +143,18 @@
 .streak-unit { font-size: var(--text-sm); font-weight: var(--weight-normal); letter-spacing: 0; color: var(--color-muted); }
 .streak-sub { margin-top: var(--space-4); font-size: var(--text-xs); color: var(--color-muted); min-height: 1em; }
 :root[data-material="glass"] .streak-label,
+:root[data-material="glass"] .streak-unit,
 :root[data-material="glass"] .streak-sub { color: var(--color-text-dim); }
 /* Labels may wrap to two lines on a narrow phone (320), never clip; the
    numerals keep one line because .ds-statcell pushes them to the cell's foot.
    Scoped modifier: the global nowrap protects other strips (arch item 6). */
 .ds-statstrip.is-wrap .ds-statcell > :first-child { white-space: normal; overflow-wrap: normal; }
+/* From 361 the streak labels hold one line (design.md 5.5): wrap is a 320
+   allowance only. Icon gap 2 buys the last pixels "Longest streak" needs. */
+@media (min-width: 361px) {
+  .progress-streak .ds-statstrip.is-wrap .ds-statcell > :first-child { white-space: nowrap; }
+  .progress-streak .streak-label { gap: var(--space-2); }
+}
 .progress-streak .ds-statcell + .ds-statcell { border-left-color: color-mix(in srgb, var(--color-border) 70%, transparent); }
 :root[data-material="glass"] .progress-streak .ds-statcell + .ds-statcell { border-left-color: var(--glass-card-border-top); }
 

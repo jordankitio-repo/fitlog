@@ -1088,6 +1088,13 @@ html.native-app .coach-page {
   .cv-adherence-row { grid-template-columns: 1fr; --heat-cap: none; }
 }
 
+/* Light 60-89% compliance cells (#eab308) are 1.8:1 on the card, under the
+   3:1 WCAG 1.4.11 asks of a mark. A 1px inset edge of 25% black lifts the
+   edge to 3.1:1 (measured against #f8f8f4). Heatmap cells and the legend
+   swatch; the bars do the same in metricBarChart.js. */
+:root[data-theme="light"] .heat-cell.is-under,
+:root[data-theme="light"] .heat-swatch.is-under { box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.25); }
+
 /* ui/Notice paints its tint from --notice-tint (set inline per tone), so a
    glass page can layer the same tint over its frost. */
 .ds-notice { background-color: var(--notice-tint, var(--color-primary-dim)); }

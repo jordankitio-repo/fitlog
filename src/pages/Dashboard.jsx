@@ -1541,7 +1541,9 @@ function Dashboard({ profile, hasSoloPremium = true }) {
                 <div style={{ flex: '1 1 300px', minWidth: 0, maxWidth: '440px' }}>
                   <ComplianceHeatmap logsByDate={heatmapData} calorieTarget={targetOn} />
                 </div>
-                <div style={{ flex: '1 1 240px', minWidth: 0 }}>
+                {/* Content height, not the heatmap's: stretched, the five
+                    figures floated in a tall empty box (design QA fix 4). */}
+                <div style={{ flex: '1 1 240px', minWidth: 0, alignSelf: 'flex-start' }}>
                   <ComplianceSummary logsByDate={heatmapData} calorieTarget={targetOn} variant="solo" />
                 </div>
               </div>
