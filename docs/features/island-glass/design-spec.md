@@ -302,8 +302,8 @@ These go in the base `:root` (dark) and the light theme block. They are **not** 
 | Token | Dark | Light | Job |
 |---|---|---|---|
 | `--island-lens-bg` | `rgba(34,197,94,.22)` | `rgba(34,197,94,.20)` | tinted glass at rest |
-| `--island-lens-bg-lift` | `rgba(34,197,94,.30)` | `rgba(34,197,94,.28)` | pressed, and at the stretch peak |
-| `--island-lens-rim` | `rgba(74,222,128,.28)` | `rgba(22,101,52,.18)` | 1px rim, left, right and bottom |
+| `--island-lens-bg-lift` | `rgba(34,197,94,.30)` | `rgba(34,197,94,.28)` | the held active tab (not in travel since fix round 1, §9.3) |
+| `--island-lens-rim` | `rgba(74,222,128,.28)` | `rgba(255,255,255,.60)` | 1px rim, left, right and bottom. Light was `rgba(22,101,52,.18)`: a dark-green outline with a hard seam at the shoulders (ΔE 21.5 on glass); white matches every other light glass edge (fix round 1, B-1) |
 | `--island-lens-rim-top` | `rgba(255,255,255,.30)` | `rgba(255,255,255,.85)` | specular top edge at rest |
 | `--island-lens-rim-top-lift` | `rgba(255,255,255,.45)` | `rgba(255,255,255,1)` | specular top edge, lifted |
 | `--island-lens-highlight` | `inset 0 6px 10px -6px rgba(255,255,255,.14)` | `inset 0 6px 10px -6px rgba(255,255,255,.55)` | inner top highlight (light catching the top of the droplet) |
@@ -318,7 +318,9 @@ These go in the base `:root` (dark) and the light theme block. They are **not** 
 
 ```css
 :root[data-transparency="reduced"] {
-  --island-lens-bg: #173b24;            /* dark: 22% green over --color-surface #141414, flattened */
+  --island-lens-bg: #173b24;            /* dark: the LIFT tint (22%) over --color-surface #141414, flattened,
+                                           deliberately above the .16 rest: at .16 the strong rim vanishes (1.01:1)
+                                           and the lens barely leaves the bar (1.30 vs 1.48). Light #d0f1dc is its .20 rest tint. */
   --island-lens-bg-lift: #173b24;       /* no colour lift: nothing see-through to brighten */
   --island-lens-rim: var(--color-border-strong);
   --island-lens-rim-top: var(--color-border-strong);
@@ -360,7 +362,8 @@ Placement: after the theme blocks, so equal-specificity source order wins.
    release. :has() is iOS 15.4+ / Chrome 105+; below that, no lift, nothing
    breaks. */
 .gnav-bottom:has(.gnav-tab.active:active) .gnav-selector-fill {
-  transform: scale(1.05, 1.07);
+  scale: 1.05 1.07;   /* fix round 1: its own property, so it composes with the stretch (C-3);
+                         this rule and the one below sit in @supports selector(:has(*)) (C-7) */
   background-color: var(--island-lens-bg-lift);
   border-top-color: var(--island-lens-rim-top-lift);
   transition-duration: 120ms;
@@ -370,13 +373,16 @@ Placement: after the theme blocks, so equal-specificity source order wins.
    growing lens. */
 .gnav-tab.active:active .gnav-tab-pill { transform: none; }
 
-/* Travel: the shipped stretch (QA Q6 timing) now also lifts the glass at
-   its peak, so the lens reads as a droplet in motion and settles before it lands. */
+/* Travel: the shipped stretch (QA Q6 timing). Shape only (Q7, fix round 1):
+   the glass keeps its colour in travel. A tint lift at the peak sat under a
+   half-faded label (dark, 4.13:1 at 320) and cannot be seen at speed; the
+   lift belongs to the held tab. Transform-only, so it runs on the
+   compositor, and forced colours keeps the lens Canvas. */
 .gnav-selector-fill.is-stretching { animation: gnav-lens-stretch 380ms ease-in-out; }
 @keyframes gnav-lens-stretch {
-  0%   { transform: scaleX(1);    background-color: var(--island-lens-bg);      border-top-color: var(--island-lens-rim-top); }
-  18%  { transform: scaleX(1.10); background-color: var(--island-lens-bg-lift); border-top-color: var(--island-lens-rim-top-lift); }
-  60%, 100% { transform: scaleX(1); background-color: var(--island-lens-bg);   border-top-color: var(--island-lens-rim-top); }
+  0%        { transform: scaleX(1); }
+  18%       { transform: scaleX(1.10); }
+  60%, 100% { transform: scaleX(1); }
 }
 
 /* Active ink: one rule, both materials (replaces .gnav-tab.active primary and
@@ -392,9 +398,9 @@ Placement: after the theme blocks, so equal-specificity source order wins.
 
 ```css
 @media (prefers-reduced-motion: reduce) {
-  :root:not([data-motion="full"]) .gnav-bottom:has(.gnav-tab.active:active) .gnav-selector-fill { transform: none; }
+  :root:not([data-motion="full"]) .gnav-bottom:has(.gnav-tab.active:active) .gnav-selector-fill { scale: none; }
 }
-:root[data-motion="reduced"] .gnav-bottom:has(.gnav-tab.active:active) .gnav-selector-fill { transform: none; }
+:root[data-motion="reduced"] .gnav-bottom:has(.gnav-tab.active:active) .gnav-selector-fill { scale: none; }
 ```
 
 - The press keeps its instant colour lift, because a colour change is not motion. There is no scale, no stretch (already `animation: none`) and no glide.
@@ -404,7 +410,7 @@ Placement: after the theme blocks, so equal-specificity source order wins.
 ```css
 @media (forced-colors: active) {
   .gnav-selector-fill { forced-color-adjust: none; background: Canvas; border: 0; box-shadow: inset 0 0 0 2px Highlight; }
-  .gnav-bottom:has(.gnav-tab.active:active) .gnav-selector-fill { background: Canvas; transform: none; }
+  .gnav-bottom:has(.gnav-tab.active:active) .gnav-selector-fill { background: Canvas; scale: none; }
   .gnav-tab.active { color: Highlight; }
 }
 ```
@@ -414,10 +420,10 @@ Placement: after the theme blocks, so equal-specificity source order wins.
 | State | Lens |
 |---|---|
 | Glass bar (Today), light | Green 20% glass, white specular top rim .85, inner white highlight, green-ink depth shadow. Ink `#14532d` |
-| Glass bar (Today), dark | Green 22% glass, white top rim .30, faint inner highlight, black depth shadow. Ink `#4ade80` |
+| Glass bar (Today), dark | Green 22% glass, white top rim .30, faint inner highlight, black depth shadow (invisible on a near-black bar; the lit rim carries the edge). Ink `#4ade80` |
 | Solid bar (other tabs) | Identical lens, the same per theme. Only the bar behind it differs (C2 fades the bar) |
 | Active tab held | Scale 1.05 × 1.07, tint +8 points, rim to its lift value; 120ms in, 260ms back |
-| Gliding | Stretch to 1.10 with the same lift at 18%, settled by 60% |
+| Gliding | Stretch to 1.10 at 18%, settled by 60%; no colour change in travel |
 | `data-transparency="reduced"` | Opaque flattened green (`#173b24` / `#d0f1dc`), `--color-border-strong` rim, no highlight, no shadow, no colour lift; scale lift kept unless motion is reduced |
 | Forced colours | Canvas with a 2px Highlight ring, Highlight ink |
 | Reduced motion | No glide, stretch or scale. Colour lift on press is instant |
@@ -445,10 +451,10 @@ Placement: after the theme blocks, so equal-specificity source order wins.
 
 | Check | Pass when |
 |---|---|
-| Lens rest, 3 widths × 2 themes × glass/solid | Rim top brighter than the sides; inner highlight visible in light; depth shadow visible in dark; no blur inside the lens (compare against a frame with `backdrop-filter` toggled on the island: the lens must not double-blur) |
+| Lens rest, 3 widths × 2 themes × glass/solid | Rim top brighter than the sides; inner highlight visible in light; in dark, the side and bottom rim at least 1.6:1 brighter than the body; no blur inside the lens (compare against a frame with `backdrop-filter` toggled on the island: the lens must not double-blur) |
 | Held active tab, 375 both themes | Lens grows and brightens, glyph steady, 1px or more clearance top and bottom, end tabs unclipped |
 | Held inactive tab | That pill presses to .94; the lens does not lift |
-| Glide frames 0/60/120/190/280/400ms, Today→Progress dark + light | Lift peaks near 70ms and settles by about 230ms; lens identical before and after the material change; ink identical |
+| Glide frames 0/60/120/190/280/400ms, Today→Progress dark + light | Stretch peaks near 70 ms and settles by about 230 ms; the lens colour is constant through the glide; lens identical before and after the material change; ink identical |
 | `data-transparency="reduced"` (Chromium emulation + iOS sim Reduce Transparency / Increase Contrast, toggled live) | Opaque flat green, strong rim, no highlight or shadow, on every tab |
 | Forced colours | 2px Highlight ring on Canvas, Highlight ink, no lift colour |
 | Reduced motion | No scale, stretch or glide; instant colour lift on press |

@@ -122,7 +122,7 @@ Built from `design-spec.md` §9 as written. The only differences are the measure
 - **Opaque overrides** on `:root[data-transparency="reduced"]` (`#173b24`) and `[data-theme="light"]` (`#d0f1dc`): `--color-border-strong` rims, highlight and shadow none, no colour lift. They sit after the theme blocks.
 - **`.gnav-selector-fill`** has a flat tint, a 1px rim with a specular top, the inner highlight and the depth shadow, and a 260ms release on `--ease-glide`. It has no `backdrop-filter`, no SVG refraction and no gradient.
 - **Lift** applies only while the active tab is held (`.gnav-bottom:has(.gnav-tab.active:active)`): scale 1.05 × 1.07, the lift tint and the lift rim, 120ms ease-out in. The active glyph holds still. An inactive tab keeps its .94 pill press, and the lens doesn't lift.
-- **The stretch keyframes** keep the designer's 18% peak and 60% settle, and now also lift tint and rim at the peak.
+- **The stretch keyframes** keep the designer's 18% peak and 60% settle, and now also lift tint and rim at the peak. *(Superseded in fix round 1: shape only, the glass keeps its colour in travel.)*
 - **Active ink** is one rule, `.gnav-tab.active { color: var(--island-lens-ink) }`. `--glass-island-active` is retired, and the old `--color-primary` rule and the glass-only ink rule are deleted.
 - **Reduced motion:** no lift scale (both blocks), no stretch, no glide. The colour lift is instant.
 - **Forced colours:** the 2px Highlight ring on Canvas (`border: 0`), no lift colour or scale, Highlight ink.
@@ -154,7 +154,7 @@ Final, worst across 320/375/430 (label / icon; inactive = worst inactive label):
 | Stretch peak (t ≈ 70ms), measured | 5.47 / 5.46 | **4.36** / 4.35 (320 → Today), 4.43 (320 → Progress), 4.49 (375 → Today) |
 | Stretch peak, final ink on the same lens pixels | 5.87+ | 4.95+ |
 
-**About the peak frame.** At 70ms the ink is still mid cross-fade (C4: the arriving label is rgb(97,191,131) against a final #4ade80), and the outgoing label is mid-fade too (worst "inactive" at the peak is 4.35). The lens is also still in transit and only partly under the label (`island-c9/375-dark-peak-to-today.png`). The tint fallback is exhausted (.16 / .22 is the stated floor), and lowering it further would not touch the cause. The only remaining lever is C4's colour timing. This is a transient 70ms frame and not a steady state, so I did not change C4. Flagged for designer/PM in the team log.
+**About the peak frame** *(resolved in fix round 1 by the shape-only stretch: see below)*. At 70ms the ink is still mid cross-fade (C4: the arriving label is rgb(97,191,131) against a final #4ade80), and the outgoing label is mid-fade too (worst "inactive" at the peak is 4.35). The lens is also still in transit and only partly under the label (`island-c9/375-dark-peak-to-today.png`). The tint fallback is exhausted (.16 / .22 is the stated floor), and lowering it further would not touch the cause. The only remaining lever is C4's colour timing. This is a transient 70ms frame and not a steady state, so I did not change C4. Flagged for designer/PM in the team log.
 
 ### Behaviour checks (Chromium, 375 dark)
 - Rest: transform none, tint .16.
@@ -169,3 +169,59 @@ Final, worst across 320/375/430 (label / icon; inactive = worst inactive label):
 - `npm run build`: passes. In `dist/` the lens rule, the lift rule, both reduced-motion overrides, the keyframes with the lift colours and the opaque token overrides are all present. The island base blur keeps both lines, and `--glass-island-active` is absent.
 - Captures and JSON: `/private/tmp/claude-501/s/080491667922/scratchpad/island-c9/` (`sheet-c9-375.png`, `c9.json`). The dev server is stopped and the 5 temporary food rows are deleted.
 - Still owed in the iOS sim: whether `:active`, and so `:has(:active)`, fires in WKWebView, plus the live Reduce Transparency toggle.
+
+---
+
+## Fix round 1 (engineer, 2026-12-13, on b775750)
+
+Items from the four C9 QA reports (keys A craft/contrast, B design craft, C code, D simulator). Each was re-checked before any change: code re-read, then GPU Chromium on my own dev server (port 5245, `--use-angle=metal --enable-gpu --ignore-gpu-blocklist`). Where reviewers disagreed, B's design calls won (Q7, defaults), as briefed.
+
+### What changed
+| Item | Change |
+|---|---|
+| B-3, C-1, C-3, C-4, A-4 (Q7) | `gnav-lens-stretch` is **shape only** (`transform` 1 → 1.10 at 18% → 1 by 60%). The glass keeps its colour in travel. The held lift moved to the individual `scale` property (`scale: 1.05 1.07`, release `transition: scale 260ms`), and the reduced-motion and forced-colours overrides now set `scale: none`. As a result: forced colours keeps the lens Canvas mid-glide (C-1), a hold during the stretch composes instead of snapping (C-3), and the stretch runs on the compositor (C-4). C4's colour timing (300ms in, 160ms out) is unchanged. |
+| B-1 | Light `--island-lens-rim` is `rgba(255,255,255,.60)`, a white lit edge (was a dark-green `rgba(22,101,52,.18)` outline). Dark unchanged. |
+| B-2 (+ A-2) | `.gnav-tab` padding `3px 4px 5px` (content 1px high). Descenders clear the lens's bottom rim by 2.67px (was 1.67 by my threshold; B measured 0.67), and the label box ends 3px from the lens edge (was 2px, where the forced-colours ring starts). Bar 50px and tab 48px unchanged. The CountBadge rises 1px with the pill: its top goes from tangent to the lens top (A-2) to 1px above it, so its halo now crosses the rim cleanly; 2px clear of the bar's inner top. A-2's "nudge down 1px" was not applied after this, because it would put the badge back to tangent. |
+| A-3 | The bar's material transition moved from `.gnav-bottom` to `.gnav-bottom.is-live`. NavBar adds `is-live` once the lens has glided (`selector.glide`). On a cold load of Today the bar fade ran past the end of the splash fade (splash at 0 by ~680ms, bar still fading until ~770ms). The fade on a tab change is unchanged. |
+| C-2 | `nextSelector` carries a `played` count; `stretchPlayed` / `isStretching` in `utils/islandSelector.js`. NavBar marks the stretch played on `animationend`, so the fill drops `.is-stretching`. A remount of the bar (viewport back under 600px, e.g. landscape and back) no longer replays it. |
+| D-1, C-5 | `.gnav-bottom` has `-webkit-touch-callout: none; -webkit-user-select: none; user-select: none`, and `.gnav-tab` has `-webkit-user-drag: none` (the same treatment as `.long-pressable`). A hold on a tab no longer opens the link preview or callout, or selects the label. **PM:** this removes a system menu and adds nothing. It is a bug fix (D's sim captures show selection handles that stay after release), but scope is yours to confirm. |
+| C-6 | The forced-colours bar rule is `.gnav-bottom, :root[data-transparency="reduced"] .gnav-bottom`, so it beats the opaque rule on specificity instead of relying on UA forcing. |
+| C-7 | The lift rule and `.gnav-tab.active:active .gnav-tab-pill { transform: none }` sit in `@supports selector(:has(*))`. On iOS 15.0–15.3 (no `:has()`) the active tab now keeps the plain .94 press instead of no feedback. |
+| C-8 | The tautology in `islandSelector.test.js` is replaced by a CSS invariant test (capsule bar with no padding, capsule lens). New tests: main.jsx initialises the transparency watcher before `createRoot`, the C-1 forced-colours case, and the C-2 replay rule. The old "before any render" test name now says "synchronously on init". |
+| B-4, B-5, B-6, B-7 | Docs only: dark depth shadow is invisible and the lit rim carries the edge (spec §9.4/§9.6 and the design-system lens notes); the green-ink light lens shadow is documented under Shadows; the opaque-lens comment now says dark is the lift tint flattened; the D note gets its own paragraph for the account-menu rule and says why the lens on solid pages is not "lone glass". |
+| D-2 | The mobile header's avatar link gets `textDecoration: 'none'`. The initials monogram (no photo) showed the UA link underline in visited purple on Profile. Not the island, but a one-line fix in the same file. |
+
+### Skipped
+- **A-1** (worst backdrop pixel under 4.5 at rest): not reproduced. The two-render method (glyphs hidden, so the exact background under every glyph pixel is known) gives a rest **minimum** of 5.11 (320 dark glass, max scroll) and 5.91 (320 light), both before and after this round. A's 98th-percentile "background" pixels were the glyph's own anti-aliased edge (for example [119,193,137] against a median of [152,228,165] in light). The suggested fix (a `backdrop-filter` on the lens) would also break the C9 rule of no blur on the lens (it is a child of the island's backdrop root). Nothing changed.
+- **B-8** (B4 says sheets stay solid; they are glass): pre-existing, not C9. It is owned by the designer and already listed as pending in `docs/features/today-glass-upgrade/build-notes.md`.
+- **C-8 (4)**, an optional parser rewrite that records at-rules: skipped. The new tests assert the at-rule placement that matters directly (`@supports` and forced colours) on the source text.
+- **C-9** (`cssTarget` for iOS 15): a separate change, owned by the architect, with the PM deciding the order. In this build `dist/` still keeps `@supports selector(:has(*))`, the rgba-before-color-mix fill and both blur lines.
+
+### Measurements after the fix (GPU Chromium, populated day, two-render: label/icon min over glyph pixels)
+Worst across 320/375/430, with glass at scroll-top and at max scroll:
+
+| State | Light | Dark |
+|---|---|---|
+| Glass, rest | label 5.91, icon 5.89, inactive 5.30 | label 5.11, icon 4.75, inactive 4.95 |
+| Glass, held | label 5.68, icon 5.66 | label **4.58**, icon 4.40 |
+| Solid (Progress), rest | label 7.44, icon 7.42 | label 8.17, icon 7.51 |
+| Solid, held | 6.96 / 6.96 | 7.34 / 6.82 |
+
+- The dark solid rest label minimum at 320 went from 5.82 to 8.26: the pixels that touched the rim are gone (B-2).
+- Glide frames (paused `getAnimations()` at T, CDP clock at 2%). The worst p10 over 0–280ms for the label, arriving and leaving, at 320/375/430 dark was 4.53/4.86/4.90 arriving and 4.87/4.81/4.94 leaving (as built: 4.13 and 4.14). No frame is under 4.5. Light 375 was 5.44 arriving and 5.71 leaving. Single-pixel minimums of 2.5–4.2 happen only while the moving lens rim crosses the glyph (50–110ms); that is a transit edge, not a resting background.
+- Forced colours, all four OS/app theme pairs, at 0/68/120ms of a glide: the lens is Canvas (`rgb(0,0,0)` or `rgb(255,255,255)`) with the 2px Highlight ring, and the icon against the lens is 19.56 / 13.99. Before the fix it was opaque green, and 1.1:1 in the mixed rows.
+- Trace of Progress → Today: `.gnav-selector-fill` animation `compositeFailed 0` (was 8192, `border-top-color`).
+- Tap Today and hold at once: `scale: 1.05 1.07` and tint .22 from the first frame. The stretch transform runs on top (1.01 → 1.09 → 1.00), and there is no snap when it ends.
+- Replay: one `animationstart` after a tab change, still one after 375 → 812×375 → 375, and two after the next tab change.
+- Cold load of `/log`: the bar's background-color and border transitions are gone. Only the 160ms tab colour runs, under the splash.
+- Captures and JSON: `/private/tmp/claude-501/s/080491667922/scratchpad/c9-qa/F1/` (`check-pre.json`, `check-post.json`, `fixcheck.json`, `q7-*.log`, `vis-sheet.png`).
+
+### Test and build
+- `npx vitest --run --exclude '.claude/**'`: 95 files, 1282 passed, 2 skipped. A plain `npm test -- --run` also collects the untracked `.claude/worktrees/agent-…` copy of the repo. Its two files fail on repo-relative `readFileSync` paths, which is not this change; I left that worktree untouched.
+- `npm run build`: passes. In `dist/` the following are all present: the shape-only keyframes, `scale:1.05 1.07` inside `@supports selector(:has(*))`, `.gnav-bottom.is-live{transition…}`, the touch-callout and user-select lines, `padding:3px 4px 5px`, the forced-colours selector pair and the light rim `#fff9`.
+
+### Go-live checklist additions
+- [ ] Device: holding a tab shows the lift and no link preview or selection; a normal tap still navigates (D-1, C-5, next to AC 10).
+- [ ] Device: the stretch at 60/120Hz now that it composites.
+- [ ] Device: turn to landscape and back on Today. No stretch replays.
+

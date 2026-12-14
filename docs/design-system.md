@@ -833,13 +833,21 @@ concentric with the bar; the one tinted glass control in the bar
 tall, `999px`, so its 21px radius is concentric with the 50px capsule bar
 (25 − 1 border − 3 inset). Flat tint, never a gradient. The same lens on the
 glass and the solid bar (tokens are per theme, not per material). Its fill
-stretches along the glide (scaleX 1 → 1.10 at 18%, settled by 60%) and
-lifts its tint and rim at that peak. It lifts the same way while the active
-tab is held (scale 1.05 × 1.07, 120ms in / 260ms out). No scale, stretch or
-glide under reduced motion. `.gnav-tab-pill` stays transparent as the press
-and badge anchor. In an account
-menu, the one action you cannot undo takes `--color-error` below a rule
-(`.gnav-menu-item.danger` + `.gnav-menu-sep`).
+stretches along the glide (scaleX 1 → 1.10 at 18%, settled by 60%); the
+glass keeps its colour in travel (shape only, so it composites and forced
+colours keeps the lens Canvas). It lifts its tint and rim while the active
+tab is held (the `scale` property, 1.05 × 1.07, 120ms in / 260ms out; its own
+property, so a hold during the stretch composes with it). No scale, stretch
+or glide under reduced motion. `.gnav-tab-pill` stays transparent as the
+press and badge anchor. The tab's padding is `3px 4px 5px` (content 1px
+high) so descenders clear the lens's bottom rim. A hold on a tab never opens
+a link preview, callout or text selection (`-webkit-touch-callout: none`,
+`user-select: none` on the bar). On solid pages the lens is a tinted control
+with a lit top edge and no blur of its own, not page glass, so B4's
+whole-page rule (no lone glass element on a solid page) does not apply to it.
+
+In an account menu, the one action you cannot undo takes `--color-error`
+below a rule (`.gnav-menu-item.danger` + `.gnav-menu-sep`).
 
 ---
 
@@ -1040,7 +1048,7 @@ falls off as op × 0.98 / 0.84 / 0.50 / 0.16 / 0.02 / 0 at 0.52 / 0.76 / 1.00 /
 |---|---|---|
 | `--island-lens-bg` | `rgba(34,197,94,.20)` | `rgba(34,197,94,.16)` (spec .22; held label 4.31:1 in dark glass, §9.5 fallback taken to its floor) |
 | `--island-lens-bg-lift` | `rgba(34,197,94,.28)` | `rgba(34,197,94,.22)` (spec .30, same reason) |
-| `--island-lens-rim` (left, right, bottom) | `rgba(22,101,52,.18)` | `rgba(74,222,128,.28)` |
+| `--island-lens-rim` (left, right, bottom) | `rgba(255,255,255,.60)` (white like every light glass edge; the earlier dark-green `rgba(22,101,52,.18)` read as an outline with a seam at the shoulders) | `rgba(74,222,128,.28)` (a lit edge, brighter than the body) |
 | `--island-lens-rim-top` | `rgba(255,255,255,.85)` | `rgba(255,255,255,.30)` |
 | `--island-lens-rim-top-lift` | `rgba(255,255,255,1)` | `rgba(255,255,255,.45)` |
 | `--island-lens-highlight` | `inset 0 6px 10px -6px rgba(255,255,255,.55)` | `inset 0 6px 10px -6px rgba(255,255,255,.14)` |
@@ -1049,8 +1057,16 @@ falls off as op × 0.98 / 0.84 / 0.50 / 0.16 / 0.02 / 0 at 0.52 / 0.76 / 1.00 /
 
 Under `data-transparency="reduced"` the same tokens flatten: `--island-lens-bg`
 and `-lift` are `#173b24` (dark) / `#d0f1dc` (light), every rim is
-`--color-border-strong`, and highlight and shadow are none. `--glass-island-active`
+`--color-border-strong`, and highlight and shadow are none. Light is the rest
+tint (.20) flattened over `--color-surface`; dark is the lift tint (.22)
+flattened, deliberately above the .16 rest: at .16 the strong rim vanishes
+(1.01:1) and the lens barely leaves the bar (1.30 vs 1.48). `--glass-island-active`
 is retired (its values became `--island-lens-ink`).
+
+In dark, the lens's depth shadow is invisible on a near-black bar (1.00-1.17
+against it; a dark shadow on a near-black ground is physically capped). It
+stays for bright ambient behind glass; the edge is carried by the lit rim:
+in dark, the side and bottom rim at least 1.6:1 brighter than the body.
 
 **Floors, not suggestions:**
 - Card opacity never goes below 55% (light) / 45% (dark).
@@ -1177,7 +1193,9 @@ surfaces; **`--shadow-dropdown`** for floating panels (the account menu and the
 notification centre); **`--shadow-island`** for the floating tab bar (light
 `0 8px 24px -6px rgba(16,24,40,.20), 0 1px 3px rgba(16,24,40,.08)`, dark
 `0 8px 28px rgba(0,0,0,.45), 0 1px 2px rgba(0,0,0,.30)`: dark needs the
-higher alpha to read at all on a near-black ground). Both of those dropdowns had independently hardcoded
+higher alpha to read at all on a near-black ground). `--island-lens-shadow` is
+the one light shadow in a green ink (`rgba(20,83,45,.20)`): coloured glass
+casts a tinted shadow. Do not copy it to neutral surfaces. Both of those dropdowns had independently hardcoded
 `0 12px 32px rgba(0,0,0,0.5)`, which is correct on dark and a smear on light.
 
 ## Primitives — reuse, don't redefine
