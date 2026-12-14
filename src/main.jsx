@@ -11,6 +11,8 @@ import { initThemeWatcher } from './utils/theme'
 import { initMotion } from './utils/motion'
 import { initSystemTextScale, initTextScale } from './utils/textScale'
 import { initIosInputZoomGuard } from './utils/iosInputZoom'
+import { initTransparencyWatcher } from './utils/material'
+import { watchNativeReduceTransparency } from './utils/nativeReduceTransparency'
 import { isNativeApp } from './utils/platform'
 import { SplashScreen } from '@capacitor/splash-screen'
 
@@ -37,6 +39,10 @@ initMotion()
 initTextScale()
 initSystemTextScale()
 initIosInputZoomGuard()
+// The app-wide Reduce Transparency / Increase Contrast signal the island reads
+// (island-glass C1). Before render, so the bar is never painted translucent
+// for a reader who asked for opaque.
+initTransparencyWatcher({ watchNative: watchNativeReduceTransparency })
 
 createRoot(document.getElementById('root')).render(
   <StrictMode>

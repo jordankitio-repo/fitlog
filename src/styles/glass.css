@@ -52,6 +52,30 @@ html.native-app body.no-top-bar main { padding-top: var(--space-16) !important; 
 }
 .page-head-utils .gnav-util--icon:hover { background-color: transparent; color: var(--color-text-dim); }
 
+/* ---- The status bar's soft scroll edge (today-glass-upgrade S15) ----------
+   Rendered by AmbientLayer with the ambient layer, so only in glass. A blur
+   with NO fill under the status bar, faded out over its last 16px by a mask
+   (F8: an edge fade is a mask, not a painted gradient). Phone only, and only
+   with a top safe area: max-height is the safe area x 1000, so it is 0
+   (nothing rendered) in a browser tab and tall enough everywhere else.
+   Static: it never animates. z 95, between the pinned pair (90) and the
+   island (100). Lives here, not in today.css, so a cold start on Progress
+   (also glass) gets it too. */
+.scroll-edge-top { display: none; }
+@media (max-width: 600px) {
+  :root[data-material="glass"] .scroll-edge-top {
+    display: block;
+    position: fixed; top: 0; left: 0; right: 0; z-index: 95;
+    height: calc(env(safe-area-inset-top, 0px) + var(--space-16));
+    max-height: calc(env(safe-area-inset-top, 0px) * 1000);
+    pointer-events: none;
+    -webkit-backdrop-filter: blur(12px) saturate(180%);
+    backdrop-filter: blur(12px) saturate(180%);
+    -webkit-mask-image: linear-gradient(black calc(100% - var(--space-16)), transparent);
+    mask-image: linear-gradient(black calc(100% - var(--space-16)), transparent);
+  }
+}
+
 /* ---- Fallbacks the material owes (Liquid Glass audit, 2026-12-13) --------
    No backdrop-filter at all (old WebKit, some in-app browsers): the island and
    the pinned buttons keep their translucent fills with nothing blurred behind
@@ -74,8 +98,8 @@ html.native-app body.no-top-bar main { padding-top: var(--space-16) !important; 
   .gnav-bottom,
   .today-bar .today-pin,
   .today-page .select-bar {
+    -webkit-backdrop-filter: none !important; /* prefixed line FIRST: see index.css "Glass blur in the build" */
     backdrop-filter: none !important;
-    -webkit-backdrop-filter: none !important;
     border: 1px solid CanvasText !important;
   }
 }

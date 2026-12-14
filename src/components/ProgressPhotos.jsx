@@ -12,6 +12,9 @@ import { askBlock, fetchShareRequests, requestFor, requestShare, shareErrorMessa
 import { supabase } from '../supabase'
 import { convertWeight, unitLabel } from '../utils/weightTarget'
 import { useFocusTrap } from '../hooks/useFocusTrap'
+import { usePresence } from '../hooks/usePresence'
+import { useSourceZoom } from '../hooks/useSourceZoom'
+import { isGlassOn } from '../utils/material'
 import { parseLocalDateString, toLocalDateString, addDays } from '../utils/dateHelpers'
 import Reveal from './Reveal'
 import { useTabReturn } from '../hooks/useTabReturn'
@@ -63,6 +66,8 @@ export function PhotoSlots({ userId, date, privacyNote, onToast, onChanged }) {
   const [menuFor, setMenuFor] = useState(null) // photo row
   const [confirmDelete, setConfirmDelete] = useState(null)
   const [viewing, setViewing] = useState(null) // photo row
+  // The slot the menu was opened from: the viewer zooms out of it (D2).
+  const slotFrom = useRef(null)
   const input = useRef(null)
   const multiInput = useRef(null)
   const target = useRef(null) // { pose, existing }
@@ -147,7 +152,7 @@ export function PhotoSlots({ userId, date, privacyNote, onToast, onChanged }) {
                 type="button"
                 className="ds-control pp-slot"
                 disabled={loading}
-                onClick={() => (photo ? setMenuFor(photo) : pick(key))}
+                onClick={(e) => { if (photo) { slotFrom.current = e.currentTarget; setMenuFor(photo) } else pick(key) }}
                 aria-label={photo ? `${label} photo, options` : `Add ${label.toLowerCase()} photo`}
                 style={{ ...tileStyle, border: photo ? '0' : '1px dashed var(--color-border)', padding: 0, cursor: loading ? 'default' : 'pointer', color: 'var(--color-muted)', font: 'inherit' }}
               >
@@ -203,6 +208,7 @@ export function PhotoSlots({ userId, date, privacyNote, onToast, onChanged }) {
         items={viewing ? today.map(p => ({ key: p.id, url: urls[p.path], title: POSES.find(x => x.key === p.pose)?.label, caption: dayLabel(p.taken_on) })) : []}
         startKey={viewing?.id}
         onClose={() => setViewing(null)}
+        origin={slotFrom}
       />
       <ConfirmDialog
         open={Boolean(confirmDelete)}
@@ -222,7 +228,11 @@ export function PhotoSlots({ userId, date, privacyNote, onToast, onChanged }) {
 // caption, arrows (and the arrow keys, and a swipe) through the rest. A tap
 // zooms to 2x where you tapped; another tap fits it again.
 // `items`: [{ key, url, title, caption }].
-function PhotoViewer({ open, items, startKey, onClose }) {
+// `origin`: a ref to the slot it was opened from. In glass it grows out of
+// that slot and shrinks back into it, and fades out on close (today-glass-
+// upgrade D2, §3.6); the solid design keeps the shipped fade in and the
+// one-frame close.
+function PhotoViewer({ open, items, startKey, onClose, origin = null }) {
   const trapRef = useFocusTrap(open, onClose, { focusContainer: true })
   const [index, setIndex] = useState(0)
   const [zoom, setZoom] = useState(null) // { x, y } in % when zoomed
@@ -230,6 +240,15 @@ function PhotoViewer({ open, items, startKey, onClose }) {
   if (open !== wasOpen) {
     setWasOpen(open)
     if (open) { setIndex(Math.max(0, items.findIndex(i => i.key === startKey))); setZoom(null) }
+  }
+  const presence = usePresence(open, 150)
+  const exiting = !open && presence.closing && isGlassOn()
+  useSourceZoom({ open: open && items.length > 0, closing: exiting, origin, targetRef: trapRef, holdOpacityOut: false, outMs: 150 })
+  // What was on screen, kept for the exit: the caller empties `items` on close.
+  const liveItem = items.length ? items[Math.min(index, items.length - 1)] : null
+  const [kept, setKept] = useState(null)
+  if (open && liveItem && (kept?.item.key !== liveItem.key || kept?.item.url !== liveItem.url || kept?.count !== items.length || kept?.index !== index)) {
+    setKept({ item: liveItem, count: items.length, index })
   }
   const touch = useRef(null)
   const go = (d) => { setZoom(null); setIndex(i => Math.min(items.length - 1, Math.max(0, i + d))) }
@@ -242,17 +261,19 @@ function PhotoViewer({ open, items, startKey, onClose }) {
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
   })
-  if (!open || !items.length) return null
-  const item = items[Math.min(index, items.length - 1)]
+  if (exiting ? !kept : (!open || !items.length)) return null
+  const item = exiting ? kept.item : liveItem
+  const count = exiting ? kept.count : items.length
+  const at = exiting ? kept.index : index
   const arrow = (d, label, icon) => (
     <button type="button" className="pp-view-arrow ds-control" aria-label={label}
-      disabled={index + d < 0 || index + d >= items.length} onClick={() => go(d)}
+      disabled={at + d < 0 || at + d >= count} onClick={() => go(d)}
       style={{ [d < 0 ? 'left' : 'right']: 'var(--space-12)' }}>
       <Icon name={icon} size={22} />
     </button>
   )
   return createPortal(
-    <div ref={trapRef} className="pp-view" role="dialog" aria-modal="true" aria-label={`${item.title} photo, ${item.caption}`}
+    <div ref={trapRef} className={`pp-view${exiting ? ' is-closing' : ''}`} role="dialog" aria-modal="true" aria-label={`${item.title} photo, ${item.caption}`}
       onTouchStart={(e) => { touch.current = e.touches[0].clientX }}
       onTouchEnd={(e) => {
         if (touch.current == null || zoom) return
@@ -278,8 +299,8 @@ function PhotoViewer({ open, items, startKey, onClose }) {
             style={{ transform: zoom ? 'scale(2)' : 'none', transformOrigin: zoom ? `${zoom.x}% ${zoom.y}%` : 'center', cursor: zoom ? 'zoom-out' : 'zoom-in' }} />
         )}
       </div>
-      {items.length > 1 && arrow(-1, 'Previous photo', 'left')}
-      {items.length > 1 && arrow(1, 'Next photo', 'right')}
+      {count > 1 && arrow(-1, 'Previous photo', 'left')}
+      {count > 1 && arrow(1, 'Next photo', 'right')}
     </div>,
     document.body,
   )

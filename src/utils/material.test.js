@@ -1,8 +1,9 @@
 // @vitest-environment jsdom
+import { readFileSync } from 'node:fs'
 import { describe, it, expect, vi, afterEach } from 'vitest'
 import { act, createElement } from 'react'
 import { createRoot } from 'react-dom/client'
-import { shouldUseGlass, readMaterialPrefs, applyMaterial, MATERIAL_ATTR } from './material'
+import { shouldUseGlass, readMaterialPrefs, applyMaterial, MATERIAL_ATTR, shouldReduceTransparency, applyTransparency, initTransparencyWatcher, TRANSPARENCY_ATTR } from './material'
 import { useGlassMaterial } from '../hooks/useGlassMaterial'
 
 describe('shouldUseGlass (B4 fallback)', () => {
@@ -15,17 +16,30 @@ describe('shouldUseGlass (B4 fallback)', () => {
   it('falls back to solid for each trigger', () => {
     expect(shouldUseGlass({ reducedTransparency: true })).toBe(false)
     expect(shouldUseGlass({ moreContrast: true })).toBe(false)
+    expect(shouldUseGlass({ forcedColors: true })).toBe(false)
+    expect(shouldUseGlass({ noBackdrop: true })).toBe(false)
     expect(shouldUseGlass({ nativeReduceTransparency: true })).toBe(false)
   })
 })
 
 describe('readMaterialPrefs', () => {
-  it('reads both media queries', () => {
-    const win = { matchMedia: (q) => ({ matches: q.includes('contrast') }) }
-    expect(readMaterialPrefs(win)).toEqual({ reducedTransparency: false, moreContrast: true })
+  it('reads all three media queries', () => {
+    const win = { matchMedia: (q) => ({ matches: q.includes('contrast') || q.includes('forced') }) }
+    expect(readMaterialPrefs(win)).toEqual({ reducedTransparency: false, moreContrast: true, forcedColors: true, noBackdrop: false })
   })
   it('treats a missing matchMedia as no preference', () => {
-    expect(readMaterialPrefs({})).toEqual({ reducedTransparency: false, moreContrast: false })
+    expect(readMaterialPrefs({})).toEqual({ reducedTransparency: false, moreContrast: false, forcedColors: false, noBackdrop: false })
+  })
+})
+
+describe('supportsBackdrop', () => {
+  it('accepts the prefixed property alone (Safari 15-17)', () => {
+    const win = { CSS: { supports: (p) => p === '-webkit-backdrop-filter' } }
+    expect(readMaterialPrefs({ ...win }).noBackdrop).toBe(false)
+  })
+  it('falls back to solid when neither form is supported', () => {
+    const win = { CSS: { supports: () => false } }
+    expect(readMaterialPrefs(win).noBackdrop).toBe(true)
   })
 })
 
@@ -96,6 +110,98 @@ describe('useGlassMaterial', () => {
     mockMM(new Set(['(prefers-reduced-transparency: reduce)']))
     const { result } = renderHook(() => useGlassMaterial(true))
     expect(result.current).toBe(false)
+  })
+})
+
+describe('shouldReduceTransparency (island-glass C1, AC 3)', () => {
+  it('is off when every signal is off', () => {
+    expect(shouldReduceTransparency()).toBe(false)
+    expect(shouldReduceTransparency({})).toBe(false)
+  })
+  it('is on for each of the four signals', () => {
+    expect(shouldReduceTransparency({ reducedTransparency: true })).toBe(true)
+    expect(shouldReduceTransparency({ moreContrast: true })).toBe(true)
+    expect(shouldReduceTransparency({ forcedColors: true })).toBe(true)
+    expect(shouldReduceTransparency({ nativeReduceTransparency: true })).toBe(true)
+  })
+  it('is never set by missing backdrop-filter support', () => {
+    expect(shouldReduceTransparency({ noBackdrop: true })).toBe(false)
+    expect(shouldReduceTransparency(readMaterialPrefs({ CSS: { supports: () => false } }))).toBe(false)
+  })
+})
+
+describe('applyTransparency', () => {
+  it('sets and removes data-transparency="reduced"', () => {
+    const root = document.createElement('html')
+    expect(applyTransparency(true, root)).toBe('reduced')
+    expect(root.getAttribute(TRANSPARENCY_ATTR)).toBe('reduced')
+    expect(applyTransparency(false, root)).toBe(null)
+    expect(root.hasAttribute(TRANSPARENCY_ATTR)).toBe(false)
+  })
+})
+
+describe('initTransparencyWatcher', () => {
+  function fakeWin(matching, { backdrop = true } = {}) {
+    const listeners = new Set()
+    return {
+      listeners,
+      fire: () => listeners.forEach(fn => fn()),
+      CSS: { supports: () => backdrop },
+      matchMedia: (q) => ({
+        get matches() { return matching.has(q) },
+        addEventListener: (_e, fn) => listeners.add(fn),
+        removeEventListener: (_e, fn) => listeners.delete(fn),
+      }),
+    }
+  }
+
+  it('writes the attribute at once, synchronously on init', () => {
+    const root = document.createElement('html')
+    initTransparencyWatcher({ win: fakeWin(new Set(['(prefers-contrast: more)'])), root })
+    expect(root.getAttribute(TRANSPARENCY_ATTR)).toBe('reduced')
+  })
+
+  it('main.jsx calls it before the first render', () => {
+    const main = readFileSync('src/main.jsx', 'utf8')
+    expect(main.indexOf('initTransparencyWatcher(')).toBeGreaterThan(-1)
+    expect(main.indexOf('initTransparencyWatcher(')).toBeLessThan(main.indexOf('createRoot('))
+  })
+
+  it('leaves it off with no preference, even without backdrop-filter support', () => {
+    const root = document.createElement('html')
+    initTransparencyWatcher({ win: fakeWin(new Set(), { backdrop: false }), root })
+    expect(root.hasAttribute(TRANSPARENCY_ATTR)).toBe(false)
+  })
+
+  it('follows a live media-query change, and stops on unsubscribe', () => {
+    const on = new Set()
+    const win = fakeWin(on)
+    const root = document.createElement('html')
+    const off = initTransparencyWatcher({ win, root })
+    expect(root.hasAttribute(TRANSPARENCY_ATTR)).toBe(false)
+    on.add('(prefers-reduced-transparency: reduce)')
+    win.fire()
+    expect(root.getAttribute(TRANSPARENCY_ATTR)).toBe('reduced')
+    on.clear()
+    win.fire()
+    expect(root.hasAttribute(TRANSPARENCY_ATTR)).toBe(false)
+    off()
+    expect(win.listeners.size).toBe(0)
+  })
+
+  it('follows iOS Reduce Transparency from the native bridge, on any page', () => {
+    let push = null
+    let stopped = 0
+    const watchNative = (cb) => { push = cb; return () => { stopped++ } }
+    const root = document.createElement('html')
+    const off = initTransparencyWatcher({ win: fakeWin(new Set()), root, watchNative })
+    expect(root.hasAttribute(TRANSPARENCY_ATTR)).toBe(false)
+    push(true)
+    expect(root.getAttribute(TRANSPARENCY_ATTR)).toBe('reduced')
+    push(false)
+    expect(root.hasAttribute(TRANSPARENCY_ATTR)).toBe(false)
+    off()
+    expect(stopped).toBe(1)
   })
 })
 

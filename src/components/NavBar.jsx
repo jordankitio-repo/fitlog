@@ -8,6 +8,7 @@ import Avatar from './Avatar'
 import { useMediaQuery } from '../hooks/useMediaQuery'
 import { useCoachUnread } from '../hooks/useCoachUnread'
 import { CountBadge } from './ui'
+import { isStretching, measureLens, nextSelector, stretchPlayed } from '../utils/islandSelector'
 import { hidesTopBar } from '../utils/pageChrome'
 
 function NavIcon({ label, size = 19 }) {
@@ -90,12 +91,14 @@ function NavBar({ profile }) {
         { to: '/profile', label: 'Profile' },
       ]
 
-  // The bottom bar's selector: ONE pill that glides to the selected tab, the
+  // The bottom bar's selector: ONE lens that glides to the selected tab, the
   // way iOS's tab bar moves its selection, rather than one pill per tab that
-  // fades out in one place and in at another. Measured from the selected
-  // tab's own pill, so it lands exactly where that pill sits whatever the bar
-  // width or the number of tabs. It snaps into place on first paint (no
-  // glide from nowhere) and glides from then on.
+  // fades out in one place and in at another. Since island-glass (option B)
+  // it is the iOS 26 lens around icon AND label, measured from the selected
+  // tab itself and inset to sit concentric with the capsule bar, so it lands
+  // exactly whatever the bar width or the number of tabs. It snaps into place
+  // on first paint (no glide from nowhere), glides from then on, and
+  // stretches along its travel on each tab change (utils/islandSelector.js).
   const barRef = useRef(null)
   const activeIndex = links.findIndex(l => isActive(l.to, location.pathname))
   const [selector, setSelector] = useState(null)
@@ -103,14 +106,14 @@ function NavBar({ profile }) {
     const bar = barRef.current
     if (!isMobile || !bar) return undefined
     const place = () => {
-      const pill = bar.querySelectorAll('.gnav-tab-pill')[activeIndex]
-      if (!pill) { setSelector(s => (s ? { ...s, hidden: true } : null)); return }
-      const b = bar.getBoundingClientRect()
-      const r = pill.getBoundingClientRect()
+      const tab = bar.querySelectorAll('.gnav-tab')[activeIndex]
       // No glide while the launch splash is still up: the landing redirect
       // (Progress to Today) happens under it and must not be seen sliding.
       const launching = Boolean(document.getElementById('splash'))
-      setSelector(s => ({ x: r.left - b.left, y: r.top - b.top, w: r.width, h: r.height, hidden: false, glide: Boolean(s) && !launching }))
+      const lens = tab
+        ? measureLens(tab.getBoundingClientRect(), bar.getBoundingClientRect(), bar.clientLeft, bar.clientTop)
+        : null
+      setSelector(s => nextSelector(s, { lens, index: activeIndex, launching }))
     }
     place()
     const ro = new ResizeObserver(place)
@@ -156,13 +159,15 @@ function NavBar({ profile }) {
             {brand}
             <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
               <NotificationCenter profile={profile} />
-              <Link to="/profile" aria-label="Your profile" style={{ display: 'inline-flex' }}>
+              <Link to="/profile" aria-label="Your profile" style={{ display: 'inline-flex', textDecoration: 'none' }}>
                 <Avatar url={profile?.avatar_url} name={profile?.full_name} size={30} />
               </Link>
             </div>
           </nav>
         )}
-        <nav ref={barRef} className="gnav-bottom" aria-label="Primary">
+        {/* .is-live once the lens has glided: only then does the bar fade
+            its material with it (a cold load lands under the splash). */}
+        <nav ref={barRef} className={`gnav-bottom${selector?.glide ? ' is-live' : ''}`} aria-label="Primary">
           {selector && (
             <span
               aria-hidden="true"
@@ -172,7 +177,20 @@ function NavBar({ profile }) {
                 transform: `translate(${selector.x}px, ${selector.y}px)`,
                 opacity: selector.hidden ? 0 : 1,
               }}
-            />
+            >
+              {/* The fill is its own element so the stretch scales the fill,
+                  never the tabs' icon or label (they paint above it). Keyed
+                  on the stretch count: a new key remounts it and replays the
+                  keyframe on every tab change. Once played, the class goes,
+                  so a remount of the bar does not replay it. */}
+              <span
+                key={selector.stretch}
+                className={`gnav-selector-fill${isStretching(selector) ? ' is-stretching' : ''}`}
+                onAnimationEnd={(e) => {
+                  if (e.animationName === 'gnav-lens-stretch') setSelector(s => stretchPlayed(s, selector.stretch))
+                }}
+              />
+            </span>
           )}
           {links.map((l) => {
             const active = isActive(l.to, location.pathname)

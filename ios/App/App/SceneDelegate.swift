@@ -109,6 +109,8 @@ public class AppearancePlugin: CAPPlugin, CAPBridgedPlugin {
             name: UIAccessibility.reduceTransparencyStatusDidChangeNotification, object: nil)
     }
 
+    deinit { NotificationCenter.default.removeObserver(self) }
+
     @objc private func reduceTransparencyChanged() {
         notifyListeners("reduceTransparencyChange",
                         data: ["enabled": UIAccessibility.isReduceTransparencyEnabled])

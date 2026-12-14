@@ -274,6 +274,8 @@ direction". Change any opacity here and you re-measure.
    sticky bar).
    - These DO need `--glass-blur`, because page content scrolls under them.
    - Without the blur, the row behind shows through as a 2.37:1 ghost.
+   - A control inside a glass bar never takes its own `backdrop-filter`. It is
+     the bar's Backdrop Root child and would blur only the bar.
 4. **Sheets, modals and dialogs stay SOLID** (`--color-surface`, shipped scrim).
    - They sit over arbitrary text, where no translucency can guarantee 4.5:1.
    - Forms need the D0 ramp.
@@ -308,6 +310,20 @@ direction". Change any opacity here and you re-measure.
   - `prefers-reduced-transparency: reduce` (Chromium only)
   - `prefers-contrast: more` (Safari / WKWebView honour it)
   - iOS Reduce Transparency, read through Capacitor
+- **Chrome on every page: `<html data-transparency="reduced">`** (island-glass,
+  2026-12-13). `data-material` is per page, so it cannot reach the island on
+  Progress, Coach or Profile. `data-transparency` is the app-wide signal:
+  set when any of Reduce Transparency, Increase Contrast, forced colours or
+  iOS Reduce Transparency is on, written by `utils/material.js` in `main.jsx`
+  before the first render and kept live. Missing `backdrop-filter` support
+  never sets it. Under it the island is opaque: `--color-surface` fill,
+  `--color-border-strong` edge, no blur, shadow kept. Any future always-on
+  chrome keys on this attribute too. Never a media-query copy of the same
+  rule: it loses to `:root[data-theme="light"]` on specificity.
+- **The island (tab bar).** A 999px capsule, 50px tall. Glass mode adds a
+  top-lit edge (`--glass-island-border-top`, glass only: on the solid bar a
+  white top line reads as a bevel). Fill, edge and shadow fade with the
+  selector's 380ms glide on `--ease-glide`; the blur never animates.
 - **Out of scope.**
   - The desktop top bar stays solid (`index.css` App navigation note).
   - Coach pages are not glass until the founder says so.
@@ -809,11 +825,29 @@ having no nav links at all under this rule, looked correct and hid the
 mismatch. **A rule that lives only in the comment of the file that obeys it is
 not a rule the next file can follow.**
 
-*Still a capsule, deliberately:* `.gnav-tab-pill`, the mobile tab bar's active
-indicator. It holds no label and is not a surface you press — it is a mark
-sitting behind an icon, the same category as a data mark. In an account
-menu, the one action you cannot undo takes `--color-error` below a rule
-(`.gnav-menu-item.danger` + `.gnav-menu-sep`).
+*The tab bar's selection is a tinted glass lens* (colour in the glass,
+specular top rim, inner highlight, depth shadow, no blur of its own),
+concentric with the bar; the one tinted glass control in the bar
+(island-glass option B and C9, founder 2026-12-13). It is one
+`.gnav-selector` that glides between tabs, the tab's rect inset 3px, 42px
+tall, `999px`, so its 21px radius is concentric with the 50px capsule bar
+(25 − 1 border − 3 inset). Flat tint, never a gradient. The same lens on the
+glass and the solid bar (tokens are per theme, not per material). Its fill
+stretches along the glide (scaleX 1 → 1.10 at 18%, settled by 60%); the
+glass keeps its colour in travel (shape only, so it composites and forced
+colours keeps the lens Canvas). It lifts its tint and rim while the active
+tab is held (the `scale` property, 1.05 × 1.07, 120ms in / 260ms out; its own
+property, so a hold during the stretch composes with it). No scale, stretch
+or glide under reduced motion. `.gnav-tab-pill` stays transparent as the
+press and badge anchor. The tab's padding is `3px 4px 5px` (content 1px
+high) so descenders clear the lens's bottom rim. A hold on a tab never opens
+a link preview, callout or text selection (`-webkit-touch-callout: none`,
+`user-select: none` on the bar). On solid pages the lens is a tinted control
+with a lit top edge and no blur of its own, not page glass, so B4's
+whole-page rule (no lone glass element on a solid page) does not apply to it.
+
+In an account menu, the one action you cannot undo takes `--color-error`
+below a rule (`.gnav-menu-item.danger` + `.gnav-menu-sep`).
 
 ---
 
@@ -995,8 +1029,9 @@ block. **Never hardcode a hex** — ESLint blocks it.
 | `--glass-card-bg` | `rgba(255,255,255,.55)` | `rgba(26,26,26,.45)` |
 | `--glass-card-border` (left, right, bottom) | `rgba(255,255,255,.50)` (was .70) | `rgba(255,255,255,.06)` (was .08) |
 | `--glass-card-border-top` | `rgba(255,255,255,.95)` | `rgba(255,255,255,.15)` |
-| `--glass-island-bg` | `rgba(255,255,255,.22)` | `rgba(20,20,20,.18)` |
+| `--glass-island-bg` | `rgba(255,255,255,.34)` (was .22: inactive label 4.48:1 at 320 over the green disc, island-glass design-review) | `rgba(20,20,20,.30)` (was .18: inactive label 4.15:1 at 320, max scroll, island-glass C8 and design-review) |
 | `--glass-island-border` | `rgba(255,255,255,.50)` | `rgba(255,255,255,.12)` |
+| `--glass-island-border-top` | `rgba(255,255,255,.90)` | `rgba(255,255,255,.22)` |
 | `--glass-pinned-bg` (Saved meals) | `rgba(255,255,255,.72)` | `rgba(23,23,23,.72)` |
 | `--glass-pinned-accent-bg` (Log food) | `rgba(20,83,45,.80)` (#14532d) | `rgba(22,101,52,.80)` (#166534) |
 | `--glass-pinned-border` | `rgba(255,255,255,.50)` | `rgba(255,255,255,.14)` |
@@ -1006,6 +1041,32 @@ Disc centres, as a % of the viewport: 1 (20.5%, 11.8%) · 2 (94.9%, 32.0%) ·
 3 (25.6%, 68.7%) · 4 (94.9%, 86.5%) · 5 (48.7%, 107.8%). Each disc's alpha
 falls off as op × 0.98 / 0.84 / 0.50 / 0.16 / 0.02 / 0 at 0.52 / 0.76 / 1.00 /
 1.24 / 1.48 / 1.71 × `--ambient-r`. That curve is the Figma layer-blur-90 disc.
+
+### Tab bar lens tokens (per theme, both materials, island-glass C9)
+
+| Token | Light | Dark |
+|---|---|---|
+| `--island-lens-bg` | `rgba(34,197,94,.20)` | `rgba(34,197,94,.16)` (spec .22; held label 4.31:1 in dark glass, §9.5 fallback taken to its floor) |
+| `--island-lens-bg-lift` | `rgba(34,197,94,.28)` | `rgba(34,197,94,.22)` (spec .30, same reason) |
+| `--island-lens-rim` (left, right, bottom) | `rgba(255,255,255,.60)` (white like every light glass edge; the earlier dark-green `rgba(22,101,52,.18)` read as an outline with a seam at the shoulders) | `rgba(74,222,128,.28)` (a lit edge, brighter than the body) |
+| `--island-lens-rim-top` | `rgba(255,255,255,.85)` | `rgba(255,255,255,.30)` |
+| `--island-lens-rim-top-lift` | `rgba(255,255,255,1)` | `rgba(255,255,255,.45)` |
+| `--island-lens-highlight` | `inset 0 6px 10px -6px rgba(255,255,255,.55)` | `inset 0 6px 10px -6px rgba(255,255,255,.14)` |
+| `--island-lens-shadow` | `0 1px 4px rgba(20,83,45,.20)` | `0 1px 4px rgba(0,0,0,.35)` |
+| `--island-lens-ink` (active icon and label) | `#14532d` | `#4ade80` |
+
+Under `data-transparency="reduced"` the same tokens flatten: `--island-lens-bg`
+and `-lift` are `#173b24` (dark) / `#d0f1dc` (light), every rim is
+`--color-border-strong`, and highlight and shadow are none. Light is the rest
+tint (.20) flattened over `--color-surface`; dark is the lift tint (.22)
+flattened, deliberately above the .16 rest: at .16 the strong rim vanishes
+(1.01:1) and the lens barely leaves the bar (1.30 vs 1.48). `--glass-island-active`
+is retired (its values became `--island-lens-ink`).
+
+In dark, the lens's depth shadow is invisible on a near-black bar (1.00-1.17
+against it; a dark shadow on a near-black ground is physically capped). It
+stays for bright ambient behind glass; the edge is carried by the lit rim:
+in dark, the side and bottom rim at least 1.6:1 brighter than the body.
 
 **Floors, not suggestions:**
 - Card opacity never goes below 55% (light) / 45% (dark).
@@ -1113,7 +1174,9 @@ tokens had 23 uses in the whole app while the roster alone rendered 11 distinct
 gaps. After the sweep the roster renders 8, all of them scale steps.
 
 Radius is exactly three values, each with one job: `--radius` 8px for surfaces
-and controls, `50%` for avatars, `999px` for pills. A progress track is a
+and controls, `50%` for avatars, `999px` for pills. The mobile tab bar (the
+island) is a `999px` capsule, and its selection lens is `999px` inside it;
+the off-scale 22px it used to carry is gone (island-glass option B). A progress track is a
 **pill**, not a surface: the "Today vs target" bars were `3px` (half of their
 6px height, reinvented per call site) and are `999px` now, which is the same
 shape expressed as the value the system already has.
@@ -1127,7 +1190,12 @@ decision. Nothing else may add a fourth value.
 Shadows are tokenized for the same reason colours are — a shadow tuned for a
 near-black ground is far too heavy on a light one. `--shadow-card` for resting
 surfaces; **`--shadow-dropdown`** for floating panels (the account menu and the
-notification centre). Both of those dropdowns had independently hardcoded
+notification centre); **`--shadow-island`** for the floating tab bar (light
+`0 8px 24px -6px rgba(16,24,40,.20), 0 1px 3px rgba(16,24,40,.08)`, dark
+`0 8px 28px rgba(0,0,0,.45), 0 1px 2px rgba(0,0,0,.30)`: dark needs the
+higher alpha to read at all on a near-black ground). `--island-lens-shadow` is
+the one light shadow in a green ink (`rgba(20,83,45,.20)`): coloured glass
+casts a tinted shadow. Do not copy it to neutral surfaces. Both of those dropdowns had independently hardcoded
 `0 12px 32px rgba(0,0,0,0.5)`, which is correct on dark and a smear on light.
 
 ## Primitives — reuse, don't redefine

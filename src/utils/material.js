@@ -7,8 +7,13 @@
 //   - prefers-reduced-transparency: reduce  (Chromium only; WebKit ignores it)
 //   - prefers-contrast: more                (Safari / WKWebView honour it: iOS
 //                                            Increase Contrast)
-//   - iOS Reduce Transparency               (no web signal: read from the
-//                                            native shell, utils/nativeReduceTransparency.js)
+//   - forced-colors: active                 (Windows high contrast; the UA
+//                                            keeps our alpha and our blur, so
+//                                            glass must step aside itself)
+//   - no backdrop-filter support            (glass bars would be bare tint)
+//   - iOS Reduce Transparency, in the app   (no web signal exists; read from
+//                                            AppearancePlugin through
+//                                            utils/nativeReduceTransparency.js)
 //
 // Scope: the client and solo tab pages, Today (/log) and Progress (/). B4:
 // "Coach pages are not glass until the founder says so", and `/` is the
@@ -21,14 +26,15 @@ export const GLASS = 'glass'
 
 export const REDUCED_TRANSPARENCY_QUERY = '(prefers-reduced-transparency: reduce)'
 export const MORE_CONTRAST_QUERY = '(prefers-contrast: more)'
+export const FORCED_COLORS_QUERY = '(forced-colors: active)'
 
 // Pure: should this page render glass, given the reader's settings?
-export function shouldUseGlass({ active = true, reducedTransparency = false, moreContrast = false, nativeReduceTransparency = false } = {}) {
+export function shouldUseGlass({ active = true, reducedTransparency = false, moreContrast = false, forcedColors = false, noBackdrop = false, nativeReduceTransparency = false } = {}) {
   if (!active) return false
-  return !(reducedTransparency || moreContrast || nativeReduceTransparency)
+  return !(reducedTransparency || moreContrast || forcedColors || noBackdrop || nativeReduceTransparency)
 }
 
-// Reads the two media queries. Missing matchMedia (old test env) means no
+// Reads the three media queries. Missing matchMedia (old test env) means no
 // preference expressed, so glass.
 export function readMaterialPrefs(win = typeof window !== 'undefined' ? window : undefined) {
   const mq = (q) => {
@@ -37,7 +43,19 @@ export function readMaterialPrefs(win = typeof window !== 'undefined' ? window :
   return {
     reducedTransparency: mq(REDUCED_TRANSPARENCY_QUERY),
     moreContrast: mq(MORE_CONTRAST_QUERY),
+    forcedColors: mq(FORCED_COLORS_QUERY),
+    noBackdrop: !supportsBackdrop(win),
   }
+}
+
+// backdrop-filter, prefixed or not. No CSS.supports (old test env) counts as
+// supported, so tests and SSR keep the default.
+export function supportsBackdrop(win) {
+  const supports = win?.CSS?.supports
+  if (typeof supports !== 'function') return true
+  try {
+    return supports.call(win.CSS, 'backdrop-filter', 'blur(1px)') || supports.call(win.CSS, '-webkit-backdrop-filter', 'blur(1px)')
+  } catch { return true }
 }
 
 // Writes the switch. Returns the value written ('glass' or null).
@@ -46,6 +64,63 @@ export function applyMaterial(on, root = typeof document !== 'undefined' ? docum
   if (on) { root.setAttribute(MATERIAL_ATTR, GLASS); return GLASS }
   root.removeAttribute(MATERIAL_ATTR)
   return null
+}
+
+// Whether the glass switch is on right now. For components that change
+// BEHAVIOUR with the material (a dialog kept on screen for a glass-only exit),
+// not for styling: styling reads the attribute in CSS.
+export function isGlassOn(root = typeof document !== 'undefined' ? document.documentElement : undefined) {
+  return root?.getAttribute?.(MATERIAL_ATTR) === GLASS
+}
+
+// ---- The app-wide transparency signal (island-glass C1) -------------------
+// `data-material` is per page (Today only). `data-transparency="reduced"` is
+// app-wide: it is how chrome that is on screen on EVERY page (the island)
+// hears that the reader asked for less transparency or more contrast, on
+// Progress, Coach and Profile as well as on Today. CSS keys the opaque
+// island on this attribute alone (no media-query copy: it lost to the light
+// theme rule on specificity, island-glass/spec.md change 1).
+export const TRANSPARENCY_ATTR = 'data-transparency'
+export const REDUCED = 'reduced'
+
+// Pure: is the reader asking for opaque chrome? The same four signals that
+// turn the page glass off. Missing backdrop-filter support is deliberately
+// NOT one of them: that is a browser limit, not a reader's preference, and
+// the island's fill already carries legibility without the blur.
+export function shouldReduceTransparency({ reducedTransparency = false, moreContrast = false, forcedColors = false, nativeReduceTransparency = false } = {}) {
+  return Boolean(reducedTransparency || moreContrast || forcedColors || nativeReduceTransparency)
+}
+
+// Writes the signal. Returns the value written ('reduced' or null).
+export function applyTransparency(reduced, root = typeof document !== 'undefined' ? document.documentElement : undefined) {
+  if (!root) return null
+  if (reduced) { root.setAttribute(TRANSPARENCY_ATTR, REDUCED); return REDUCED }
+  root.removeAttribute(TRANSPARENCY_ATTR)
+  return null
+}
+
+// Mounted once, in main.jsx before the first render, so the island is never
+// painted translucent for a reader who asked for opaque (iOS Reduce
+// Transparency is the exception: it arrives from the native bridge a tick
+// after start-up, there is no synchronous way to read it). Follows the media
+// queries and the native setting live. Returns an unsubscribe function.
+export function initTransparencyWatcher({
+  win = typeof window !== 'undefined' ? window : undefined,
+  root = typeof document !== 'undefined' ? document.documentElement : undefined,
+  watchNative,
+} = {}) {
+  let native = false
+  const write = () => applyTransparency(shouldReduceTransparency({ ...readMaterialPrefs(win), nativeReduceTransparency: native }), root)
+  write()
+  const lists = win?.matchMedia
+    ? [REDUCED_TRANSPARENCY_QUERY, MORE_CONTRAST_QUERY, FORCED_COLORS_QUERY].map(q => { try { return win.matchMedia(q) } catch { return null } }).filter(Boolean)
+    : []
+  lists.forEach(l => l.addEventListener?.('change', write))
+  const stopNative = watchNative ? watchNative((on) => { native = on; write() }) : () => {}
+  return () => {
+    lists.forEach(l => l.removeEventListener?.('change', write))
+    stopNative?.()
+  }
 }
 
 // Pure: does this route render on glass? Only Today and Progress, and only

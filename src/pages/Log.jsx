@@ -345,8 +345,6 @@ function Log({ session, profile, hasSoloPremium = true }) {
   // 'weight', or null. The meals by default, the thing most opened.
   const [openSection, setOpenSection] = useState(null)
   const [nutritionExpanded, setNutritionExpanded] = useState(false)
-  // The Add food sheet rides on the keyboard (frame 6): --kb-inset on <html>.
-  useKeyboardInset(nutritionExpanded)
   const [savingEntry, setSavingEntry] = useState(false)
   const submittingEntryRef = useRef(false) // synchronous double-submit guard (state updates are async)
   const [cardioExpanded, setCardioExpanded] = useState(false)
@@ -393,6 +391,18 @@ function Log({ session, profile, hasSoloPremium = true }) {
   const [meas, setMeas] = useState({ unit: 'in', neck: '', chest: '', waist: '', hips: '', arm: '', thigh: '' })
   const [savedMeas, setSavedMeas] = useState(null)
   const [measExpanded, setMeasExpanded] = useState(false)
+  // The form sheets ride on the keyboard: --kb-inset on <html>. Add food
+  // (frame 6) in both materials; in glass the floating Workout, Steps, Weight
+  // and Measurements sheets too (today-glass-upgrade §3.3 "Keyboard"). The
+  // solid half sheets read nothing from it, so they behave as they ship.
+  useKeyboardInset(nutritionExpanded || cardioExpanded || openSection === 'steps' || openSection === 'weight' || measExpanded)
+  // The pinned glass pills a sheet grows out of (D2). Set by the pill's own
+  // click, cleared when its sheet closes, so any other way in (a slot's "Add
+  // food", Re-log, Quick Actions, Saved meals inside Add food) rises as before.
+  const addFoodFrom = useRef(null)
+  const savedFrom = useRef(null)
+  useEffect(() => { if (!nutritionExpanded) addFoodFrom.current = null }, [nutritionExpanded])
+  useEffect(() => { if (!showSavedMeals) savedFrom.current = null }, [showSavedMeals])
   // Most recent measurement across ALL days (for the "time to re-measure" nudge).
   // The client's reminder uses the steadier ~monthly cadence so it never nags;
   // the coach's ClientView read is the phase-precise one.
@@ -2148,12 +2158,12 @@ function Log({ session, profile, hasSoloPremium = true }) {
   // the Nutrition header from 1280 (design-verdict changes 12, 16). Saved
   // meals is muted (never outline), Log food the one filled green on the page.
   const savedBtn = savedCount > 0 && (
-    <Button variant="muted" size={isWide ? 'sm' : 'md'} className="today-pin" onClick={() => openSavedMeals(SAVED_FROM_PAGE)} ariaLabel={`Saved meals, ${savedCount}`}>
+    <Button variant="muted" size={isWide ? 'sm' : 'md'} className="today-pin" onClick={(e) => { savedFrom.current = e.currentTarget; openSavedMeals(SAVED_FROM_PAGE) }} ariaLabel={`Saved meals, ${savedCount}`}>
       <Icon name="bookmark" /> Saved meals <span className="today-pin-count">({savedCount})</span>
     </Button>
   )
   const logFoodBtn = (
-    <Button variant="primary" size={isWide ? 'sm' : 'md'} className="today-pin today-pin-accent" onClick={() => openAddFoodFor(null)}>
+    <Button variant="primary" size={isWide ? 'sm' : 'md'} className="today-pin today-pin-accent" onClick={(e) => { addFoodFrom.current = e.currentTarget; openAddFoodFor(null) }}>
       <Icon name="plus" strokeWidth={2} /> Log food
     </Button>
   )
@@ -2629,18 +2639,25 @@ function Log({ session, profile, hasSoloPremium = true }) {
         document.body,
       )}
 
-      {/* ---- Sheets. Solid (B4: sheets never take glass). ---- */}
+      {/* ---- Sheets. In glass each is one glass panel (today-glass-upgrade
+          §3): Add food and Saved meals full height, the rest floating half
+          sheets. Without glass they render solid, as shipped. ---- */}
 
       {/* Add food (redesign 2026-12-11, design-verdict "Add food sheet
           redesign"): Meal, then a full-width Food search, Scan barcode +
           Saved meals, Serving, the four macros on one row, Quick add, and
           Cancel / Add entry pinned in the sheet's foot. Opened by Log food,
           a slot's "Add food to this meal", a row's Re-log / Edit, the
-          first-meal button and the home-screen Quick Actions. Solid (B4). */}
+          first-meal button and the home-screen Quick Actions. 92dvh on a
+          phone (`tall`): the redesign's large detent, and what the keyboard
+          rule in today.css keys on. From the pinned Log food it grows out of
+          the pill (glass, D2). */}
       <Modal
         open={nutritionExpanded}
         title={editingEntry ? editingEntry.food : 'Add food'}
         sheet
+        tall
+        origin={addFoodFrom}
         className="add-food-sheet"
         onClose={closeAddFood}
         footer={(
@@ -2881,7 +2898,7 @@ function Log({ session, profile, hasSoloPremium = true }) {
 
       {/* Saved meals: opened from the page (shipped "Log to:" picker) or from
           inside Add food (straight into that sheet's meal, both close). */}
-      <Modal open={showSavedMeals} title="Saved meals" sheet tall onClose={() => { setShowSavedMeals(false); setLogPickId(null); setEditingSavedMealId(null) }}>
+      <Modal open={showSavedMeals} title="Saved meals" sheet tall origin={savedFrom} onClose={() => { setShowSavedMeals(false); setLogPickId(null); setEditingSavedMealId(null) }}>
         <div ref={savedMealsBodyRef} className="saved-list">
           {savedMode.hint && <p className="saved-hint">{savedMode.hint}</p>}
           {/* The coach's suggested meals, read-only: no rename, no delete. */}
