@@ -64,16 +64,18 @@
 }
 .rpt-month:not(:first-child) { margin-top: var(--space-16); }
 
-/* One card per month; its rows divide by a hairline. */
-.rpt-group,
+/* On the phone's pushed page, one card per month; its rows divide by a
+   hairline. In the rail and the dialog the container is the surface (below).
+   .rpt-card holds the empty and not-found states. */
+.push-panel .rpt-group,
 .rpt-card {
   background-color: var(--color-surface);
   border: 1px solid var(--color-border);
   border-radius: var(--radius);
   box-shadow: var(--shadow-card);
 }
-.rpt-group { padding: 0 var(--space-16); }
-:root[data-material="glass"] .rpt-group,
+.push-panel .rpt-group { padding: 0 var(--space-16); }
+:root[data-material="glass"] .push-panel .rpt-group,
 :root[data-material="glass"] .rpt-card {
   background-color: var(--glass-card-bg);
   border-color: var(--glass-card-border);
@@ -149,10 +151,11 @@
 .coach-rail .rpt-list { gap: 0; }
 .coach-rail .rpt-month { margin: 0; padding: var(--space-20) var(--space-12) var(--space-4); }
 .coach-rail .rpt-month:first-child { padding-top: var(--space-8); }
-.coach-rail .rpt-group,
-.modal-sheet .rpt-group,
-.modal-sheet .rpt-card {
-  background: none; border: none; border-radius: 0; box-shadow: none; padding: 0;
+/* In the dialog the sheet is the card. (Specific enough to beat the glass
+   card rule above.) */
+:root .modal-sheet .rpt-card,
+:root[data-material="glass"] .modal-sheet .rpt-card {
+  background: none; border: none; border-radius: 0; box-shadow: none;
 }
 .coach-rail .rpt-row { min-height: 0; padding: var(--space-12); }
 .coach-rail .rpt-skel-row { padding: 0 var(--space-12); }
@@ -289,6 +292,8 @@
   width: 100%; max-width: 640px; margin-inline: auto;
   gap: var(--space-4); padding-top: var(--space-16); padding-bottom: var(--space-32);
 }
+/* D5: the pane starts 16 under the top bar. .coach-main already pads 24. */
+.rpt-reader.is-pane { padding-top: 0; margin-top: calc(-1 * var(--space-8)); }
 @media (min-width: 601px) {
   .rpt-reader.is-pane .rpt-paper,
   .rpt-reader.is-page .rpt-paper { padding: var(--space-24) var(--space-32) var(--space-8); }
