@@ -1,4 +1,7 @@
-import { describe, it, expect, beforeEach } from 'vitest'
+import { describe, it, expect, beforeEach, vi } from 'vitest'
+// The module creates the Supabase client at import; CI has no .env.local,
+// so without this mock the file fails to load ("supabaseUrl is required").
+vi.mock('../supabase', () => ({ supabase: {} }))
 import { evaluateCoachSession, readStamp } from './useSessionPolicy'
 
 const DAY = 24 * 60 * 60 * 1000

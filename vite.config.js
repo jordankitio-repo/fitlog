@@ -184,6 +184,8 @@ export default defineConfig({
     globals: true,
     // RLS integration tests run against a live local Supabase stack via their
     // own config (npm run test:rls); keep them out of the fast unit run.
-    exclude: ['**/node_modules/**', '**/dist/**', '**/tests/rls/**'],
+    // .claude/** holds agent worktrees: full repo copies whose tests resolve
+    // repo-relative paths wrongly and fail.
+    exclude: ['**/node_modules/**', '**/dist/**', '**/tests/rls/**', '.claude/**'],
   },
 })

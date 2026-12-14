@@ -6,12 +6,14 @@ const flush = () => new Promise(r => setTimeout(r, 0))
 function fakePlugin(initial) {
   let listener = null
   const remove = vi.fn()
-  return {
+  const plugin = {
     remove,
+    event: null, // the event name the watcher listened for
     fire: (enabled) => listener?.({ enabled }),
     getReduceTransparency: vi.fn(async () => ({ enabled: initial })),
-    addListener: vi.fn(async (_name, fn) => { listener = fn; return { remove } }),
+    addListener: vi.fn(async (name, fn) => { plugin.event = name; listener = fn; return { remove } }),
   }
+  return plugin
 }
 
 describe('watchNativeReduceTransparency', () => {
@@ -29,9 +31,12 @@ describe('watchNativeReduceTransparency', () => {
     const cb = vi.fn()
     watchNativeReduceTransparency(cb, { native: true, plugin })
     await flush()
+    expect(plugin.event).toBe('reduceTransparencyChange')
     expect(cb).toHaveBeenLastCalledWith(true)
     plugin.fire(false)
     expect(cb).toHaveBeenLastCalledWith(false)
+    // Exactly once each: a second report of the current setting fails here.
+    expect(cb.mock.calls).toEqual([[true], [false]])
   })
 
   it('stops reporting and removes its listener on unsubscribe', async () => {
@@ -42,7 +47,7 @@ describe('watchNativeReduceTransparency', () => {
     stop()
     plugin.fire(true)
     expect(cb).not.toHaveBeenCalledWith(true)
-    expect(plugin.remove).toHaveBeenCalled()
+    expect(plugin.remove).toHaveBeenCalledTimes(1)
   })
 
   it('stays on glass when an older app build lacks the method', async () => {
