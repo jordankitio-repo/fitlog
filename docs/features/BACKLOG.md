@@ -92,6 +92,11 @@ Not on the ordered list. Each one comes in when its trigger fires.
 **Landing**
 - **"Switch in 3 steps" section.** Plain text, worded "works from your link". Founder 2026-12-04: #8's flow graphics replace the "hold until 3 real switches" gate for flows that show features already live. A section that claims real switches still waits for 3 of them.
 
+**From the Progress template (designer, 2026-12-12)**
+- Load-error and offline notice for Progress and Today (template Q3).
+- Bug: tapping a chart legend item hides that dataset; the legend should be static (Q5).
+- Heatmap tooltip on touch (desktop-only today, Q7).
+
 **Not now**
 - Branded app and own domain: a coach asks.
 - Menstrual cycle: a coach asks (sensitive health data).
