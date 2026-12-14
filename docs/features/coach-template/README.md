@@ -107,5 +107,7 @@ shows; on a phone its top scrolls under the header.
 - **Tell the client when a message fails to send or the thread fails to load** (founder, round 5: a separate
   small fix after the redesign merges). Today a failed send is silent and a failed load reads "No messages yet.
   Say hello."
+- Under "You allowed this on Nov 3.", a pointer to where sharing can be stopped (Profile › Data › Shared photos)
+  (coach review, marketing round 6).
 - Draw the longest photo-card error ("Some of these photos were removed, so there is nothing to share.") as a
   text-fit check.
