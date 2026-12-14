@@ -24,6 +24,11 @@ D bell sheet + tablet/desktop (D1–D6).
 - The client's own avatar is removed from the phone title row: Profile is one tap away in the island, and it
   crowded the header. The bell stays. The desktop top bar keeps its avatar (desktop has no Profile tab).
 
+## Round 4 (2026-12-14, founder: "Your coach" not well positioned)
+- "Your coach" (or the paused / coach-away line) now sits 2px under the coach's name, left-aligned with it; the
+  coach's avatar and the bell centre on that name block (top-aligned for long names/statuses). "All reports N ›"
+  always takes its own line under the header, right-aligned, 12px down. Phone header only.
+
 ## Decisions to flag in review
 - The bell moves into the Coach title row (the client's avatar was removed in round 3) (the phone top bar is gone on Today/Progress);
   the coach's avatar + name stay as the heading; "All reports N ›" sits beside "Your coach", or on its own line

@@ -605,3 +605,29 @@
 
 /* A sheet sits over the island: keep the island's labels from ghosting through the sheet's glass. */
 .screen:has(.sheet) .gnav-bottom { visibility: hidden; }
+
+/* ---- Round 4 (founder): "Your coach" belongs to the name -------------------- *
+   [avatar] Jordan Reyes                     [bell]
+            Your coach
+                                  [All reports 12 >]
+   The status line sits right under the name (2px), left-aligned with it, and the
+   avatar and bell centre on that two-line block. The chip always takes its own
+   line under the header, right-aligned, 12px down: the same rule for every status,
+   so "Your coach" is never floated against a control it has nothing to do with.
+   Long names / long statuses top-align the avatar and bell instead. */
+.title-row { grid-template-rows: auto auto auto; row-gap: 0; align-items: center; }
+.title-row > .avatar { grid-column: 1; grid-row: 1 / 3; align-self: center; }
+.title-row > .title-name { grid-column: 2; grid-row: 1; align-self: end; }
+.title-row > .head-utils { grid-column: 3; grid-row: 1 / 3; align-self: center; }
+.title-row > .title-sub, .title-row > .title-sub.a-sub-stack { display: contents; }
+.title-row > .title-sub > .status-line {
+  grid-column: 2; grid-row: 2; align-self: start;
+  margin: var(--space-2) 0 0; padding: 0; white-space: normal; width: auto;
+}
+.title-row > .title-sub > .chip,
+.title-row > .title-sub.a-sub-stack > .chip {
+  grid-column: 1 / -1; grid-row: 3; justify-self: end; align-self: start;
+  margin: var(--space-12) 0 0;
+}
+.title-row:has(.a-sub-stack) > .avatar, .title-row.a-head-long > .avatar,
+.title-row:has(.a-sub-stack) > .head-utils, .title-row.a-head-long > .head-utils { align-self: start; }
