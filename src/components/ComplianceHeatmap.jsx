@@ -216,6 +216,10 @@ export default function ComplianceHeatmap({ logsByDate, calorieTarget, weeks: we
                         }
                       }}
                       onMouseLeave={weekly ? undefined : () => { setHotCell(null); setTooltip(null) }}
+                      // `is-under`: a 60-89% day. Light gives it an inset
+                      // edge (index.css .heat-cell), because #eab308 alone is
+                      // 1.8:1 on the card, under the 3:1 a mark needs.
+                      className={!cell.isFuture && getColor(cell.calories, cell.target, cell.hasLog) === SCALE.under ? 'heat-cell is-under' : 'heat-cell'}
                       style={{
                         width: '100%',
                         aspectRatio: '1 / 1',
@@ -262,7 +266,7 @@ export default function ComplianceHeatmap({ logsByDate, calorieTarget, weeks: we
           { color: SCALE.noLog, label: 'No log' },
         ].map(({ color, label }) => (
           <div key={label} style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
-            <div style={{ width: 12, height: 12, borderRadius: 2, backgroundColor: color }} />
+            <div className={color === SCALE.under ? 'heat-swatch is-under' : 'heat-swatch'} style={{ width: 12, height: 12, borderRadius: 2, backgroundColor: color }} />
             <span style={{ fontSize: 'var(--text-xs)', color: 'var(--color-muted)' }}>{label}</span>
           </div>
         ))}

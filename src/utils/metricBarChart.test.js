@@ -25,4 +25,11 @@ describe('metricBarData', () => {
     expect(d.datasets).toHaveLength(1)
     expect(d.datasets[0].backgroundColor[0]).toBe('metric(1)')
   })
+  it('grades a day under 60% deep amber, never red (founder pick E1)', () => {
+    const d = metricBarData({ history: [{ date: 'a', calories: 900 }], valueKey: 'calories', label: 'Calories', target: 2000, fallback, bidirectional: true })
+    const c = d.datasets[0].backgroundColor[0]
+    // --compliance-low, dark #a1855a or light #a16207, restated for the canvas.
+    expect(c).toMatch(/^rgba\((161,133,90|161,98,7), /)
+    expect(c).not.toMatch(/248,113,113|153,27,27/)
+  })
 })

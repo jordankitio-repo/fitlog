@@ -321,7 +321,7 @@ export function PhotoSetGrid({ before, after, urls, weightText }) {
       <div style={tileStyle}>
         {photo && urls[photo.path]
           ? <img src={urls[photo.path]} alt={`${pose} photo, ${dayLabel(set.date)}`} style={imgStyle} />
-          : <span style={{ position: 'absolute', inset: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--color-faint)' }}>{'\u2014'}</span>}
+          : <span style={{ position: 'absolute', inset: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--color-faint)' }} className="pp-missing">{'\u2014'}</span>}
       </div>
     )
   }
@@ -472,8 +472,10 @@ export function PhotoCompare({ userId, emptyText, emptyAction = null, unit = 'lb
   // 640px wide at most: two portrait photos at full card width on a desktop
   // were 600px tall each, and the toggle sat a screen-width away from them.
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-12)', maxWidth: 640 }}>
-      <div style={{ display: 'flex', flexWrap: 'wrap', gap: 'var(--space-8)', alignItems: 'center' }}>
+    // `pp-compare`: a two-column page (Progress from 1024) lifts the cap
+    // inside its column. `pp-pills`: a glass page frosts the pose filter.
+    <div className="pp-compare" style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-12)', maxWidth: 640 }}>
+      <div className="pp-pills" style={{ display: 'flex', flexWrap: 'wrap', gap: 'var(--space-8)', alignItems: 'center' }}>
         {sets.length > 1 && <Pill active={allMode} aria-pressed={allMode} onClick={() => setPose('all')}>All</Pill>}
         {posesWithPhotos.map(p => (
           <Pill key={p.key} active={!allMode && p.key === activePose} aria-pressed={!allMode && p.key === activePose} onClick={() => setPose(p.key)}>{p.label}</Pill>
@@ -491,7 +493,7 @@ export function PhotoCompare({ userId, emptyText, emptyAction = null, unit = 'lb
         </>
       ) : !b ? (
         <>
-          <div style={{ maxWidth: 280 }}>
+          <div className="pp-single" style={{ maxWidth: 280 }}>
             {photoTile(a)}
             <p style={{ fontSize: 'var(--text-sm)', color: 'var(--color-muted)', marginTop: 'var(--space-6)' }}>{dayLabel(a)}</p>
           </div>
@@ -551,7 +553,7 @@ export function PhotoCompare({ userId, emptyText, emptyAction = null, unit = 'lb
       {b && canExport && (
         <div>
           <Button variant="muted" size="sm" loading={exporting} disabled={exporting} onClick={() => save(pairPhotos(photos, b, a), b, a)}>
-            Save before/after
+            Save comparison
           </Button>
         </div>
       )}
@@ -579,7 +581,7 @@ export function PhotoCompare({ userId, emptyText, emptyAction = null, unit = 'lb
           return (
             <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-12)', flexWrap: 'wrap' }}>
               <Button variant="muted" size="sm" loading={exporting} disabled={exporting} onClick={() => save(req.photos, b, a)}>
-                Save before/after
+                Save comparison
               </Button>
               <p style={status}>Allowed {stampDate(req.decided_at)}</p>
             </div>

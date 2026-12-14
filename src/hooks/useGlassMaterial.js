@@ -3,14 +3,14 @@ import {
   applyMaterial, readMaterialPrefs, shouldUseGlass,
   REDUCED_TRANSPARENCY_QUERY, MORE_CONTRAST_QUERY, FORCED_COLORS_QUERY,
 } from '../utils/material'
-import { watchNativeReduceTransparency } from '../utils/nativeTransparency'
+import { watchNativeReduceTransparency } from '../utils/nativeReduceTransparency'
 
-// Turns the glass material on for as long as `active` (the Today tab is on
+// Turns the glass material on for as long as `active` (a glass route is on
 // screen) and the reader has not asked for less transparency, more contrast or
 // forced colours. Follows the OS settings live: flipping Increase Contrast or
 // (in the iPhone app) Reduce Transparency while the app is open drops to solid
 // at once. Returns whether glass is on, so the page can mount its ambient
-// layer only then.
+// layer only then. One caller: the App shell.
 export function useGlassMaterial(active) {
   const [prefs, setPrefs] = useState(() => readMaterialPrefs())
   const [nativeReduceTransparency, setNativeReduceTransparency] = useState(false)

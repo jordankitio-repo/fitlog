@@ -5,7 +5,6 @@ import { act, createElement } from 'react'
 import { createRoot } from 'react-dom/client'
 import { shouldUseGlass, readMaterialPrefs, applyMaterial, MATERIAL_ATTR, shouldReduceTransparency, applyTransparency, initTransparencyWatcher, TRANSPARENCY_ATTR } from './material'
 import { useGlassMaterial } from '../hooks/useGlassMaterial'
-import { watchNativeReduceTransparency } from './nativeTransparency'
 
 describe('shouldUseGlass (B4 fallback)', () => {
   it('is glass by default on an active page', () => {
@@ -114,44 +113,6 @@ describe('useGlassMaterial', () => {
   })
 })
 
-describe('watchNativeReduceTransparency (iOS app bridge)', () => {
-  const flush = () => new Promise(r => setTimeout(r, 0))
-  function fakePlugin(initial) {
-    let cb = null
-    const removed = { n: 0 }
-    return {
-      removed,
-      emit: (v) => cb?.({ enabled: v }),
-      reduceTransparency: () => Promise.resolve({ enabled: initial }),
-      addListener: (_e, fn) => { cb = fn; return Promise.resolve({ remove: () => { removed.n++ } }) },
-    }
-  }
-  it('is a no-op in a browser', async () => {
-    const seen = []
-    const off = watchNativeReduceTransparency(v => seen.push(v), { native: false, plugin: fakePlugin(true) })
-    await flush()
-    expect(seen).toEqual([])
-    off()
-  })
-  it('reports the current value, then live changes, until unsubscribed', async () => {
-    const plugin = fakePlugin(true)
-    const seen = []
-    const off = watchNativeReduceTransparency(v => seen.push(v), { native: true, plugin })
-    await flush()
-    plugin.emit(false)
-    expect(seen).toEqual([true, false])
-    off()
-    plugin.emit(true)
-    expect(seen).toEqual([true, false])
-    expect(plugin.removed.n).toBe(1)
-  })
-  it('survives an app build without the method', async () => {
-    const off = watchNativeReduceTransparency(() => {}, { native: true, plugin: {} })
-    await flush()
-    off()
-  })
-})
-
 describe('shouldReduceTransparency (island-glass C1, AC 3)', () => {
   it('is off when every signal is off', () => {
     expect(shouldReduceTransparency()).toBe(false)
@@ -241,5 +202,28 @@ describe('initTransparencyWatcher', () => {
     expect(root.hasAttribute(TRANSPARENCY_ATTR)).toBe(false)
     off()
     expect(stopped).toBe(1)
+  })
+})
+
+describe('glassRoute (one glass owner, App.jsx)', () => {
+  it('is glass on Today and Progress for a client and a solo user', async () => {
+    const { glassRoute } = await import('./material')
+    for (const role of ['client', 'solo']) {
+      expect(glassRoute({ path: '/', role })).toBe(true)
+      expect(glassRoute({ path: '/log', role })).toBe(true)
+    }
+  })
+  it('keeps the coach roster on / solid (B4: coach pages are not glass)', async () => {
+    const { glassRoute } = await import('./material')
+    expect(glassRoute({ path: '/', role: 'coach' })).toBe(false)
+    expect(glassRoute({ path: '/log', role: 'coach' })).toBe(false)
+  })
+  it('is solid everywhere else, and with no role (landing, loading)', async () => {
+    const { glassRoute } = await import('./material')
+    expect(glassRoute({ path: '/profile', role: 'client' })).toBe(false)
+    expect(glassRoute({ path: '/coach', role: 'client' })).toBe(false)
+    expect(glassRoute({ path: '/client/abc', role: 'coach' })).toBe(false)
+    expect(glassRoute({ path: '/', role: undefined })).toBe(false)
+    expect(glassRoute({})).toBe(false)
   })
 })

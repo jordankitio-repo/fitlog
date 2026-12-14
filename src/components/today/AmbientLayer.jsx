@@ -13,7 +13,7 @@ import { createPortal } from 'react-dom'
 // band: a blur with no fill, faded out by a mask (F8), over the status bar
 // only. Over the still ambient layer it changes nothing visible, so at rest
 // it is invisible; it only turns text scrolling under the glyphs into a tone.
-// CSS shows it on a phone with a top safe area (today.css .scroll-edge-top).
+// CSS shows it on a phone with a top safe area (styles/glass.css .scroll-edge-top).
 export default function AmbientLayer() {
   if (typeof document === 'undefined') return null
   return createPortal(

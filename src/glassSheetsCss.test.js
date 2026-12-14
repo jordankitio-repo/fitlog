@@ -7,7 +7,8 @@ import { describe, expect, it } from 'vitest'
 
 const index = readFileSync('src/index.css', 'utf8')
 const today = readFileSync('src/pages/today.css', 'utf8')
-const all = index + '\n' + today
+const glass = readFileSync('src/styles/glass.css', 'utf8')
+const all = index + '\n' + today + '\n' + glass
 
 // Every rule block as { sel, body }, at any nesting depth (media blocks are
 // unwrapped; their inner rules are matched like top-level ones).

@@ -95,13 +95,14 @@ public class AppearancePlugin: CAPPlugin, CAPBridgedPlugin {
     public let jsName = "Appearance"
     public let pluginMethods: [CAPPluginMethod] = [
         CAPPluginMethod(name: "setStyle", returnType: CAPPluginReturnPromise),
-        CAPPluginMethod(name: "reduceTransparency", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "getReduceTransparency", returnType: CAPPluginReturnPromise),
     ]
 
-    // iOS Reduce Transparency has no web signal (WebKit never shipped
-    // prefers-reduced-transparency), so the glass material (utils/material.js)
-    // asks here and listens for "reduceTransparencyChange" to drop to solid
-    // live, the way system glass does.
+    // iOS Reduce Transparency (Settings > Accessibility > Display & Text Size)
+    // has no web signal: WKWebView ignores prefers-reduced-transparency. The
+    // page asks here once and then listens for "reduceTransparencyChange", so
+    // the glass material drops to solid the moment the setting is turned on
+    // (src/utils/material.js, src/hooks/useGlassMaterial.js).
     override public func load() {
         NotificationCenter.default.addObserver(
             self, selector: #selector(reduceTransparencyChanged),
@@ -111,11 +112,11 @@ public class AppearancePlugin: CAPPlugin, CAPBridgedPlugin {
     deinit { NotificationCenter.default.removeObserver(self) }
 
     @objc private func reduceTransparencyChanged() {
-        notifyListeners("reduceTransparencyChange", data: ["enabled": UIAccessibility.isReduceTransparencyEnabled])
+        notifyListeners("reduceTransparencyChange",
+                        data: ["enabled": UIAccessibility.isReduceTransparencyEnabled])
     }
 
-    // reduceTransparency() -> { enabled: Bool }
-    @objc func reduceTransparency(_ call: CAPPluginCall) {
+    @objc func getReduceTransparency(_ call: CAPPluginCall) {
         DispatchQueue.main.async {
             call.resolve(["enabled": UIAccessibility.isReduceTransparencyEnabled])
         }

@@ -150,10 +150,17 @@
      broke light. Every fix for it requires DARKENING one of the two, which
      costs exactly the pop that makes this scale work on a near-black ground,
      so it is a known, deliberate trade rather than an oversight. */
+  /* `low` (<60%) is a DEEPER AMBER, not red (founder pick E1, Progress
+     redesign 2026-12-12): a day well under a calorie target is not an alarm,
+     and painting it red on a food log is the ED-risk pattern the coach lead
+     flagged. It applies everywhere this scale is read, client and coach alike
+     (heatmap, legend, summary "Under", graded bars): one scale, one meaning,
+     so a coach and their client never see the same day in two colours. This
+     also retires the over/low red-orange collision noted above. */
   --compliance-good:  #34d399;
   --compliance-over:  #fb923c;
   --compliance-under: #fbbf24;
-  --compliance-low:   #f87171;
+  --compliance-low:   #a1855a;
   /* Dark mode accents are BRIGHT (green #22c55e, red #f87171), so white text on
      them fails WCAG AA (~2.3:1). Dark text reads ~7:1. Light mode flips this back
      to white (its accents are darker). */
@@ -302,10 +309,14 @@
      4.1. `low` goes to red-800 and `over` to orange-600 so the two reds stop
      converging, and `under` to amber-500 so it reads as yellow rather than as
      a second brown. */
+  /* Progress redesign (2026-12-12): `under` moves toward yellow (#eab308,
+     coach review 2) so 60-89% and >110% separate by hue at 12px bars and 4px
+     heatmap cells; `low` becomes a deep amber (#a16207, founder pick E1, see
+     the dark block). Good and over unchanged. */
   --compliance-good:  #16a34a;
   --compliance-over:  #ea580c;
-  --compliance-under: #f59e0b;
-  --compliance-low:   #991b1b;
+  --compliance-under: #eab308;
+  --compliance-low:   #a16207;
   --color-warning-dim: rgba(180, 83, 9, 0.10);
   /* red-700: white-on-error (danger buttons) and error text both pass AA on white. */
   --color-error: #b91c1c;
@@ -1174,6 +1185,17 @@ html.native-app .coach-page {
   .cv-adherence-row { grid-template-columns: 1fr; --heat-cap: none; }
 }
 
+/* Light 60-89% compliance cells (#eab308) are 1.8:1 on the card, under the
+   3:1 WCAG 1.4.11 asks of a mark. A 1px inset edge of 25% black lifts the
+   edge to 3.1:1 (measured against #f8f8f4). Heatmap cells and the legend
+   swatch; the bars do the same in metricBarChart.js. */
+:root[data-theme="light"] .heat-cell.is-under,
+:root[data-theme="light"] .heat-swatch.is-under { box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.25); }
+
+/* ui/Notice paints its tint from --notice-tint (set inline per tone), so a
+   glass page can layer the same tint over its frost. */
+.ds-notice { background-color: var(--notice-tint, var(--color-primary-dim)); }
+
 /* Three things that only break on a phone, all the same shape of fault: a box
    anchored to something narrower than the box. */
 @media (max-width: 560px) {
@@ -1403,6 +1425,11 @@ html.native-app .coach-page {
 /* The card reorder grip. D5: the native `title` is gone with it — an
    OS-styled grey box in the system font is the one element on screen that is
    not ours, and `aria-label` already carries the same words. */
+/* The grip rests at faint (D3 rank 4: findable, not announced). Moved from
+   SortableCard's inline style so a glass page can raise it to muted. */
+.ds-grip { color: var(--color-faint); }
+/* The card being dragged (SortableCard). Solid pages keep the shipped 0.9. */
+.ds-sortable.is-dragging { opacity: 0.9; }
 .ds-grip:hover { color: var(--color-text-dim) !important; }
 .ds-grip:active { color: var(--color-text) !important; }
 .ds-grip:focus-visible { outline: 2px solid var(--color-primary); outline-offset: 2px; border-radius: 3px; }

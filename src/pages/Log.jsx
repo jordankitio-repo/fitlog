@@ -41,10 +41,8 @@ import {
 import PullToRefresh from '../components/PullToRefresh'
 import TodayPanel, { NutritionCard } from '../components/TodayPanel'
 import WeekStrip from '../components/today/WeekStrip'
-import AmbientLayer from '../components/today/AmbientLayer'
 import NotificationCenter from '../components/NotificationCenter'
 import Avatar from '../components/Avatar'
-import { useGlassMaterial } from '../hooks/useGlassMaterial'
 import { useKeyboardOpen } from '../hooks/useKeyboardOpen'
 import { useKeyboardInset } from '../hooks/useKeyboardInset'
 import { savedMealsMode, SAVED_FROM_PAGE, SAVED_FROM_ADD_FOOD } from '../utils/savedMealsTarget'
@@ -555,8 +553,8 @@ function Log({ session, profile, hasSoloPremium = true }) {
   // once today's records are on screen. Only while this is the tab on screen:
   // the Log is kept alive, and a hidden one must not act on another page's URL.
   const tabActive = useContext(TabActiveContext)
-  // Liquid Glass on Today only, and only while Today is on screen (B4).
-  const glassOn = useGlassMaterial(tabActive)
+  // Liquid Glass (B4) is switched by the App shell (App.jsx, glassRoute),
+  // which also mounts the one ambient layer: Today and Progress share it.
   const [searchParams, setSearchParams] = useSearchParams()
   const [pendingAction, setPendingAction] = useState(null)
   const foodInputRef = useRef(null)
@@ -2442,7 +2440,6 @@ function Log({ session, profile, hasSoloPremium = true }) {
   return (
     <PullToRefresh onRefresh={pullRefresh}>
     <div className={`page-fade-in today-page${isWide ? ' is-wide' : ''}`}>
-      {glassOn && <AmbientLayer />}
 
       {/* Header: the day's name, the bell and the avatar on a phone (the phone
           top bar is gone on Today, founder round 3), then the week strip and
@@ -2464,9 +2461,9 @@ function Log({ session, profile, hasSoloPremium = true }) {
             )}
           </div>
           {isMobile && tabActive && (
-            <div className="today-head-utils">
+            <div className="page-head-utils">
               <NotificationCenter profile={profile} />
-              <Link to="/profile" aria-label="Your profile" className="today-head-avatar">
+              <Link to="/profile" aria-label="Your profile" className="page-head-avatar">
                 <Avatar url={profile?.avatar_url} name={profile?.full_name} size={32} />
               </Link>
             </div>

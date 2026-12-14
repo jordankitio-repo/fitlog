@@ -1,6 +1,6 @@
 // Builds a chart.js bar dataset for a "more is better" metric (cardio, steps):
 // each day's bar is colored by how it did against target — green at/over
-// target, amber partial, red well under — with a dashed target line. Unlike
+// target, amber partial, deep amber well under — with a dashed target line. Unlike
 // calories there's no "over" penalty (exceeding the target is just green).
 // When no target is set, bars fall back to the metric's own color.
 import { CHART } from './chartTheme'
@@ -13,13 +13,21 @@ import { CHART } from './chartTheme'
 // chart.js can't read a CSS variable, so the theme is resolved in JS instead.
 import { resolveTheme } from './theme'
 
-const LIGHT = { green: '22,101,52', amber: '180,83,9', red: '153,27,27', orange: '194,65,12' }
-const DARK  = { green: '52,211,153', amber: '251,191,36', red: '248,113,113', orange: '251,146,60' }
+//
+// The bars are the SAME scale as the heatmap and the summary, so they take
+// the --compliance-* values (index.css), restated here because a canvas
+// cannot read a variable. Keep the two in step by hand. `low` (<60%) is a
+// deep amber, not red (founder pick E1, Progress redesign 2026-12-12); light
+// `under` is #eab308 so it separates from `over` by hue at bar width.
+const LIGHT = { green: '22,163,74', amber: '234,179,8', low: '161,98,7', orange: '234,88,12' }
+const DARK  = { green: '52,211,153', amber: '251,191,36', low: '161,133,90', orange: '251,146,60' }
+// The edge on a light 60-89% bar (see `edged` below). A fill, not text.
+const LIGHT_EDGE = 'rgba(0, 0, 0, 0.25)'
 const ramp = () => (resolveTheme() === 'light' ? LIGHT : DARK)
 
 const GREEN = (a) => `rgba(${ramp().green}, ${a})`
 const AMBER = (a) => `rgba(${ramp().amber}, ${a})`
-const RED = (a) => `rgba(${ramp().red}, ${a})`
+const LOW = (a) => `rgba(${ramp().low}, ${a})`
 const ORANGE = (a) => `rgba(${ramp().orange}, ${a})`
 
 // Same 90 / 60 thresholds the rest of the app uses for "on target". For
@@ -28,7 +36,7 @@ const ORANGE = (a) => `rgba(${ramp().orange}, ${a})`
 // (orange), matching the calorie compliance band elsewhere.
 function color(pct, a, bidirectional) {
   if (bidirectional && pct > 110) return ORANGE(a)
-  return pct >= 90 ? GREEN(a) : pct >= 60 ? AMBER(a) : RED(a)
+  return pct >= 90 ? GREEN(a) : pct >= 60 ? AMBER(a) : LOW(a)
 }
 
 // Bar width has to follow the RANGE, not sit at one constant.
@@ -61,6 +69,18 @@ export function metricBarData({ history, valueKey, dateKey = 'date', label, targ
     const t = targetOf(d)
     return value == null ? fallback(a) : t && !plain ? color((value / t) * 100, a, bidirectional) : fallback(a)
   }
+  // The one exception to "no stroke": on LIGHT, a 60-89% bar (#eab308) is
+  // 1.8:1 against the card, under the 3:1 a non-text mark needs (WCAG
+  // 1.4.11). A 1px edge of 25% black lifts that edge to 3.1:1. Only those
+  // bars, only on light; dark clears 3:1 without it (design QA fix 5).
+  const edged = (d) => {
+    if (resolveTheme() !== 'light' || plain) return false
+    const value = d[valueKey]
+    const t = targetOf(d)
+    if (value == null || !t) return false
+    const pct = (value / t) * 100
+    return pct >= 60 && pct < 90
+  }
   const datasets = [{
     label,
     data: history.map((d) => d[valueKey]),
@@ -69,7 +89,8 @@ export function metricBarData({ history, valueKey, dateKey = 'date', label, targ
     // 0.7-alpha fill plus a full-strength 1px outline also read muddy, because
     // every bar was two tones of the same hue.
     backgroundColor: history.map((d) => barColor(d, 1)),
-    borderWidth: 0,
+    borderWidth: history.map((d) => (edged(d) ? 1 : 0)),
+    borderColor: LIGHT_EDGE,
     borderRadius: 4,
     maxBarThickness: barThickness(history.length),
   }]

@@ -1,0 +1,105 @@
+/* ==========================================================================
+   Shared glass page chrome (design-system B4). Moved out of pages/today.css
+   (Progress redesign, architecture-review item 2): today.css loads with the
+   lazy Log chunk, so a cold start on Progress (a locked client lands there)
+   would paint before these rules arrived. Imported once from main.jsx.
+   ========================================================================== */
+
+/* ---- The ambient layer (glass only; AmbientLayer renders it then) -------- */
+/* Five soft radial blobs over --ambient-bg. No blur, no animation: a static
+   paint the compositor keeps as one layer. Stops are Figma's (30.4 .. 100%). */
+.ambient-layer {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  --amb-size: calc(var(--ambient-r) * 1.71);
+  background-color: var(--ambient-bg);
+  background-image:
+    radial-gradient(circle var(--amb-size) at 20.5% 11.8%, var(--amb-stops-1)),
+    radial-gradient(circle var(--amb-size) at 94.9% 32%, var(--amb-stops-2)),
+    radial-gradient(circle var(--amb-size) at 25.6% 68.7%, var(--amb-stops-3)),
+    radial-gradient(circle var(--amb-size) at 94.9% 86.5%, var(--amb-stops-4)),
+    radial-gradient(circle var(--amb-size) at 48.7% 107.8%, var(--amb-stops-5));
+  --amb-stops-1: color-mix(in srgb, var(--ambient-1) 98%, transparent) 30.4%, color-mix(in srgb, var(--ambient-1) 84%, transparent) 44.4%, color-mix(in srgb, var(--ambient-1) 50%, transparent) 58.5%, color-mix(in srgb, var(--ambient-1) 16%, transparent) 72.5%, color-mix(in srgb, var(--ambient-1) 2%, transparent) 86.5%, transparent 100%;
+  --amb-stops-2: color-mix(in srgb, var(--ambient-2) 98%, transparent) 30.4%, color-mix(in srgb, var(--ambient-2) 84%, transparent) 44.4%, color-mix(in srgb, var(--ambient-2) 50%, transparent) 58.5%, color-mix(in srgb, var(--ambient-2) 16%, transparent) 72.5%, color-mix(in srgb, var(--ambient-2) 2%, transparent) 86.5%, transparent 100%;
+  --amb-stops-3: color-mix(in srgb, var(--ambient-3) 98%, transparent) 30.4%, color-mix(in srgb, var(--ambient-3) 84%, transparent) 44.4%, color-mix(in srgb, var(--ambient-3) 50%, transparent) 58.5%, color-mix(in srgb, var(--ambient-3) 16%, transparent) 72.5%, color-mix(in srgb, var(--ambient-3) 2%, transparent) 86.5%, transparent 100%;
+  --amb-stops-4: color-mix(in srgb, var(--ambient-4) 98%, transparent) 30.4%, color-mix(in srgb, var(--ambient-4) 84%, transparent) 44.4%, color-mix(in srgb, var(--ambient-4) 50%, transparent) 58.5%, color-mix(in srgb, var(--ambient-4) 16%, transparent) 72.5%, color-mix(in srgb, var(--ambient-4) 2%, transparent) 86.5%, transparent 100%;
+  --amb-stops-5: color-mix(in srgb, var(--ambient-5) 98%, transparent) 30.4%, color-mix(in srgb, var(--ambient-5) 84%, transparent) 44.4%, color-mix(in srgb, var(--ambient-5) 50%, transparent) 58.5%, color-mix(in srgb, var(--ambient-5) 16%, transparent) 72.5%, color-mix(in srgb, var(--ambient-5) 2%, transparent) 86.5%, transparent 100%;
+}
+
+/* ---- Phone title row without a top bar ----------------------------------- */
+/* The phone has no top bar on Today and on Progress (client / solo): the
+   title row clears the notch itself. */
+body.no-top-bar main { padding-top: max(var(--space-16), env(safe-area-inset-top, 0px)) !important; }
+html.native-app body.no-top-bar main { padding-top: var(--space-16) !important; }
+
+
+/* ---- The page-head cluster: bell + avatar on a phone title row ------------ */
+.page-head-utils { display: flex; align-items: center; gap: 0; margin-right: calc(-1 * var(--space-6)); }
+/* The avatar: a 32px circle with initials in a 44px hit area, no underline
+   (a link, but the global link underline is for text). */
+.page-head-avatar {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 44px; height: 44px; border-radius: 50%; text-decoration: none;
+}
+.page-head-avatar:hover { opacity: 1; }
+.page-head-avatar:focus-visible { outline: 2px solid var(--color-primary); outline-offset: -4px; }
+/* The bell: a bare glyph (Figma 32:51 / 32:1246), not the top bar's filled
+   square. 44px hit area; the unread badge stays on its wrapper. */
+.page-head-utils .gnav-util--icon {
+  width: 44px; height: 44px; background-color: transparent; color: var(--color-text);
+}
+.page-head-utils .gnav-util--icon:hover { background-color: transparent; color: var(--color-text-dim); }
+
+/* ---- The status bar's soft scroll edge (today-glass-upgrade S15) ----------
+   Rendered by AmbientLayer with the ambient layer, so only in glass. A blur
+   with NO fill under the status bar, faded out over its last 16px by a mask
+   (F8: an edge fade is a mask, not a painted gradient). Phone only, and only
+   with a top safe area: max-height is the safe area x 1000, so it is 0
+   (nothing rendered) in a browser tab and tall enough everywhere else.
+   Static: it never animates. z 95, between the pinned pair (90) and the
+   island (100). Lives here, not in today.css, so a cold start on Progress
+   (also glass) gets it too. */
+.scroll-edge-top { display: none; }
+@media (max-width: 600px) {
+  :root[data-material="glass"] .scroll-edge-top {
+    display: block;
+    position: fixed; top: 0; left: 0; right: 0; z-index: 95;
+    height: calc(env(safe-area-inset-top, 0px) + var(--space-16));
+    max-height: calc(env(safe-area-inset-top, 0px) * 1000);
+    pointer-events: none;
+    -webkit-backdrop-filter: blur(12px) saturate(180%);
+    backdrop-filter: blur(12px) saturate(180%);
+    -webkit-mask-image: linear-gradient(black calc(100% - var(--space-16)), transparent);
+    mask-image: linear-gradient(black calc(100% - var(--space-16)), transparent);
+  }
+}
+
+/* ---- Fallbacks the material owes (Liquid Glass audit, 2026-12-13) --------
+   No backdrop-filter at all (old WebKit, some in-app browsers): the island and
+   the pinned buttons keep their translucent fills with nothing blurred behind
+   them, and the page shows straight through the labels. Make them solid. */
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  :root[data-material="glass"],
+  :root[data-material="glass"][data-theme="light"] {
+    --glass-island-bg: var(--color-surface);
+    --glass-pinned-bg: var(--color-surface);
+    --glass-pinned-accent-bg: var(--color-primary-fill);
+  }
+  .gnav-bottom { background-color: var(--color-surface); }
+}
+
+/* Windows High Contrast / forced colours: the system repaints every fill, so
+   the ambient colour and the blur only cost legibility. Drop both and keep a
+   system-coloured edge on each floating surface. */
+@media (forced-colors: active) {
+  .ambient-layer { display: none; }
+  .gnav-bottom,
+  .today-bar .today-pin,
+  .today-page .select-bar {
+    -webkit-backdrop-filter: none !important; /* prefixed line FIRST: see index.css "Glass blur in the build" */
+    backdrop-filter: none !important;
+    border: 1px solid CanvasText !important;
+  }
+}
