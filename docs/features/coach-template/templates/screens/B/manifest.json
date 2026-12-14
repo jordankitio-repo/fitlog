@@ -1,0 +1,50 @@
+[
+  {
+    "id": "B1-pending",
+    "title": "Pending",
+    "file": "B1-pending.html",
+    "w": 402,
+    "h": 874,
+    "note": "Full-width glass card in the coach column, like the report card. Image 180x240, note, Allow (primary sm) and Don't allow (muted sm)."
+  },
+  {
+    "id": "B2-busy",
+    "title": "Allow pressed (busy)",
+    "file": "B2-busy.html",
+    "w": 402,
+    "h": 874,
+    "note": "Spinner before \"Allow\"; both buttons disabled at 0.6 until the answer lands."
+  },
+  {
+    "id": "B3-error",
+    "title": "Error",
+    "file": "B3-error.html",
+    "w": 402,
+    "h": 874,
+    "note": "Buttons enabled again; generic error line in --color-error under them."
+  },
+  {
+    "id": "B4-outcomes",
+    "title": "Decided: allowed, declined, stopped",
+    "file": "B4-outcomes.html",
+    "w": 402,
+    "h": 1640,
+    "note": "Full-length capture (402x1640) of a scrolled thread: the three decided outcomes stacked across days. No buttons once decided."
+  },
+  {
+    "id": "B5-removed",
+    "title": "Photos removed",
+    "file": "B5-removed.html",
+    "w": 402,
+    "h": 874,
+    "note": "Text in place of the image; Allow disabled, Don't allow still enabled."
+  },
+  {
+    "id": "B6-image-loading",
+    "title": "Image loading",
+    "file": "B6-image-loading.html",
+    "w": 402,
+    "h": 874,
+    "note": "180x240 skeleton in place of the image; buttons live."
+  }
+]

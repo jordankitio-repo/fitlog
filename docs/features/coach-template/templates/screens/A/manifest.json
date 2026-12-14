@@ -1,0 +1,74 @@
+[
+  {
+    "id": "A1-loading",
+    "title": "Loading",
+    "file": "A1-loading.html",
+    "w": 402,
+    "h": 874,
+    "note": "Skeleton shapes match the shipped loading block; bell and avatar are chrome and render at once."
+  },
+  {
+    "id": "A2-no-coach",
+    "title": "No coach connected",
+    "file": "A2-no-coach.html",
+    "w": 402,
+    "h": 874,
+    "note": "Plain \"Coach\" title; the empty state sits on a glass card (muted text never on the ambient layer)."
+  },
+  {
+    "id": "A3-empty",
+    "title": "Empty thread",
+    "file": "A3-empty.html",
+    "w": 402,
+    "h": 874,
+    "note": "No reports yet, so no \"All reports\" chip. Composer is the call to act."
+  },
+  {
+    "id": "A4-thread",
+    "title": "Thread – typical",
+    "file": "A4-thread.html",
+    "w": 402,
+    "h": 874,
+    "note": "Reference state: older-messages control, day separators, continuation, unread report card, read receipt on the last own message only."
+  },
+  {
+    "id": "A5-draft",
+    "title": "Composer with a draft",
+    "file": "A5-draft.html",
+    "w": 402,
+    "h": 874,
+    "note": "Two-line draft grows the field upward to 66; Send enabled."
+  },
+  {
+    "id": "A9-sending",
+    "title": "Sending",
+    "file": "A9-sending.html",
+    "w": 402,
+    "h": 874,
+    "note": "Send tapped on the A5 draft: Send shows the shipped Button loading state (spinner, dimmed, disabled); the field keeps the text until the message saves."
+  },
+  {
+    "id": "A6-paused",
+    "title": "Coaching paused",
+    "file": "A6-paused.html",
+    "w": 402,
+    "h": 874,
+    "note": "Status line swaps to the pause date. Same plain text, no badge or colour. Any status other than \"Your coach\" takes the full width and the chip moves to its own line, so the date never wraps."
+  },
+  {
+    "id": "A7-coach-away",
+    "title": "Coach account paused",
+    "file": "A7-coach-away.html",
+    "w": 402,
+    "h": 874,
+    "note": "The longest status line: wraps under the name at full width; the chip sits on its own line under it (any status other than 'Your coach')."
+  },
+  {
+    "id": "A8-long",
+    "title": "Long name and long message",
+    "file": "A8-long.html",
+    "w": 402,
+    "h": 874,
+    "note": "Max-data stress case: three-line hyphenated name, multi-paragraph coach message. The thread overflows upward, so its top edge fades out over 48px (the same mask, deeper) instead of cutting flat."
+  }
+]

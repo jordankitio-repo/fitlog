@@ -1,0 +1,567 @@
+/* ==========================================================================
+   Coach tab templates: the ONE shared kit (phase 1 owns everything above the
+   section blocks at the end). Values are the shipped app tokens:
+   src/index.css :root / [data-theme="light"] + the glass overrides
+   (:root[data-material="glass"]), src/styles/glass.css, today.css,
+   progress.css. The Coach page is drawn in the glass material, like the
+   shipped Today and Progress templates.
+
+   Theme = a class on the wrapper: .t-dark or .t-light.
+   Radius: 8 surfaces, 999 pills, 50% avatars, 24 sheets (--radius-sheet),
+   55 screen. One deliberate exception: the composer field (22, see there).
+   ========================================================================== */
+
+/* ---- Tokens ------------------------------------------------------------- */
+.t-dark {
+  --color-bg: #0a0a0a;
+  --color-surface: #141414;
+  --color-surface-2: #1a1a1a;
+  --color-border: #242424;
+  --color-border-strong: #2a2a2a;
+  --color-primary: #22c55e;
+  --color-primary-dim: rgba(34, 197, 94, 0.12);
+  --color-primary-fill: #15803d;
+  --color-on-primary-fill: #ffffff;
+  --color-text: #f0f0f0;
+  --color-text-dim: #cfcfcf;
+  --color-muted: #acacac;            /* glass retune (was #888) */
+  --color-faint: #555;               /* disabled only in glass */
+  --color-error: #f87171;
+  --color-warning: #fbbf24;
+  --color-on-accent: #06240f;
+  --control-bg: #161616;
+  --control-bd: rgba(255, 255, 255, 0.13);
+  --control-shadow: 0 1px 2px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.05);
+  --control-sheen: linear-gradient(180deg, rgba(255, 255, 255, 0.035) 0%, rgba(255, 255, 255, 0) 100%);
+  --control-sheen-accent: linear-gradient(180deg, rgba(255, 255, 255, 0.16) 0%, rgba(255, 255, 255, 0) 100%);
+  --control-shadow-accent-lift: 0 1px 2px rgba(0, 0, 0, 0.5), 0 4px 12px rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.22);
+  --shadow-dropdown: 0 12px 32px rgba(0, 0, 0, 0.5);
+  --shadow-island: 0 8px 28px rgba(0, 0, 0, 0.45), 0 1px 2px rgba(0, 0, 0, 0.30);
+  --island-lens-bg: rgba(34, 197, 94, 0.16);
+  --island-lens-rim: rgba(74, 222, 128, 0.28);
+  --island-lens-rim-top: rgba(255, 255, 255, 0.30);
+  --island-lens-highlight: inset 0 6px 10px -6px rgba(255, 255, 255, 0.14);
+  --island-lens-shadow: 0 1px 4px rgba(0, 0, 0, 0.35);
+  --island-lens-ink: #4ade80;
+  /* glass material */
+  --ambient-bg: #0a0d0b;
+  --ambient-1: rgba(34, 197, 94, 0.35);
+  --ambient-2: rgba(226, 213, 176, 0.25);
+  --ambient-3: rgba(248, 113, 113, 0.22);
+  --ambient-4: rgba(251, 146, 60, 0.22);
+  --ambient-5: rgba(34, 197, 94, 0.30);
+  --ambient-r: 160px;
+  --glass-card-bg: rgba(26, 26, 26, 0.45);
+  --glass-card-border: rgba(255, 255, 255, 0.06);
+  --glass-card-border-top: rgba(255, 255, 255, 0.15);
+  --glass-island-bg: rgba(20, 20, 20, 0.30);
+  --glass-island-border: rgba(255, 255, 255, 0.12);
+  --glass-island-border-top: rgba(255, 255, 255, 0.22);
+  --glass-pinned-bg: rgba(23, 23, 23, 0.72);
+  --glass-pinned-accent-bg: rgba(22, 101, 52, 0.80);
+  --glass-pinned-border: rgba(255, 255, 255, 0.14);
+  --glass-sheet-bg: rgba(20, 20, 20, 0.90);
+  --glass-sheet-full-bg: rgba(20, 20, 20, 0.94);
+  --glass-sheet-divider: rgba(255, 255, 255, 0.08);
+  --glass-sheet-fill-2: rgba(240, 240, 240, 0.07);
+  --glass-scrim: rgba(0, 0, 0, 0.50);
+  --skel: rgba(255, 255, 255, 0.07);
+  --skel-on-card: rgba(255, 255, 255, 0.08);
+  color-scheme: dark;
+}
+.t-light {
+  --color-bg: #f4f5f4;
+  --color-surface: #fbfcfb;
+  --color-surface-2: #eef0ee;
+  --color-border: #e4e6e4;
+  --color-border-strong: #d2d5d2;
+  --color-primary: #166534;
+  --color-primary-dim: rgba(22, 163, 74, 0.13);
+  --color-primary-fill: #166534;
+  --color-on-primary-fill: #ffffff;
+  --color-text: #16181c;
+  --color-text-dim: #3b3f45;
+  --color-muted: #50555a;            /* glass retune (was #5f6469) */
+  --color-faint: #8a9097;
+  --color-error: #b91c1c;
+  --color-warning: #92400e;          /* glass retune */
+  --color-on-accent: #ffffff;
+  --control-bg: #ffffff;
+  --control-bd: rgba(16, 24, 40, 0.15);
+  --control-shadow: 0 1px 2px rgba(16, 24, 40, 0.07), inset 0 1px 0 rgba(255, 255, 255, 0.9);
+  --control-sheen: linear-gradient(180deg, rgba(255, 255, 255, 0.3) 0%, rgba(255, 255, 255, 0) 100%);
+  --control-sheen-accent: linear-gradient(180deg, rgba(255, 255, 255, 0.3) 0%, rgba(255, 255, 255, 0) 100%);
+  --control-shadow-accent-lift: 0 1px 2px rgba(16, 24, 40, 0.18), inset 0 1px 0 rgba(255, 255, 255, 0.22);
+  --shadow-dropdown: 0 12px 32px -8px rgba(16, 24, 40, 0.18), 0 2px 6px rgba(16, 24, 40, 0.06);
+  --shadow-island: 0 8px 24px -6px rgba(16, 24, 40, 0.20), 0 1px 3px rgba(16, 24, 40, 0.08);
+  --island-lens-bg: rgba(34, 197, 94, 0.20);
+  --island-lens-rim: rgba(255, 255, 255, 0.60);
+  --island-lens-rim-top: rgba(255, 255, 255, 0.85);
+  --island-lens-highlight: inset 0 6px 10px -6px rgba(255, 255, 255, 0.55);
+  --island-lens-shadow: 0 1px 4px rgba(20, 83, 45, 0.20);
+  --island-lens-ink: #14532d;
+  --ambient-bg: #edf2ed;
+  --ambient-1: rgba(34, 197, 94, 0.45);
+  --ambient-2: rgba(226, 213, 176, 0.55);
+  --ambient-3: rgba(248, 113, 113, 0.30);
+  --ambient-4: rgba(251, 146, 60, 0.32);
+  --ambient-5: rgba(34, 197, 94, 0.40);
+  --ambient-r: 160px;
+  --glass-card-bg: rgba(255, 255, 255, 0.55);
+  --glass-card-border: rgba(255, 255, 255, 0.50);
+  --glass-card-border-top: rgba(255, 255, 255, 0.95);
+  --glass-island-bg: rgba(255, 255, 255, 0.34);
+  --glass-island-border: rgba(255, 255, 255, 0.50);
+  --glass-island-border-top: rgba(255, 255, 255, 0.90);
+  --glass-pinned-bg: rgba(255, 255, 255, 0.72);
+  --glass-pinned-accent-bg: rgba(20, 83, 45, 0.80);
+  --glass-pinned-border: rgba(255, 255, 255, 0.50);
+  --glass-sheet-bg: rgba(251, 252, 251, 0.90);
+  --glass-sheet-full-bg: rgba(251, 252, 251, 0.94);
+  --glass-sheet-divider: rgba(22, 24, 28, 0.10);
+  --glass-sheet-fill-2: rgba(22, 24, 28, 0.07);
+  --glass-scrim: rgba(0, 0, 0, 0.32);
+  --skel: rgba(22, 24, 28, 0.07);
+  --skel-on-card: rgba(22, 24, 28, 0.08);
+  color-scheme: light;
+}
+.t-dark, .t-light {
+  --radius: 8px;
+  --radius-sheet: 24px;
+  --space-2: 2px; --space-4: 4px; --space-6: 6px; --space-8: 8px; --space-10: 10px;
+  --space-12: 12px; --space-16: 16px; --space-20: 20px; --space-24: 24px; --space-32: 32px;
+  --text-xs: 11px; --text-sm: 13px; --text-base: 14px; --text-md: 15px; --text-body: 16px;
+  --text-subhead: 18px; --text-lg: 20px; --text-title: 24px; --text-xl: 28px; --text-display: 32px;
+  --weight-normal: 400; --weight-medium: 500; --weight-semibold: 600;
+  /* Phone geometry (iPhone 18 Pro points, no device chrome drawn) */
+  --safe-top: 54px;
+  --island-bottom: 32px;    /* max(0, 34 - 10) + 8 */
+  --island-h: 50px;
+  --composer-bottom: 98px;  /* the Today pinned bar's line: 24 + 8 + 58 + 8 */
+}
+
+/* ---- Base --------------------------------------------------------------- */
+.screen, .screen * { box-sizing: border-box; }
+.screen p, .screen h1, .screen h2, .screen h3 { margin: 0; }
+:where(.screen) :is(button, textarea, input) { font: inherit; color: inherit; }
+:where(.screen) a { color: inherit; text-decoration: none; }
+.tnum { font-variant-numeric: tabular-nums; }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+/* ---- Screen shell + ambient layer (glass.css .ambient-layer) ------------- */
+.screen {
+  position: relative; width: 402px; height: 874px; overflow: hidden;
+  border-radius: 55px;
+  background-color: var(--ambient-bg);
+  color: var(--color-text);
+  font-family: Inter, -apple-system, BlinkMacSystemFont, sans-serif;
+  font-size: var(--text-base); line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+}
+.ambient {
+  position: absolute; inset: 0; pointer-events: none;
+  --amb-size: calc(var(--ambient-r) * 1.71);
+  background-color: var(--ambient-bg);
+  background-image:
+    radial-gradient(circle var(--amb-size) at 20.5% 11.8%, var(--amb-stops-1)),
+    radial-gradient(circle var(--amb-size) at 94.9% 32%, var(--amb-stops-2)),
+    radial-gradient(circle var(--amb-size) at 25.6% 68.7%, var(--amb-stops-3)),
+    radial-gradient(circle var(--amb-size) at 94.9% 86.5%, var(--amb-stops-4)),
+    radial-gradient(circle var(--amb-size) at 48.7% 107.8%, var(--amb-stops-5));
+  --amb-stops-1: color-mix(in srgb, var(--ambient-1) 98%, transparent) 30.4%, color-mix(in srgb, var(--ambient-1) 84%, transparent) 44.4%, color-mix(in srgb, var(--ambient-1) 50%, transparent) 58.5%, color-mix(in srgb, var(--ambient-1) 16%, transparent) 72.5%, color-mix(in srgb, var(--ambient-1) 2%, transparent) 86.5%, transparent 100%;
+  --amb-stops-2: color-mix(in srgb, var(--ambient-2) 98%, transparent) 30.4%, color-mix(in srgb, var(--ambient-2) 84%, transparent) 44.4%, color-mix(in srgb, var(--ambient-2) 50%, transparent) 58.5%, color-mix(in srgb, var(--ambient-2) 16%, transparent) 72.5%, color-mix(in srgb, var(--ambient-2) 2%, transparent) 86.5%, transparent 100%;
+  --amb-stops-3: color-mix(in srgb, var(--ambient-3) 98%, transparent) 30.4%, color-mix(in srgb, var(--ambient-3) 84%, transparent) 44.4%, color-mix(in srgb, var(--ambient-3) 50%, transparent) 58.5%, color-mix(in srgb, var(--ambient-3) 16%, transparent) 72.5%, color-mix(in srgb, var(--ambient-3) 2%, transparent) 86.5%, transparent 100%;
+  --amb-stops-4: color-mix(in srgb, var(--ambient-4) 98%, transparent) 30.4%, color-mix(in srgb, var(--ambient-4) 84%, transparent) 44.4%, color-mix(in srgb, var(--ambient-4) 50%, transparent) 58.5%, color-mix(in srgb, var(--ambient-4) 16%, transparent) 72.5%, color-mix(in srgb, var(--ambient-4) 2%, transparent) 86.5%, transparent 100%;
+  --amb-stops-5: color-mix(in srgb, var(--ambient-5) 98%, transparent) 30.4%, color-mix(in srgb, var(--ambient-5) 84%, transparent) 44.4%, color-mix(in srgb, var(--ambient-5) 50%, transparent) 58.5%, color-mix(in srgb, var(--ambient-5) 16%, transparent) 72.5%, color-mix(in srgb, var(--ambient-5) 2%, transparent) 86.5%, transparent 100%;
+}
+/* The page column: clears the 54 safe area, 16 sides (shipped .coach-main). */
+.page {
+  position: absolute; left: 0; right: 0; top: var(--safe-top); bottom: 0;
+  padding: var(--space-16) var(--space-16) 0;
+  display: flex; flex-direction: column; gap: var(--space-16);
+}
+
+/* ---- Avatars (components/Avatar fallback: initials on primary-dim) -------- */
+.avatar {
+  flex: 0 0 auto; display: inline-flex; align-items: center; justify-content: center;
+  border-radius: 50%;
+  background-color: var(--color-primary-dim); color: var(--color-primary);
+  font-weight: var(--weight-medium); line-height: 1; letter-spacing: 0;
+}
+.avatar-30 { width: 30px; height: 30px; font-size: 12px; }
+.avatar-32 { width: 32px; height: 32px; font-size: 13px; }
+.avatar-40 { width: 40px; height: 40px; font-size: 16px; }
+.avatar-44 { width: 44px; height: 44px; font-size: 18px; }
+/* The client's own avatar in the title row (Progress: surface-2 fill, thin
+   white edge, initials 15/600). */
+.me-avatar {
+  width: 44px; height: 44px; border-radius: 50%;
+  display: inline-flex; align-items: center; justify-content: center;
+  background-color: var(--color-surface-2); color: var(--color-text);
+  font-size: 15px; font-weight: var(--weight-semibold);
+  box-shadow: 0 0 0 1px var(--glass-card-border-top);
+}
+
+/* ---- Title row (decision: see inventory.md "Title row") ------------------- *
+   [coach avatar 44] [coach name h1, 28/600]        [bell 36][me 44]
+                     [status line .......... ] [All reports 12 >]
+   One grid: the h1 shares row 1 with the bell cluster, the status line and
+   the reports chip take row 2 under the name, wrapping when the status runs
+   long. */
+.title-row {
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr) auto;
+  column-gap: var(--space-12);
+  row-gap: var(--space-4);
+  align-items: center;
+}
+.title-row > .avatar { grid-column: 1; grid-row: 1; align-self: start; margin-top: 0; }
+.title-name {
+  grid-column: 2; grid-row: 1; min-width: 0;
+  font-size: var(--text-xl); font-weight: var(--weight-semibold);
+  letter-spacing: -0.02em; line-height: 1.15; color: var(--color-text);
+  hyphens: auto; -webkit-hyphens: auto; overflow-wrap: anywhere;
+}
+.head-utils { grid-column: 3; grid-row: 1; align-self: start; display: flex; align-items: center; gap: var(--space-12); }
+.title-sub {
+  grid-column: 2 / 4; grid-row: 2;
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+  column-gap: var(--space-12); row-gap: var(--space-8);
+  min-width: 0;
+}
+/* Status: plain text, text-dim (B4: no muted text on the ambient layer). */
+.status-line {
+  flex: 1 0 auto; max-width: 100%; min-width: 0;
+  font-size: var(--text-sm); line-height: 1.45; color: var(--color-text-dim);
+}
+.title-sub > .chip { margin-left: auto; }
+
+/* The bell: a frosted 36 circle in a 44 hit area (progress.css). */
+.bell {
+  position: relative; width: 36px; height: 36px; margin: 4px;
+  display: inline-flex; align-items: center; justify-content: center;
+  border-radius: 50%; padding: 0; cursor: pointer;
+  background-color: var(--glass-card-bg);
+  border: 1px solid var(--glass-card-border); border-top-color: var(--glass-card-border-top);
+  color: var(--color-text);
+}
+.head-utils .bell { margin: 0; }
+.count-badge {
+  position: absolute; top: -3px; right: -4px;
+  min-width: 16px; height: 16px; padding: 0 4px;
+  border-radius: 999px; border: 2px solid var(--ambient-bg);
+  background-color: var(--color-error); color: var(--color-on-accent);
+  font-size: var(--text-xs); font-weight: var(--weight-semibold); line-height: 1;
+  display: inline-flex; align-items: center; justify-content: center;
+  box-sizing: content-box;
+}
+
+/* ---- Glass chip (disclosure on the ambient layer) -------------------------
+   "All reports 12 >", "Show older messages", "Show older reports 20 of 31".
+   B4: a small control on the ambient layer takes the glass-card fill. 32 tall,
+   44 press area. Label text, count muted (on the frost, allowed). */
+.chip {
+  position: relative; display: inline-flex; align-items: center; gap: var(--space-6);
+  height: 32px; padding: 0 12px;
+  border-radius: 999px; cursor: pointer; white-space: nowrap;
+  background-color: var(--glass-card-bg);
+  border: 1px solid var(--glass-card-border); border-top-color: var(--glass-card-border-top);
+  color: var(--color-text);
+  font-size: var(--text-sm); font-weight: var(--weight-medium); line-height: 1;
+}
+.chip::after { content: ''; position: absolute; inset: -6px -2px; }
+.chip-count { color: var(--color-muted); font-weight: var(--weight-normal); }
+.chip .icon { color: var(--color-muted); flex: 0 0 auto; }
+.chip-center { align-self: center; }
+
+/* ---- Glass card (Panel) ---------------------------------------------------- */
+.glass-card {
+  background-color: var(--glass-card-bg);
+  border: 1px solid var(--glass-card-border); border-top-color: var(--glass-card-border-top);
+  border-radius: var(--radius);
+  padding: var(--space-16);
+}
+
+/* ---- Thread ------------------------------------------------------------- */
+/* The scrolling column between the head and the composer. Newest at the
+   bottom; the top edge fades by a mask (F8), never a painted gradient. */
+.thread {
+  flex: 1 1 auto; min-height: 0; position: relative;
+  display: flex; flex-direction: column; justify-content: flex-end; gap: var(--space-4);
+  overflow: hidden;
+  margin: 0 calc(-1 * var(--space-16)); padding: 0 var(--space-16) var(--space-12);
+  -webkit-mask-image: linear-gradient(transparent 0, black 20px);
+  mask-image: linear-gradient(transparent 0, black 20px);
+}
+/* Bottom clearance: the composer (44 + 12) above the island. */
+.thread-end { flex: 0 0 auto; height: calc(var(--composer-bottom) + 44px); }
+.thread-end.is-tall { height: calc(var(--composer-bottom) + 66px); }
+
+/* Day separator: plain text, centred, text-dim (no pill). */
+.day {
+  align-self: center; margin: var(--space-16) 0 var(--space-8);
+  font-size: var(--text-xs); font-weight: var(--weight-medium); line-height: 1.3;
+  color: var(--color-text-dim);
+}
+.thread > .day:first-child, .thread > .chip + .day { margin-top: var(--space-8); }
+
+/* Message bubbles. Coach = frosted glass card; mine = the same frost with a
+   flat green tint layered on it (tinted glass you can see through). */
+.bubble {
+  max-width: 78%; align-self: flex-start; margin-top: var(--space-8);
+  padding: var(--space-10) var(--space-16) var(--space-10);
+  border-radius: var(--radius);
+  background-color: var(--glass-card-bg);
+  border: 1px solid var(--glass-card-border); border-top-color: var(--glass-card-border-top);
+  font-size: var(--text-base); line-height: 1.6; color: var(--color-text);
+  white-space: pre-wrap; overflow-wrap: anywhere;
+}
+.bubble-mine {
+  align-self: flex-end;
+  background: linear-gradient(var(--color-primary-dim), var(--color-primary-dim)), var(--glass-card-bg);
+  border-color: color-mix(in srgb, var(--color-primary) 28%, transparent);
+  border-top-color: color-mix(in srgb, var(--color-primary) 40%, var(--glass-card-border-top));
+}
+.t-light .bubble-mine {
+  background: linear-gradient(rgba(22, 163, 74, 0.16), rgba(22, 163, 74, 0.16)), var(--glass-card-bg);
+  border-color: rgba(22, 101, 52, 0.18); border-top-color: rgba(255, 255, 255, 0.95);
+}
+.bubble-cont { margin-top: 0; }
+.bubble-body { margin: 0; }
+
+/* Receipt: under the client's LAST read message only. text-dim on the
+   ambient layer (faint is disabled-only in glass). */
+.receipt {
+  align-self: flex-end; margin: var(--space-2) 0 0;
+  font-size: var(--text-xs); line-height: 1.3; color: var(--color-text-dim);
+}
+
+/* Report card in the thread: full width, frosted, one forward chevron. */
+.rcard {
+  width: 100%; margin-top: var(--space-8);
+  display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: var(--space-12);
+  padding: var(--space-12) var(--space-16);
+  border-radius: var(--radius); cursor: pointer; text-align: left;
+  background-color: var(--glass-card-bg);
+  border: 1px solid var(--glass-card-border); border-top-color: var(--glass-card-border-top);
+  color: var(--color-text);
+}
+.rcard-body { display: flex; flex-direction: column; gap: var(--space-4); min-width: 0; }
+.rcard-head { display: flex; align-items: baseline; gap: var(--space-8); }
+.rcard-kind { font-size: var(--text-xs); font-weight: var(--weight-medium); line-height: 1.3; color: var(--color-muted); }
+.rcard-unread { font-size: var(--text-xs); line-height: 1.3; color: var(--color-primary); font-weight: var(--weight-medium); }
+.rcard-title { font-size: var(--text-base); font-weight: var(--weight-medium); line-height: 1.4; color: var(--color-text); }
+.rcard-lead {
+  font-size: var(--text-sm); line-height: 1.55; color: var(--color-muted);
+  display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden;
+}
+.rcard > .icon { color: var(--color-muted); }
+
+/* The empty thread line ("No messages yet. Say hello."), on the ambient layer. */
+.thread-empty { font-size: var(--text-base); line-height: 1.5; color: var(--color-text-dim); align-self: flex-start; }
+
+/* ---- Composer: pinned glass over content, above the island ---------------- *
+   Field + Send, the Today pinned pair's material and line. The field corner
+   is 22 (half the 44 control): a capsule at one line that does NOT balloon
+   into a stadium as the draft grows to its 140 cap (the one off-scale radius;
+   flagged in the hand-back). */
+.composer {
+  position: absolute; left: var(--space-16); right: var(--space-16);
+  bottom: var(--composer-bottom); z-index: 90;
+  display: flex; align-items: flex-end; gap: var(--space-8);
+}
+.composer-field {
+  flex: 1 1 auto; min-width: 0; display: block;
+  min-height: 44px; max-height: 140px; resize: none; overflow: hidden;
+  padding: 10px var(--space-16);
+  border-radius: 22px;
+  background-color: var(--glass-pinned-bg);
+  border: 1px solid var(--glass-pinned-border);
+  -webkit-backdrop-filter: blur(20px) saturate(180%);
+  backdrop-filter: blur(20px) saturate(180%);
+  color: var(--color-text); font-size: var(--text-base); line-height: 22px;
+  outline: none;
+}
+.composer-field::placeholder { color: var(--color-muted); opacity: 1; }
+.composer-field.is-2 { height: 66px; }
+.send {
+  flex: 0 0 auto; height: 44px; min-width: 72px; padding: 0 var(--space-20);
+  display: inline-flex; align-items: center; justify-content: center;
+  border-radius: 999px; cursor: pointer;
+  background-color: var(--glass-pinned-accent-bg);
+  border: 1px solid var(--glass-pinned-border);
+  -webkit-backdrop-filter: blur(20px) saturate(180%);
+  backdrop-filter: blur(20px) saturate(180%);
+  color: #ffffff; font-size: var(--text-base); font-weight: var(--weight-medium);
+}
+.send[disabled] {
+  cursor: not-allowed;
+  background-color: var(--glass-pinned-bg); color: var(--color-muted);
+}
+
+/* ---- Buttons (components/Button primary / muted, md and sm) --------------- */
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: var(--space-8);
+  border-radius: var(--radius); cursor: pointer; white-space: nowrap;
+  font-weight: var(--weight-medium); font-size: var(--text-base);
+  padding: 10px 20px; min-height: 39px; line-height: 1.2;
+}
+.btn-primary {
+  background-color: var(--color-primary-fill); background-image: var(--control-sheen-accent);
+  color: var(--color-on-primary-fill); border: 1px solid transparent;
+  box-shadow: var(--control-shadow-accent-lift);
+}
+.btn-muted {
+  background-color: var(--control-bg); background-image: var(--control-sheen);
+  color: var(--color-text-dim); border: 1px solid var(--control-bd);
+  box-shadow: var(--control-shadow);
+}
+.btn-sm { padding: 6px 12px; font-size: var(--text-sm); min-height: 30px; height: 30px; position: relative; }
+.btn-sm::after { content: ''; position: absolute; inset: -7px 0; }
+.btn[disabled] { opacity: 0.6; cursor: not-allowed; }
+
+/* ---- Skeletons ---------------------------------------------------------- */
+.skel { display: block; background-color: var(--skel); border-radius: var(--radius); }
+.skel-circle { border-radius: 50%; }
+.skel-pill { border-radius: 999px; }
+.glass-card .skel { background-color: var(--skel-on-card); }
+
+/* ---- Empty state (components/EmptyState) ---------------------------------- */
+.empty {
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  gap: var(--space-8); padding: 32px 20px; text-align: center;
+}
+.empty-title { font-size: var(--text-base); font-weight: var(--weight-semibold); color: var(--color-text); }
+.empty-desc { font-size: var(--text-sm); line-height: 1.5; color: var(--color-muted); max-width: 260px; }
+
+/* ---- Plain page title (no-coach state: "Coach") --------------------------- */
+.page-title-row { display: flex; align-items: center; justify-content: space-between; gap: var(--space-16); min-height: 44px; }
+.page-title { font-size: var(--text-xl); font-weight: var(--weight-semibold); letter-spacing: -0.02em; line-height: 1.15; }
+
+/* ---- Island: exactly as shipped (.gnav-bottom, glass material) ------------ */
+.gnav-bottom {
+  position: absolute; left: 12px; right: 12px; bottom: var(--island-bottom); z-index: 100;
+  height: var(--island-h);
+  display: flex; align-items: stretch;
+  border-radius: 999px; overflow: hidden; isolation: isolate;
+  background-color: var(--glass-island-bg);
+  border: 1px solid var(--glass-island-border); border-top-color: var(--glass-island-border-top);
+  -webkit-backdrop-filter: blur(20px) saturate(180%);
+  backdrop-filter: blur(20px) saturate(180%);
+  box-shadow: var(--shadow-island);
+}
+.gnav-selector { position: absolute; top: 3px; height: 42px; width: 88px; pointer-events: none; }
+.gnav-selector-fill {
+  display: block; width: 100%; height: 100%; box-sizing: border-box; border-radius: 999px;
+  background-color: var(--island-lens-bg);
+  border: 1px solid var(--island-lens-rim); border-top-color: var(--island-lens-rim-top);
+  box-shadow: var(--island-lens-highlight), var(--island-lens-shadow);
+}
+.gnav-tab {
+  position: relative; z-index: 1; flex: 1 1 0;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px;
+  min-height: 48px; padding: 3px 4px 5px;
+  color: var(--color-muted);
+}
+.gnav-tab.active { color: var(--island-lens-ink); }
+.gnav-tab-pill {
+  position: relative; display: flex; align-items: center; justify-content: center;
+  width: 44px; height: 26px; border-radius: 999px;
+}
+.gnav-tab-label { font-size: var(--text-xs); font-weight: 500; letter-spacing: 0.01em; line-height: 1; }
+.gnav-tab.active .gnav-tab-label { font-weight: 650; }
+.gnav-tab .count-badge { top: -2px; right: -2px; border: 2px solid var(--color-surface); box-sizing: border-box; min-width: 16px; }
+
+/* ---- Pushed panel (components/PushPanel) ---------------------------------- */
+/* Full screen over the page, ambient behind, island stays. */
+.push-head { padding: var(--space-12) 0 var(--space-8); }
+.push-back {
+  display: inline-flex; align-items: center; gap: 2px;
+  min-height: 44px; margin-left: -8px; padding: 0 8px 0 2px;
+  background: none; border: none; cursor: pointer;
+  color: var(--color-primary); font-size: var(--text-md); font-weight: var(--weight-medium);
+}
+.push-title {
+  margin: var(--space-4) 0 0;
+  font-size: var(--text-xl); font-weight: var(--weight-semibold); letter-spacing: -0.02em; line-height: 1.15;
+}
+
+/* ---- Bottom sheet shell (Modal sheet, glass) ------------------------------ */
+.scrim { position: absolute; inset: 0; z-index: 200; background: var(--glass-scrim); }
+.sheet {
+  position: absolute; z-index: 210; left: 12px; right: 12px; bottom: var(--island-bottom);
+  display: flex; flex-direction: column; overflow: hidden;
+  background: var(--glass-sheet-bg);
+  border: 1px solid var(--glass-card-border); border-top-color: var(--glass-card-border-top);
+  border-radius: var(--radius-sheet);
+  box-shadow: var(--shadow-dropdown);
+  -webkit-backdrop-filter: blur(20px) saturate(180%);
+  backdrop-filter: blur(20px) saturate(180%);
+  --color-border: var(--glass-sheet-divider);
+  --color-surface-2: var(--glass-sheet-fill-2);
+}
+/* Tall sheet (the report): attached to the bottom edge, 92% of the screen. */
+.sheet.is-tall {
+  left: 0; right: 0; bottom: 0; height: 804px;
+  background: var(--glass-sheet-full-bg);
+  border-bottom: none; border-radius: var(--radius-sheet) var(--radius-sheet) 0 0;
+}
+.sheet-head {
+  display: flex; align-items: center; justify-content: space-between; gap: var(--space-12);
+  padding: 4px 8px 4px 20px; min-height: 60px;
+  border-bottom: 1px solid var(--color-border);
+}
+.sheet-title { font-size: var(--text-subhead); font-weight: var(--weight-semibold); line-height: 1.3; }
+.sheet-close {
+  width: 44px; height: 44px; display: inline-flex; align-items: center; justify-content: center;
+  background: none; border: none; cursor: pointer; color: var(--color-muted);
+}
+.sheet-body { flex: 1 1 auto; min-height: 0; overflow: hidden; padding: 16px 20px 16px; }
+
+/* ---- Icons ---------------------------------------------------------------- */
+.icon { display: inline-block; flex: 0 0 auto; vertical-align: middle; }
+
+/* ==========================================================================
+   Phase-2 section blocks go BELOW this line, one per section:
+   /* === section <X> === *\/ with classes prefixed by the section letter.
+   ========================================================================== */
+
+/* === section A === */
+.a-skel-head { display: grid; grid-template-columns: 44px 1fr; column-gap: 12px; row-gap: 8px; align-items: center; }
+.a-skel-stack { display: flex; flex-direction: column; gap: 16px; }
+.a-nocoach { flex: 1 1 auto; display: flex; align-items: center; justify-content: center; padding-bottom: 140px; }
+.a-nocoach .glass-card { width: 100%; }
+.a-thread-empty { flex: 1 1 auto; display: flex; flex-direction: column; justify-content: flex-end; }
+/* Title row rule (deterministic in both modes): "Your coach" + chip share one
+   line; any other status takes the full width and the chip goes on its own
+   line, right-aligned, under it. */
+.title-sub:not(.a-sub-stack) { flex-wrap: nowrap; }
+.title-sub:not(.a-sub-stack) > .status-line { flex: 1 1 auto; white-space: nowrap; }
+.title-sub.a-sub-stack { flex-direction: column; align-items: stretch; }
+.title-sub.a-sub-stack > .status-line { flex: none; width: 100%; }
+.title-sub.a-sub-stack > .chip { align-self: flex-end; }
+/* Send while sending: components/Button loading (disabled, opacity 0.6, keeps the accent fill). */
+.send.a-send-loading {
+  gap: var(--space-8); cursor: not-allowed; opacity: 0.6;
+  background-color: var(--glass-pinned-accent-bg); color: #ffffff;
+}
+.a-spinner {
+  width: 14px; height: 14px; flex: 0 0 auto; display: inline-block;
+  border: 2px solid currentColor; border-top-color: transparent; border-radius: 50%;
+  transform: rotate(45deg);
+}
+/* Thread scrolled past its top (A8): the shared top mask, deep enough to read as a fade. */
+.thread.a-thread-overflow {
+  -webkit-mask-image: linear-gradient(transparent 0, black 48px);
+  mask-image: linear-gradient(transparent 0, black 48px);
+}
+/* Chromium does not mask a backdrop-filter surface through its parent's mask,
+   so the bubble cut by the thread's top edge carries the same 48px fade itself.
+   57px = how far this bubble starts above the thread top in A8 (measured). */
+.bubble.a-bubble-cut {
+  -webkit-mask-image: linear-gradient(transparent 57px, black 105px);
+  mask-image: linear-gradient(transparent 57px, black 105px);
+}
+
+/* A sheet sits over the island: keep the island's labels from ghosting through the sheet's glass. */
+.screen:has(.sheet) .gnav-bottom { visibility: hidden; }

@@ -1,0 +1,43 @@
+/* === section B: photo request card (PhotoShareCard.jsx, .coach-share*) === */
+/* Same envelope family as the report card (.rcard): full thread width, frosted
+   glass card, kind label on top. Column layout, 12 gap, 12/16 padding. */
+.b-card {
+  width: 100%; margin-top: var(--space-8);
+  display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-12);
+  padding: var(--space-12) var(--space-16) var(--space-16);
+  border-radius: var(--radius);
+  background-color: var(--glass-card-bg);
+  border: 1px solid var(--glass-card-border); border-top-color: var(--glass-card-border-top);
+  color: var(--color-text);
+}
+.b-kind { font-size: var(--text-xs); font-weight: var(--weight-medium); line-height: 1.3; color: var(--color-muted); }
+.b-body { margin: 0; font-size: var(--text-base); line-height: 1.6; color: var(--color-text); }
+/* The before/after image (shipped: max-height 240, radius, 1px border). */
+.b-pic {
+  width: 180px; height: 240px; flex: 0 0 auto;
+  display: flex; align-items: center; justify-content: center; text-align: center;
+  padding: var(--space-12);
+  border-radius: var(--radius); border: 1px solid var(--glass-card-border);
+  background:
+    linear-gradient(90deg, transparent calc(50% - 0.5px), var(--glass-card-border) calc(50% - 0.5px), var(--glass-card-border) calc(50% + 0.5px), transparent calc(50% + 0.5px)),
+    var(--b-pic-bg);
+  font-size: var(--text-sm); line-height: 1.4; color: var(--color-text-dim);
+}
+.t-dark { --b-pic-bg: rgba(255, 255, 255, 0.06); }
+.t-light { --b-pic-bg: rgba(22, 24, 28, 0.05); }
+.b-card .skel { background-color: var(--skel-on-card); flex: 0 0 auto; }
+.b-note { margin: 0; font-size: var(--text-sm); line-height: 1.5; color: var(--color-muted); }
+.b-error { color: var(--color-error); }
+.b-actions { display: flex; flex-wrap: wrap; gap: var(--space-8); }
+/* Button loading as shipped: 14px ring spinner before the label, 0.6 opacity. */
+.b-spinner {
+  width: 14px; height: 14px; flex: 0 0 auto; display: inline-block;
+  border: 2px solid currentColor; border-top-color: transparent; border-radius: 50%;
+  transform: rotate(45deg);
+}
+/* B4 only: a scrolled-out full-length capture of the thread. */
+.screen.b-tall { height: 1640px; }
+/* `.screen button { color: inherit }` outranks .btn-primary/.btn-muted, which
+   put near-black text on the green fill in light mode. Restore the Button ink. */
+.b-card .btn-primary { color: var(--color-on-primary-fill); }
+.b-card .btn-muted { color: var(--color-text-dim); }

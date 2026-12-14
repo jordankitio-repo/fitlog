@@ -1,0 +1,74 @@
+[
+  {
+    "id": "C1-list",
+    "title": "Reports list – top",
+    "file": "C1-list.html",
+    "w": 402,
+    "h": 874,
+    "note": "Pushed from \"All reports\". Month labels on the ambient layer (text-dim); each month is one glass card of rows with hairlines. Nov 1 was written before subjects: its date is the title, no separate date."
+  },
+  {
+    "id": "C1b-list-end",
+    "title": "Reports list – end of page",
+    "file": "C1b-list-end.html",
+    "w": 402,
+    "h": 874,
+    "note": "Scrolled to the foot of the first 20: older rows without subjects, then the \"Show older reports\" disclosure (glass chip, count muted). The head scrolls away with the list, as shipped."
+  },
+  {
+    "id": "C2-list-loading",
+    "title": "Reports list – loading",
+    "file": "C2-list-loading.html",
+    "w": 402,
+    "h": 874,
+    "note": "Four 76-tall skeleton rows, drawn in the row geometry and inside the card so nothing jumps when rows land. The head renders at once."
+  },
+  {
+    "id": "C3-list-empty",
+    "title": "Reports list – empty",
+    "file": "C3-list-empty.html",
+    "w": 402,
+    "h": 874,
+    "note": "EmptyState on a glass card (muted description never sits on the ambient layer)."
+  },
+  {
+    "id": "C4-reader",
+    "title": "Report – opened from Coach",
+    "file": "C4-reader.html",
+    "w": 402,
+    "h": 874,
+    "note": "Back label \"Coach\". The page names itself: no head title; h1 = subject. Reading sits on the paper surface (94% fill): calmer than the thread for long-form, muted text passes on it."
+  },
+  {
+    "id": "C5-reader-end",
+    "title": "Report – end, Previous / Next",
+    "file": "C5-reader-end.html",
+    "w": 402,
+    "h": 874,
+    "note": "Scrolled to the end: the last section, then Previous (older) and Next (newer) under a hairline, inside the paper. 110 clearance above the island."
+  },
+  {
+    "id": "C6-reader-from-list",
+    "title": "Report – from Reports, no subject",
+    "file": "C6-reader-from-list.html",
+    "w": 402,
+    "h": 874,
+    "note": "Back label \"Reports\". Written before subjects: the pushed page titles it \"Weekly report\". The oldest report, so only Next would show at its foot."
+  },
+  {
+    "id": "C7-reader-loading",
+    "title": "Report – loading",
+    "file": "C7-reader-loading.html",
+    "w": 402,
+    "h": 874,
+    "note": "Shipped skeletons (48 x 240, then 320) inside the paper so the surface does not pop in when the text lands."
+  },
+  {
+    "id": "C8-not-found",
+    "title": "Report – not found",
+    "file": "C8-not-found.html",
+    "w": 402,
+    "h": 874,
+    "note": "Deleted or unknown id. EmptyState on a glass card; the back button is the way out."
+  }
+]

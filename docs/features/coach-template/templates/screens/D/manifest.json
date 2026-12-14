@@ -1,0 +1,50 @@
+[
+  {
+    "id": "D1-bell-sheet",
+    "title": "Bell sheet – alerts and notices",
+    "file": "D1-bell-sheet.html",
+    "w": 402,
+    "h": 874,
+    "note": "Phone. Floating glass half sheet over the thread. Needs attention (two new on the green tint, one seen) above Recent; severity is the sub-line colour, never a dot. Clear all shows because there are two notices."
+  },
+  {
+    "id": "D2-bell-empty",
+    "title": "Bell sheet – all caught up",
+    "file": "D2-bell-empty.html",
+    "w": 402,
+    "h": 874,
+    "note": "Phone. No alerts, no notices: no group labels, no Clear all; Done stays."
+  },
+  {
+    "id": "D3-tablet-report",
+    "title": "Tablet 768 – report sheet",
+    "file": "D3-tablet-report.html",
+    "w": 768,
+    "h": 1024,
+    "note": "601–1023: desktop top bar, centred thread with the All reports chip; the report opens as a 560 glass tile, sized to the report up to 85% of the screen (body scrolls past that). No back link inside: Close and the backdrop are the way out."
+  },
+  {
+    "id": "D4-desktop-rail",
+    "title": "Desktop 1280 – rail and thread",
+    "file": "D4-desktop-rail.html",
+    "w": 1280,
+    "h": 800,
+    "note": "≥1024 with ≥3 reports: frosted 320 rail (Reports 12, month groups, two-line leads) beside the thread; the All reports chip is hidden. Desktop bar stays solid."
+  },
+  {
+    "id": "D5-desktop-report-pane",
+    "title": "Desktop 1280 – report in the pane",
+    "file": "D5-desktop-report-pane.html",
+    "w": 1280,
+    "h": 800,
+    "note": "A rail row opens the report in the pane (/reports/:id); the row holds the green tint. Back to conversation sits above the reading card; Previous and Next at its foot."
+  },
+  {
+    "id": "D6-desktop-reports-modal",
+    "title": "Desktop 1280 – Reports modal (no rail)",
+    "file": "D6-desktop-reports-modal.html",
+    "w": 1280,
+    "h": 800,
+    "note": "Fewer than 3 reports: no rail, the All reports chip shows; Reports opens as a 560 glass tile over the thread, sized to its rows."
+  }
+]

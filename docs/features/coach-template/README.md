@@ -1,0 +1,29 @@
+# Coach tab: design templates
+
+Canvas (private): https://claude.ai/artifact/Urq1ypr4DCTn5G7DPSxonc
+Drawn 2026-12-14 as a Claude Design canvas because Figma's Starter-plan MCP limit blocks writes.
+30 screens × dark and light = 60 frames. Look-only redesign: every shipped control and string kept.
+
+- `inventory.md`: everything the shipped page and its sheets render.
+- `templates/`: the sources. `CONTRACT.md` = the rules; `kit/` = shared styles; `screens/<A-D>/` = one
+  fragment per screen; `node templates/build.mjs` rebuilds previews (`preview/`) and the canvas files (`out/project/`).
+  Publish: upload `kit/bundle.css` as an asset, then `KIT_URL=/_blob/<id> node build.mjs Z` and publish `out/project`.
+
+Sections: A page states (A1–A9) · B photo request card (B1–B6) · C reports list + report reader (C1–C8) ·
+D bell sheet + tablet/desktop (D1–D6).
+
+## Decisions to flag in review
+- Bell + the client's avatar move into the Coach title row (the phone top bar is gone on Today/Progress);
+  the coach's avatar + name stay as the heading; "All reports N ›" sits beside "Your coach", or on its own line
+  under a longer status (paused / coach away).
+- Coach bubbles and report/photo cards = frosted glass; the client's bubbles = the same glass with a green tint.
+- Composer pinned as glass above the island; empty Send = muted glass (not the shipped 60% fade).
+- Composer field radius 22px: a radius the design system does not have (keeps the field a capsule).
+- Labels shipped in uppercase/faint (month names, "Needs attention", report headings, Previous/Next) drawn in
+  sentence case, muted/text-dim for contrast on glass.
+- Report reader sits on a near-opaque "paper" card for long-form reading.
+- Bell sheet rows 20px side padding (shipped 16); Clear all / Done 15px in 44px targets (shipped 13px).
+- Island drawn as shipped with four tabs (Progress, Today, Coach, Profile).
+
+## Backlog ideas (not in the redesign)
+- Report section headings as h2/h3 instead of h5/h6 (screen-reader heading order).
