@@ -7,25 +7,33 @@
 
 /* ---- The ambient layer (glass only; AmbientLayer renders it then) -------- */
 /* Five soft radial blobs over --ambient-bg. No blur, no animation: a static
-   paint the compositor keeps as one layer. Stops are Figma's (30.4 .. 100%). */
-.ambient-layer {
-  position: fixed;
-  inset: 0;
-  z-index: -1;
-  pointer-events: none;
+   paint the compositor keeps as one layer. Stops are Figma's (30.4 .. 100%).
+   The paint is ONE custom property on the glass root, so a surface that has
+   to repaint the exact same pixels over content (the Coach header's scroll
+   edge, pages/coach.css) reads it instead of keeping a second copy of the
+   stops. Declared on the root, it resolves --ambient-r there, which is where
+   the media query sets it, so .ambient-layer paints exactly what it did. */
+:root[data-material="glass"] {
   --amb-size: calc(var(--ambient-r) * 1.71);
-  background-color: var(--ambient-bg);
-  background-image:
-    radial-gradient(circle var(--amb-size) at 20.5% 11.8%, var(--amb-stops-1)),
-    radial-gradient(circle var(--amb-size) at 94.9% 32%, var(--amb-stops-2)),
-    radial-gradient(circle var(--amb-size) at 25.6% 68.7%, var(--amb-stops-3)),
-    radial-gradient(circle var(--amb-size) at 94.9% 86.5%, var(--amb-stops-4)),
-    radial-gradient(circle var(--amb-size) at 48.7% 107.8%, var(--amb-stops-5));
   --amb-stops-1: color-mix(in srgb, var(--ambient-1) 98%, transparent) 30.4%, color-mix(in srgb, var(--ambient-1) 84%, transparent) 44.4%, color-mix(in srgb, var(--ambient-1) 50%, transparent) 58.5%, color-mix(in srgb, var(--ambient-1) 16%, transparent) 72.5%, color-mix(in srgb, var(--ambient-1) 2%, transparent) 86.5%, transparent 100%;
   --amb-stops-2: color-mix(in srgb, var(--ambient-2) 98%, transparent) 30.4%, color-mix(in srgb, var(--ambient-2) 84%, transparent) 44.4%, color-mix(in srgb, var(--ambient-2) 50%, transparent) 58.5%, color-mix(in srgb, var(--ambient-2) 16%, transparent) 72.5%, color-mix(in srgb, var(--ambient-2) 2%, transparent) 86.5%, transparent 100%;
   --amb-stops-3: color-mix(in srgb, var(--ambient-3) 98%, transparent) 30.4%, color-mix(in srgb, var(--ambient-3) 84%, transparent) 44.4%, color-mix(in srgb, var(--ambient-3) 50%, transparent) 58.5%, color-mix(in srgb, var(--ambient-3) 16%, transparent) 72.5%, color-mix(in srgb, var(--ambient-3) 2%, transparent) 86.5%, transparent 100%;
   --amb-stops-4: color-mix(in srgb, var(--ambient-4) 98%, transparent) 30.4%, color-mix(in srgb, var(--ambient-4) 84%, transparent) 44.4%, color-mix(in srgb, var(--ambient-4) 50%, transparent) 58.5%, color-mix(in srgb, var(--ambient-4) 16%, transparent) 72.5%, color-mix(in srgb, var(--ambient-4) 2%, transparent) 86.5%, transparent 100%;
   --amb-stops-5: color-mix(in srgb, var(--ambient-5) 98%, transparent) 30.4%, color-mix(in srgb, var(--ambient-5) 84%, transparent) 44.4%, color-mix(in srgb, var(--ambient-5) 50%, transparent) 58.5%, color-mix(in srgb, var(--ambient-5) 16%, transparent) 72.5%, color-mix(in srgb, var(--ambient-5) 2%, transparent) 86.5%, transparent 100%;
+  --ambient-paint:
+    radial-gradient(circle var(--amb-size) at 20.5% 11.8%, var(--amb-stops-1)),
+    radial-gradient(circle var(--amb-size) at 94.9% 32%, var(--amb-stops-2)),
+    radial-gradient(circle var(--amb-size) at 25.6% 68.7%, var(--amb-stops-3)),
+    radial-gradient(circle var(--amb-size) at 94.9% 86.5%, var(--amb-stops-4)),
+    radial-gradient(circle var(--amb-size) at 48.7% 107.8%, var(--amb-stops-5));
+}
+.ambient-layer {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background-color: var(--ambient-bg);
+  background-image: var(--ambient-paint);
 }
 
 /* ---- Phone title row without a top bar ----------------------------------- */

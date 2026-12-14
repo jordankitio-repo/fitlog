@@ -1,0 +1,114 @@
+[
+  {
+    "id": "A1-loading",
+    "title": "Loading",
+    "file": "A1-loading.html",
+    "w": 402,
+    "h": 874,
+    "note": "Skeleton shapes match the shipped loading block; the bell is chrome and renders at once."
+  },
+  {
+    "id": "A2-no-coach",
+    "title": "No coach connected",
+    "file": "A2-no-coach.html",
+    "w": 402,
+    "h": 874,
+    "note": "Plain \"Coach\" title; the empty state sits on a glass card at the top of the page (muted text never on the ambient layer)."
+  },
+  {
+    "id": "A3-empty",
+    "title": "Empty thread",
+    "file": "A3-empty.html",
+    "w": 402,
+    "h": 874,
+    "note": "No reports yet, so no \"All reports\" chip. Composer is the call to act."
+  },
+  {
+    "id": "A4-thread",
+    "title": "Thread – typical",
+    "file": "A4-thread.html",
+    "w": 402,
+    "h": 874,
+    "note": "Reference state, scrolled to the newest. The header floats over the thread; nothing is under it yet, so its scroll edge is invisible. Run corners from explicit classes. One unread report = Coach badge 1."
+  },
+  {
+    "id": "A5-draft",
+    "title": "Composer with a draft",
+    "file": "A5-draft.html",
+    "w": 402,
+    "h": 874,
+    "note": "The draft at 16px wraps to three lines: the field grows upward to 88 (22 per line, cap 140); Send enabled (the one commit green)."
+  },
+  {
+    "id": "A9-sending",
+    "title": "Sending",
+    "file": "A9-sending.html",
+    "w": 402,
+    "h": 874,
+    "note": "Send tapped on the A5 draft: spinner before the label, disabled and aria-busy, fill stays opaque (no 0.6 fade, so nothing ghosts through). The field keeps the text until the message saves."
+  },
+  {
+    "id": "A6-paused",
+    "title": "Coaching paused",
+    "file": "A6-paused.html",
+    "w": 402,
+    "h": 874,
+    "note": "Status line swaps to the pause date. Same plain text, no badge or colour. Header class a-head-stack (from state) top-aligns the avatar and bell."
+  },
+  {
+    "id": "A7-coach-away",
+    "title": "Coach account paused",
+    "file": "A7-coach-away.html",
+    "w": 402,
+    "h": 874,
+    "note": "The longest status line wraps under the name; the chip keeps its own line. The report is read, so no Coach badge."
+  },
+  {
+    "id": "A8-long",
+    "title": "Long name and long message",
+    "file": "A8-long.html",
+    "w": 402,
+    "h": 874,
+    "note": "Max-data stress case: the name wraps at its own hyphen (no added hyphens), multi-paragraph coach message. The thread overflows, so the message runs up under the floating header: blurred and faded by the scroll edge under the chip row, gone under the name."
+  },
+  {
+    "id": "A10-long-subject",
+    "title": "Very long report subject",
+    "file": "A10-long-subject.html",
+    "w": 402,
+    "h": 874,
+    "note": "The thread card title has no line limit (as shipped): it wraps in full; the lead keeps its 2-line clamp. Unread, so Coach badge 1."
+  },
+  {
+    "id": "A11-unread-run",
+    "title": "Back from a break: several unread reports",
+    "file": "A11-unread-run.html",
+    "w": 402,
+    "h": 874,
+    "note": "A client back after two weeks away: three weekly reports in a row, each Unread, then today's message. Coach badge 3 (three unread reports; opening the thread cleared the message). The oldest rows run up under the floating header."
+  },
+  {
+    "id": "A12-keyboard",
+    "title": "Keyboard up while typing",
+    "file": "A12-keyboard.html",
+    "w": 402,
+    "h": 874,
+    "note": "The system keyboard (a neutral 336 region, no keys drawn) pushes the composer up to sit 8 above it; the island hides, as iOS does; the thread keeps the newest message in view above the composer."
+  },
+  {
+    "id": "A13-composer-cap",
+    "title": "Message box at its cap",
+    "file": "A13-composer-cap.html",
+    "w": 402,
+    "h": 874,
+    "note": "The field stops at 140 and scrolls inside, the end of the draft in view; the thread end spacer grows with it, so the newest message still clears the field."
+  },
+  {
+    "id": "A14-reduce-transparency",
+    "title": "Reduce Transparency / Increase Contrast",
+    "file": "A14-reduce-transparency.html",
+    "w": 402,
+    "h": 874,
+    "note": "A4 with the opaque fallbacks the app switches to (utils/material.js): no ambient layer, solid page; header edge, bell, chips, bubbles, report card, composer, Send and island all opaque, no blur. The client bubble and Send already are."
+  }
+]

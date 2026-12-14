@@ -1,0 +1,79 @@
+/* === section B: photo request card (PhotoShareCard.jsx, .coach-share*) === */
+/* Same envelope family as the report card (.rcard): full thread width, frosted
+   glass card, kind label on top. Column layout, 12 gap, 12/16 padding. */
+.b-card {
+  width: 100%; margin-top: var(--space-8);
+  display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-12);
+  padding: var(--space-12) var(--space-16) var(--space-16);
+  /* Round 2: content, same family as the coach bubble (glass-audit.md). */
+  border-radius: 18px;
+  background-color: var(--bubble-in-bg);
+  border: 1px solid var(--bubble-in-edge);
+  color: var(--color-text);
+}
+.b-kind { font-size: var(--text-xs); font-weight: var(--weight-medium); line-height: 1.3; color: var(--color-muted); }
+.b-body { margin: 0; font-size: var(--text-base); line-height: 1.6; color: var(--color-text); }
+/* The before/after image (shipped: max-height 240, radius, 1px border). */
+.b-pic {
+  width: 180px; height: 240px; flex: 0 0 auto;
+  display: flex; align-items: center; justify-content: center; text-align: center;
+  padding: var(--space-12);
+  border-radius: var(--radius); border: 1px solid var(--glass-card-border);
+  background:
+    linear-gradient(90deg, transparent calc(50% - 0.5px), var(--glass-card-border) calc(50% - 0.5px), var(--glass-card-border) calc(50% + 0.5px), transparent calc(50% + 0.5px)),
+    var(--b-pic-bg);
+  font-size: var(--text-sm); line-height: 1.4; color: var(--color-text-dim);
+}
+.t-dark { --b-pic-bg: rgba(255, 255, 255, 0.06); }
+.t-light { --b-pic-bg: rgba(22, 24, 28, 0.05); }
+.b-card .skel { background-color: var(--skel-on-card); flex: 0 0 auto; }
+.b-note { margin: 0; font-size: var(--text-sm); line-height: 1.5; color: var(--color-muted); }
+.b-error { color: var(--color-error); }
+/* Round 5 (founder 5): the consent CHECKBOX row + one "Send answer".
+   The row is the label: 44 tall at least, the whole row toggles. Box 24,
+   radius 8 (the surface radius), 2px text-dim ring unchecked (3:1+ on the
+   card), the commit green with a white tick when checked. Unchecked by
+   default; unchecked + Send answer = declined. */
+.b-consent {
+  align-self: stretch; display: flex; align-items: flex-start; gap: var(--space-12);
+  min-height: 44px; padding: var(--space-10) 0; cursor: pointer;
+}
+.b-box { position: relative; flex: 0 0 auto; width: 24px; height: 24px; }
+.b-check {
+  -webkit-appearance: none; appearance: none; margin: 0; display: block;
+  width: 24px; height: 24px; border-radius: var(--radius);
+  border: 2px solid var(--color-text-dim); background-color: transparent; cursor: pointer;
+}
+.b-check:checked { background-color: var(--commit-fill); border-color: var(--commit-fill); }
+.b-tick { position: absolute; left: 4px; top: 4px; color: #ffffff; display: none; pointer-events: none; }
+.b-check:checked + .b-tick { display: block; }
+.b-check:focus-visible { outline: 2px solid var(--color-primary); outline-offset: 2px; }
+.b-consent-text { font-size: var(--text-base); line-height: 1.45; color: var(--color-text); padding-top: 1px; }
+.b-consent.is-disabled { cursor: not-allowed; }
+.b-consent.is-disabled .b-check { border-color: var(--color-faint); cursor: not-allowed; }
+.b-consent.is-disabled .b-check:checked { background-color: var(--color-faint); }
+.b-consent.is-disabled .b-consent-text { color: var(--color-muted); }
+/* Send answer: the muted Button at md (44), full card width. Equal weight:
+   it is the same button whether the box is ticked or not. */
+.b-send { align-self: stretch; min-height: 44px; }
+.b-card .btn[aria-busy="true"] { opacity: 1; }
+/* Button loading: 14px ring spinner before the label (no 0.6 fade, arch F4). */
+.b-spinner {
+  width: 14px; height: 14px; flex: 0 0 auto; display: inline-block;
+  border: 2px solid currentColor; border-top-color: transparent; border-radius: 50%;
+  transform: rotate(45deg);
+}
+/* B4 only: a scrolled-out full-length capture of the thread. */
+.screen.b-tall { height: 1680px; --screen-h: 1680px; } /* the scroll edge repaints the ambient at this size */
+/* `.screen button { color: inherit }` outranks .btn-primary/.btn-muted, which
+   put near-black text on the green fill in light mode. Restore the Button ink. */
+.b-card .btn-primary { color: var(--color-on-primary-fill); }
+.b-card .btn-muted { color: var(--color-text-dim); }
+/* Round 6: the purpose line sits right above the checkbox, in the dim body ink
+   (it is part of the consent, not a footnote). The policy link is green and
+   underlined inside the label: dark uses the island lens ink (5.6:1, as the
+   C back link), light keeps --color-primary. */
+.b-purpose { color: var(--color-text-dim); }
+.b-link { color: var(--color-primary); text-decoration: underline; text-underline-offset: 2px; font-weight: var(--weight-medium); }
+.t-dark .b-link { color: var(--island-lens-ink); }
+.screen.b-full { height: 1000px; --screen-h: 1000px; }

@@ -221,9 +221,19 @@ describe('glassRoute (one glass owner, App.jsx)', () => {
   it('is solid everywhere else, and with no role (landing, loading)', async () => {
     const { glassRoute } = await import('./material')
     expect(glassRoute({ path: '/profile', role: 'client' })).toBe(false)
-    expect(glassRoute({ path: '/coach', role: 'client' })).toBe(false)
     expect(glassRoute({ path: '/client/abc', role: 'coach' })).toBe(false)
     expect(glassRoute({ path: '/', role: undefined })).toBe(false)
     expect(glassRoute({})).toBe(false)
+  })
+  it('is glass on the Coach tab for clients only (founder, Coach redesign round 5)', async () => {
+    const { glassRoute } = await import('./material')
+    for (const path of ['/coach', '/coach/reports', '/reports/abc-123']) {
+      expect(glassRoute({ path, role: 'client' })).toBe(true)
+      expect(glassRoute({ path, role: 'solo' })).toBe(false)
+      expect(glassRoute({ path, role: 'coach' })).toBe(false)
+      expect(glassRoute({ path, role: undefined })).toBe(false)
+    }
+    expect(glassRoute({ path: '/reports', role: 'client' })).toBe(false)
+    expect(glassRoute({ path: '/reports/a/b', role: 'client' })).toBe(false)
   })
 })

@@ -1,0 +1,58 @@
+[
+  {
+    "id": "D1-bell-sheet",
+    "title": "Bell sheet – alerts and notices",
+    "file": "D1-bell-sheet.html",
+    "w": 402,
+    "h": 874,
+    "note": "Phone. Floating glass half sheet over the thread. Needs attention (two new on the green tint, one seen) above Recent; severity is the sub-line colour as shipped, never a dot. Clear all shows because there are two notices. Founder: this spacing applies on every page. While open, the island and composer are hidden and inert (build spec), so nothing ghosts through the .90 sheet."
+  },
+  {
+    "id": "D2-bell-empty",
+    "title": "Bell sheet – all caught up",
+    "file": "D2-bell-empty.html",
+    "w": 402,
+    "h": 874,
+    "note": "Phone. No alerts, no notices: no group labels, no Clear all; Done stays."
+  },
+  {
+    "id": "D3-tablet-report",
+    "title": "Tablet 768 – report sheet",
+    "file": "D3-tablet-report.html",
+    "w": 768,
+    "h": 1024,
+    "note": "601–1023: desktop top bar, thread with the All reports chip; the report opens as a 560 glass tile (.94), up to 85% tall, body scrolls with a bottom fade. No back link inside: Close and the backdrop are the way out."
+  },
+  {
+    "id": "D4-desktop-rail",
+    "title": "Desktop 1280 – rail and thread",
+    "file": "D4-desktop-rail.html",
+    "w": 1280,
+    "h": 800,
+    "note": "≥1024 with ≥3 reports: 320 rail at the .72 control tint, no blur (nothing scrolls under it), beside the thread; the All reports chip is hidden. Desktop bar stays solid."
+  },
+  {
+    "id": "D5-desktop-report-pane",
+    "title": "Desktop 1280 – report in the pane",
+    "file": "D5-desktop-report-pane.html",
+    "w": 1280,
+    "h": 800,
+    "note": "A rail row opens the report in the pane; the row holds the green tint. Plain back link like the phone’s, the reading paper at .94 like C4; Previous and Next at its foot (scrolled to)."
+  },
+  {
+    "id": "D6-desktop-reports-modal",
+    "title": "Desktop 1280 – Reports modal (no rail)",
+    "file": "D6-desktop-reports-modal.html",
+    "w": 1280,
+    "h": 800,
+    "note": "Fewer than 3 reports: no rail, the All reports chip shows; Reports opens as a 560 glass tile over the thread, sized to its rows."
+  },
+  {
+    "id": "D7-desktop-bell-dropdown",
+    "title": "Desktop 1280 – bell dropdown",
+    "file": "D7-desktop-bell-dropdown.html",
+    "w": 1280,
+    "h": 800,
+    "note": "601 and up: the same list as D1 in a 360 dropdown hung 10px under the bell, max 70% tall. Header has Clear all only (Done is phone-only). Glass sheet material; no scrim."
+  }
+]

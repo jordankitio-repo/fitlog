@@ -5,7 +5,23 @@
 // Draft for counsel review.
 // `embedded` is the policy inside a sheet that already titles it (onboarding):
 // no page padding, no second heading.
+import { useEffect } from 'react'
+
 export default function ConsumerHealthData({ embedded = false }) {
+  // Arriving from a link to a section (the photo request's "Gardnr sharing
+  // policy" goes to #photo-sharing): the router does not scroll to a hash,
+  // and the app's own scroll restore runs after this page mounts, so wait a
+  // frame past it.
+  useEffect(() => {
+    if (embedded) return undefined
+    const id = window.location.hash.slice(1)
+    if (!id) return undefined
+    let raf2
+    const raf1 = requestAnimationFrame(() => {
+      raf2 = requestAnimationFrame(() => document.getElementById(id)?.scrollIntoView({ block: 'start' }))
+    })
+    return () => { cancelAnimationFrame(raf1); cancelAnimationFrame(raf2) }
+  }, [embedded])
   // Embedded, a link would swap the page out from under the setup it sits in,
   // with nowhere to come back to, so it names the policy instead.
   const privacyLink = embedded
@@ -92,7 +108,9 @@ export default function ConsumerHealthData({ embedded = false }) {
         <p style={p}>We share consumer health data only as needed to run the Services:</p>
         <ul style={ul}>
           <li style={li}><strong style={{ color: 'var(--color-text)' }}>Your coach or connected clients</strong> — sharing data between a coach and the client they are connected with is the core function of the Services.</li>
-          <li style={li}><strong style={{ color: 'var(--color-text)' }}>Your coach, to post a before/after, only with your permission for each image</strong> — a coach can ask to save a before/after image of your progress photos to show their clients' results, for example on social media or their website. They can save it only if you allow that exact image, after seeing it. You can stop sharing it at any time in Profile › Data › Shared photos. Stopping prevents any new saves but cannot recall a copy your coach has already posted; ask your coach to take it down, or contact us and we will ask them.</li>
+          {/* The Coach tab's photo request links here ("Gardnr sharing
+              policy", components/PhotoShareCard). */}
+          <li id="photo-sharing" style={{ ...li, scrollMarginTop: 'var(--space-24)' }}><strong style={{ color: 'var(--color-text)' }}>Your coach, to post a before/after, only with your permission for each image</strong> — a coach can ask to save a before/after image of your progress photos to show their clients' results, for example on social media or their website. They can save it only if you allow that exact image, after seeing it. You can stop sharing it at any time in Profile › Data › Shared photos. Stopping prevents any new saves but cannot recall a copy your coach has already posted; ask your coach to take it down, or contact us and we will ask them.</li>
           <li style={li}><strong style={{ color: 'var(--color-text)' }}>Supabase</strong> — our database, authentication, and storage provider (hosted on AWS, U.S. East), which stores your data on our behalf.</li>
           <li style={li}><strong style={{ color: 'var(--color-text)' }}>Anthropic</strong> — when an AI feature is triggered, the relevant logged data is sent to Anthropic's Claude API to generate the text. Anthropic does not use it to train models.</li>
           <li style={li}><strong style={{ color: 'var(--color-text)' }}>Resend</strong> — our transactional email provider, used to send coaching-related notifications.</li>
@@ -124,7 +142,8 @@ export default function ConsumerHealthData({ embedded = false }) {
         </p>
         <p style={p}>
           Letting your coach post a before/after image of your progress photos is one such use. We ask for it
-          separately for each image, show you the exact image first, and share nothing unless you choose Allow.
+          separately for each image, show you the exact image first, and share nothing unless you tick the box that
+          grants permission and then choose Allow.
           Saying no has no effect on your coaching or your account.
         </p>
         <p style={p}>

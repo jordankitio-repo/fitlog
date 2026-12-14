@@ -11,6 +11,7 @@ import { useMediaQuery } from '../hooks/useMediaQuery'
 import { useFocusTrap } from '../hooks/useFocusTrap'
 import { usePresence } from '../hooks/usePresence'
 import { cadenceLabel } from '../utils/cadence'
+import './notifications.css'
 
 // Notification bell + dropdown. Two kinds of entry, deliberately handled
 // differently:
@@ -42,9 +43,8 @@ const SEEN_ALERTS_KEY = 'gardnr-notif-seen-alerts'
 const EVENT_WINDOW_DAYS = 30
 const eventFloor = () => new Date(Date.now() - EVENT_WINDOW_DAYS * 24 * 60 * 60 * 1000).toISOString()
 const LEVEL_RANK = { red: 0, yellow: 1 }
-// Tokens, not hex. These slipped past the lint rule because it only matches a
-// property literally named `color`, and here the keys are the levels.
-const LEVEL_COLOR = { red: 'var(--color-error)', yellow: 'var(--color-warning)' }
+// Level colours are tokens in notifications.css (.notif-row-sub.is-red /
+// .is-yellow): red is --color-error, amber --color-warning, as shipped.
 
 function readSeenAlerts() {
   try { return new Set(JSON.parse(localStorage.getItem(SEEN_ALERTS_KEY) || '[]')) } catch { return new Set() }
@@ -315,13 +315,9 @@ export default function NotificationCenter({ profile }) {
 
   // One list, two frames (dropdown on a desktop, sheet on a phone).
   const listHeader = (
-            <div style={{
-              display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 'var(--space-8)',
-              padding: 'var(--space-12) var(--space-16)', borderBottom: '1px solid var(--color-border)',
-              fontWeight: 'var(--weight-medium)', fontSize: 'var(--text-body)',
-            }}>
-              <span>Notifications</span>
-              <span style={{ display: 'inline-flex', alignItems: 'center', gap: 'var(--space-16)' }}>
+            <div className="notif-head">
+              <span className="notif-title">Notifications</span>
+              <span className="notif-acts">
               {/* The escape hatch that per-item acknowledgement requires. The
                   list caps at twenty; without this, a week away from the bell
                   costs twenty clicks, and the old glance-clears-everything
@@ -341,7 +337,7 @@ export default function NotificationCenter({ profile }) {
                 </button>
               )}
               {isPhone && (
-                <button type="button" className="notif-clear ds-control" onClick={() => setOpen(false)} style={{ color: 'var(--color-text)', fontWeight: 'var(--weight-medium)' }}>
+                <button type="button" className="notif-clear notif-done ds-control" onClick={() => setOpen(false)}>
                   Done
                 </button>
               )}
@@ -351,9 +347,7 @@ export default function NotificationCenter({ profile }) {
   const listBody = (
             <>
             {empty ? (
-              <p style={{ padding: 'var(--space-20) var(--space-16)', fontSize: 'var(--text-base)', color: 'var(--color-muted)', margin: 0, textAlign: 'center' }}>
-                You're all caught up.
-              </p>
+              <p className="notif-empty">You're all caught up.</p>
             ) : (
               <>
                 {alerts.length > 0 && (
@@ -364,13 +358,9 @@ export default function NotificationCenter({ profile }) {
                       return (
                         <button
                           key={a.id}
-                          className="notif-row ds-control"
+                          type="button"
+                          className={`notif-row ds-control${isNew ? ' is-new' : ''}`}
                           onClick={() => openAlert(a.href)}
-                          style={{
-                            width: '100%', textAlign: 'left', display: 'flex', alignItems: 'flex-start', gap: 'var(--space-8)',
-                            padding: 'var(--space-12) var(--space-16)', background: isNew ? 'var(--color-primary-dim)' : 'var(--notif-row-rest, transparent)',
-                            border: 'none', borderBottom: '1px solid var(--color-border)', cursor: 'pointer', color: 'var(--color-text)',
-                          }}
                         >
                           {a.avatarName && (
                             <Avatar url={a.avatarUrl} name={a.avatarName} size={30} style={{ flexShrink: 0, marginTop: 'var(--space-2)' }} />
@@ -380,9 +370,9 @@ export default function NotificationCenter({ profile }) {
                               in its status column — a dot here meant one fact was
                               encoded two different ways on the same screen, and
                               the reason string was left grey as if it were meta. */}
-                          <span style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-2)', minWidth: 0 }}>
-                            <span style={{ fontSize: 'var(--text-base)', fontWeight: 'var(--weight-medium)' }}>{a.title}</span>
-                            {a.sub && <span style={{ fontSize: 'var(--text-sm)', color: LEVEL_COLOR[a.level], fontWeight: 'var(--weight-semibold)' }}>{a.sub}</span>}
+                          <span className="notif-row-text">
+                            <span className="notif-row-title">{a.title}</span>
+                            {a.sub && <span className={`notif-row-sub is-${a.level}`}>{a.sub}</span>}
                           </span>
                         </button>
                       )
@@ -396,19 +386,15 @@ export default function NotificationCenter({ profile }) {
                     {visibleEvents.map((i) => (
                       <button
                         key={i.id}
+                        type="button"
                         className="notif-row ds-control"
                         onClick={() => openEvent(i)}
-                        style={{
-                          width: '100%', textAlign: 'left', display: 'flex', alignItems: 'flex-start', gap: 'var(--space-8)',
-                          padding: 'var(--space-12) var(--space-16)', background: 'var(--notif-row-rest, transparent)',
-                          border: 'none', borderBottom: '1px solid var(--color-border)', cursor: 'pointer', color: 'var(--color-text)',
-                        }}
                       >
                         {i.avatarName && <Avatar url={i.avatarUrl} name={i.avatarName} size={30} style={{ flexShrink: 0, marginTop: 'var(--space-2)' }} />}
-                        <span style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-2)', minWidth: 0 }}>
-                          <span style={{ fontSize: 'var(--text-base)', fontWeight: 'var(--weight-medium)' }}>{i.title}</span>
-                          {i.sub && <span style={{ fontSize: 'var(--text-sm)', color: 'var(--color-muted)' }}>{i.sub}</span>}
-                          <span style={{ fontSize: 'var(--text-xs)', color: 'var(--color-muted)' }}>{relTime(i.time)}</span>
+                        <span className="notif-row-text">
+                          <span className="notif-row-title">{i.title}</span>
+                          {i.sub && <span className="notif-row-sub">{i.sub}</span>}
+                          <span className="notif-row-time">{relTime(i.time)}</span>
                         </span>
                       </button>
                     ))}
@@ -425,7 +411,7 @@ export default function NotificationCenter({ profile }) {
         type="button"
         onClick={toggle}
         aria-label={unread > 0 ? `Notifications, ${unread} unread` : 'Notifications'}
-        className="gnav-util gnav-util--icon ds-control"
+        className="gnav-util gnav-util--icon notif-bell ds-control"
         /* Shape and hover come from .gnav-util, the same class Feedback uses —
            matching them by construction instead of by copying numbers. Only
            `position` stays inline, for the unread badge anchored to it. */
@@ -444,14 +430,11 @@ export default function NotificationCenter({ profile }) {
       {open && !isPhone && (
         <>
           <div onClick={() => setOpen(false)} style={{ position: 'fixed', inset: 0, zIndex: 110 }} />
-          <div className="notif-panel" style={{
-            position: 'absolute', right: 0, top: 'calc(100% + 10px)', width: 360, maxWidth: '92vw',
-            maxHeight: '70vh', overflowY: 'auto', zIndex: 120,
-            background: 'var(--color-surface)', border: '1px solid var(--color-border)',
-            borderRadius: 'var(--radius)', boxShadow: 'var(--shadow-dropdown)',
-          }}>
+          {/* 360 wide, 10 under the bell, at most 70% of the window tall; the
+              header stays put and the list scrolls under it (D7). */}
+          <div className="notif-panel">
             {listHeader}
-            {listBody}
+            <div className="notif-panel-body">{listBody}</div>
           </div>
         </>
       )}
@@ -476,16 +459,8 @@ export default function NotificationCenter({ profile }) {
   )
 }
 
+// Same role as the roster's column heads: a label for what the group holds.
+// Sentence case, never faint (notifications.css).
 function GroupLabel({ children }) {
-  return (
-    <div style={{
-      /* Same treatment as the roster's .ds-colhead — an eyebrow labelling what
-         the group holds, so it must read identically in both places. */
-      padding: 'var(--space-8) var(--space-16) var(--space-4)', fontSize: 'var(--text-xs)',
-      fontWeight: 'var(--weight-medium)', letterSpacing: '0.08em',
-      textTransform: 'uppercase', color: 'var(--color-faint)',
-    }}>
-      {children}
-    </div>
-  )
+  return <p className="notif-group">{children}</p>
 }

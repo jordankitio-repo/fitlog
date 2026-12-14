@@ -1,0 +1,90 @@
+[
+  {
+    "id": "C1-list",
+    "title": "Reports list – top",
+    "file": "C1-list.html",
+    "w": 402,
+    "h": 874,
+    "note": "Pushed from \"All reports 12\". Same 12 reports as A and D. Nov 1 predates subjects: its date is the title, no separate date. 12 < 20, so no \"Show older reports\". Coach count 1 = the unread Week 6."
+  },
+  {
+    "id": "C1b-list-end",
+    "title": "Reports list – paging foot (34 reports)",
+    "file": "C1b-list-end.html",
+    "w": 402,
+    "h": 874,
+    "note": "A client with 34 reports, not the 12 of the demo set: \"Show older reports\" only shows past one page of 20. Scrolled to the foot of the first page; older rows predate subjects. A flat content chip (it scrolls), not glass."
+  },
+  {
+    "id": "C1c-list-long-subject",
+    "title": "Reports list – very long subject",
+    "file": "C1c-list-long-subject.html",
+    "w": 402,
+    "h": 874,
+    "note": "Stress case: a 112-character subject. The title wraps to two lines and then truncates; date and \"Unread\" drop to the next line; the lead stays one line."
+  },
+  {
+    "id": "C2-list-loading",
+    "title": "Reports list – loading",
+    "file": "C2-list-loading.html",
+    "w": 402,
+    "h": 874,
+    "note": "Four 76-tall skeleton rows, drawn in the row geometry and inside the card so nothing jumps when rows land. The head renders at once."
+  },
+  {
+    "id": "C3-list-empty",
+    "title": "Reports list – empty",
+    "file": "C3-list-empty.html",
+    "w": 402,
+    "h": 874,
+    "note": "EmptyState on a card (muted description never sits on the ambient layer). No reports, so no report count on the tab."
+  },
+  {
+    "id": "C4-reader",
+    "title": "Report – opened from Coach",
+    "file": "C4-reader.html",
+    "w": 402,
+    "h": 874,
+    "note": "Back label \"Coach\". No head title; h1 = subject. Reading sits on the paper (94% fill, no blur): a flat ground for long-form, muted text passes on it. Section headings 13/600 in text colour. Week 6 still unread: count 1."
+  },
+  {
+    "id": "C5-reader-end",
+    "title": "Report – end, Previous / Next",
+    "file": "C5-reader-end.html",
+    "w": 402,
+    "h": 874,
+    "note": "Scrolled to the end: the last section, then Previous (older, Nov 29) and Next (newer, yesterday) under a hairline, inside the paper. 110 clearance above the island."
+  },
+  {
+    "id": "C6-reader-from-list",
+    "title": "Report – from Reports, no subject",
+    "file": "C6-reader-from-list.html",
+    "w": 402,
+    "h": 874,
+    "note": "Back label \"Reports\". Written before subjects: the pushed page titles it \"Weekly report\". The oldest of the 12 (Sep 27), so only Next shows at its foot."
+  },
+  {
+    "id": "C7-reader-loading",
+    "title": "Report – loading",
+    "file": "C7-reader-loading.html",
+    "w": 402,
+    "h": 874,
+    "note": "Shipped skeletons (48 x 240, then 320) inside the paper so the surface does not pop in when the text lands."
+  },
+  {
+    "id": "C8-not-found",
+    "title": "Report – not found",
+    "file": "C8-not-found.html",
+    "w": 402,
+    "h": 874,
+    "note": "Deleted or unknown id. EmptyState on a card; the back button is the way out."
+  },
+  {
+    "id": "C9-reader-long-subject",
+    "title": "Report – very long subject",
+    "file": "C9-reader-long-subject.html",
+    "w": 402,
+    "h": 874,
+    "note": "The 112-character subject as h1: wraps in full (no truncation on the page that names itself), hyphenates. Opening it marked it read, so the tab count clears."
+  }
+]

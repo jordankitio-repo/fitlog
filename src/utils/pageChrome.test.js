@@ -20,6 +20,15 @@ describe('hidesTopBar (phone title row owns the bell and avatar)', () => {
     expect(hidesTopBar({ isMobile: false, path: '/', role: 'client' })).toBe(false)
     expect(hidesTopBar({ isMobile: false, path: '/log', role: 'client' })).toBe(false)
     expect(hidesTopBar({ isMobile: true, path: '/profile', role: 'client' })).toBe(false)
-    expect(hidesTopBar({ isMobile: true, path: '/coach', role: 'client' })).toBe(false)
+  })
+  it('hides the bar on the Coach tab for client and solo on a phone (Coach redesign)', () => {
+    for (const path of ['/coach', '/coach/reports', '/reports/abc']) {
+      expect(hidesTopBar({ isMobile: true, path, role: 'client' })).toBe(true)
+      expect(hidesTopBar({ isMobile: true, path, role: 'solo' })).toBe(true)
+      expect(hidesTopBar({ isMobile: true, path, role: 'coach' })).toBe(false)
+      expect(hidesTopBar({ isMobile: true, path, role: undefined })).toBe(false)
+      expect(hidesTopBar({ isMobile: false, path, role: 'client' })).toBe(false)
+    }
+    expect(hidesTopBar({ isMobile: true, path: '/reports', role: 'client' })).toBe(false)
   })
 })

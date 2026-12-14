@@ -1,0 +1,558 @@
+/* ==========================================================================
+   Coach tab, client side (redesign, look only).
+   docs/features/coach-template/README.md (rounds 1-6, "Decisions"), the
+   templates in docs/features/coach-template/templates (A page states, B photo
+   card, D3-D6 wider layouts) and glass-audit.md / architecture-review.md.
+
+   Two materials, like Today and Progress. The solid values (no attribute)
+   ARE the Reduce Transparency / Increase Contrast look (A14): opaque
+   surfaces, strong edges, no blur. Glass (:root[data-material="glass"], one
+   switch owned by App.jsx; clients only, utils/material.js) is B4 plus the
+   glass audit:
+     - Liquid Glass only on controls that float over content: the bell, the
+       All reports chip, the message box and Send (and the island + sheets,
+       which are not this file's).
+     - Bubbles and the report / photo cards are CONTENT: a plain translucent
+       fill, no blur, no specular edge. The client's bubble is the one opaque
+       "sent" green with white text.
+   Layout applies in both materials; fills, blur and edges switch.
+
+   Phone (<=600): the page is one viewport tall and never scrolls. The thread
+   is the only scroller and runs the full height, up under the floating
+   header (with its soft scroll edge) and down under the pinned message box
+   and the island. Wider: the shipped column, the box in the flow.
+
+   No :has() anywhere (iOS 15.0): run corners and the header's stacked
+   layout come from classes set from the data. rgba(), never color-mix(),
+   for anything new (iOS 15-16.1).
+   ========================================================================== */
+
+/* ---- Conversation radii (design-system "Spacing and radius", the second
+   allowed exception, founder 2026-12-14). Thread only. */
+:root {
+  --radius-bubble: 18px;
+  --radius-bubble-joined: 6px;
+  --radius-field: 22px;
+}
+
+/* ---- Page tokens ----------------------------------------------------------
+   Solid first (glass off = A14). */
+.coach-shell {
+  --ct-bubble-in-bg: var(--color-surface-2);
+  --ct-bubble-in-edge: var(--color-border-strong);
+  --ct-ctl-bg: var(--color-surface);
+  --ct-ctl-edge: var(--color-border-strong);
+  --ct-ctl-edge-top: var(--color-border-strong);
+  --ct-ctl-shadow: 0 1px 2px rgba(0, 0, 0, 0.35), 0 4px 14px rgba(0, 0, 0, 0.28);
+  /* ONE green for "sent / commit": the client's bubble and Send. White on
+     it: 5.0:1 dark (#15803d), 7.1:1 light (#166534). */
+  --ct-commit-fill: var(--color-primary-fill);
+  --ct-send-edge: transparent;
+  --ct-send-edge-top: transparent;
+  --ct-send-off-bg: var(--color-surface);
+  /* What sits under the coach avatar's primary-dim tint. Solid: the page. */
+  --ct-avatar-ground: transparent;
+  --ct-skel: var(--color-border);
+  /* The phone's pinned line for the message box: the Today pinned bar's
+     (today.css .today-bar), so the two pages put it in one place. */
+  --ct-composer-line: calc(max(0px, env(safe-area-inset-bottom, 0px) - 10px) + var(--space-8) + 58px + var(--space-8));
+}
+:root[data-theme="light"] .coach-shell {
+  --ct-ctl-shadow: 0 1px 2px rgba(16, 24, 40, 0.06), 0 4px 14px -4px rgba(16, 24, 40, 0.18);
+}
+:root[data-material="glass"] .coach-shell {
+  --ct-bubble-in-bg: rgba(40, 40, 42, 0.72);
+  --ct-bubble-in-edge: rgba(255, 255, 255, 0.06);
+  --ct-ctl-bg: var(--glass-pinned-bg);
+  --ct-ctl-edge: var(--glass-pinned-border);
+  --ct-ctl-edge-top: rgba(255, 255, 255, 0.22);
+  --ct-send-edge: var(--glass-pinned-border);
+  --ct-send-edge-top: rgba(255, 255, 255, 0.30);
+  /* Disabled Send is OPAQUE (architecture F4): the pinned tint flattened
+     over black, so no thread text ghosts through it. */
+  --ct-send-off-bg: #171717;
+  /* The header controls' tint (.72), like the bell beside it: the initials
+     measure 5.0:1 on it in both modes (design-review 4). */
+  --ct-avatar-ground: var(--glass-pinned-bg);
+  --ct-skel: rgba(255, 255, 255, 0.07);
+}
+:root[data-material="glass"][data-theme="light"] .coach-shell {
+  --ct-bubble-in-bg: rgba(255, 255, 255, 0.82);
+  --ct-bubble-in-edge: rgba(22, 24, 28, 0.06);
+  --ct-ctl-edge-top: rgba(255, 255, 255, 0.95);
+  --ct-send-off-bg: #f4f6f4;
+  --ct-skel: rgba(22, 24, 28, 0.07);
+}
+
+/* ---- Page frame ------------------------------------------------------------ */
+/* The shipped fade's `forwards` fill makes the wrapper a Backdrop Root, so
+   the message box and the bell would blur nothing (architecture F3; the same
+   line as today.css / progress.css). */
+.ct-page.page-fade-in { animation-fill-mode: none; }
+.ct-page { display: flex; flex-direction: column; gap: var(--space-24); min-width: 0; }
+.coach-shell .skeleton { background-color: var(--ct-skel); }
+
+/* Wider than a phone: the shipped column, one viewport tall, the thread
+   scrolling in what is left and the box under it in the flow. 104 = the
+   top bar (56) + .coach-main's 24 top + 24 to spare at the foot. */
+@media (min-width: 601px) {
+  .ct-page { height: calc(100dvh - 104px); }
+  html.native-app .ct-page { height: calc(100dvh - 104px - env(safe-area-inset-top, 0px)); }
+  .ct-page.is-plain { height: auto; }
+  .ct-thread { display: flex; flex-direction: column; gap: var(--space-20); flex: 1 1 auto; min-height: 0; }
+  .ct-msgs { flex: 1 1 auto; min-height: 0; overflow-y: auto; padding-right: var(--space-4); }
+}
+
+/* ---- The header ------------------------------------------------------------
+   [avatar 44] Jordan Reyes                      [bell 36 in 44]
+               Your coach
+                                         [All reports 12 >]
+   Round 4: the status sits 2px under the name, left-aligned with it; the
+   avatar and the bell centre on that two-line block (top-aligned when the
+   status is the long paused / away line, .is-stack, or the name wraps,
+   .is-long). "All reports" takes its own line, right-aligned, 12 down. */
+.ct-head {
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr) auto;
+  grid-template-rows: auto auto auto;
+  column-gap: var(--space-12);
+  row-gap: 0;
+  align-items: center;
+}
+.ct-head-avatar { grid-column: 1; grid-row: 1 / 3; align-self: center; display: inline-flex; }
+/* B4: a tint ON the frost, so the initials sit on a known surface. Avatar
+   sets its fill inline, hence the !important. An uploaded photo is an <img>
+   and ignores it. */
+.ct-head-avatar > div:not(.skeleton) {
+  background: linear-gradient(var(--color-primary-dim), var(--color-primary-dim)), var(--ct-avatar-ground) !important;
+}
+.ct-head-name {
+  grid-column: 2; grid-row: 1; align-self: end; min-width: 0;
+  margin: 0;
+  font-size: var(--text-xl); font-weight: var(--weight-semibold);
+  letter-spacing: -0.02em; line-height: 1.15; color: var(--color-text);
+  /* Names wrap at spaces or at the name's own hyphen; the page never adds a
+     hyphen inside a person's name (PM review 5). */
+  hyphens: manual; -webkit-hyphens: manual; overflow-wrap: break-word;
+}
+.ct-head-status {
+  grid-column: 2; grid-row: 2; align-self: start;
+  margin: var(--space-2) 0 0;
+  font-size: var(--text-sm); line-height: 1.45; color: var(--color-text-dim);
+}
+.ct-head-utils { grid-column: 3; grid-row: 1 / 3; align-self: center; display: flex; align-items: center; }
+.ct-head.is-stack .ct-head-avatar, .ct-head.is-long .ct-head-avatar,
+.ct-head.is-stack .ct-head-utils, .ct-head.is-long .ct-head-utils { align-self: start; }
+.ct-head-chip { grid-column: 1 / -1; grid-row: 3; justify-self: end; align-self: start; margin-top: var(--space-12); }
+.ct-head-skel { grid-column: 2; grid-row: 1 / 3; display: flex; flex-direction: column; gap: var(--space-8); }
+
+/* Phone: the name may run 4px into the bell's 44 hit-area slack, so a long
+   hyphenated name keeps its own hyphen at the line end. */
+@media (max-width: 600px) {
+  .ct-head-name { margin-right: calc(-1 * var(--space-4)); }
+}
+
+/* Wider: no bell here (it is in the top bar); the chip sits at the right of
+   the name block, centred on it (D3, D6). The rail hides it (D4): the list it
+   opens is already on screen. */
+@media (min-width: 601px) {
+  .ct-head-chip { grid-column: 3; grid-row: 1 / 3; align-self: center; margin-top: 0; }
+  .ct-head.is-stack .ct-head-avatar, .ct-head.is-long .ct-head-avatar { align-self: center; }
+}
+@media (min-width: 1024px) {
+  .coach-shell--railed .ct-head-chip { display: none; }
+}
+
+/* The bell: a 36 circle in a 44 hit area (the Progress bell's geometry). */
+.ct-head .ct-head-utils .gnav-util--icon {
+  position: relative;
+  width: 36px; height: 36px; border-radius: 50%;
+  background-color: var(--ct-ctl-bg); color: var(--color-text);
+  border: 1px solid var(--ct-ctl-edge); border-top-color: var(--ct-ctl-edge-top);
+  box-shadow: var(--ct-ctl-shadow);
+}
+.ct-head .ct-head-utils .gnav-util--icon::after { content: ''; position: absolute; inset: -4px; border-radius: 50%; }
+.ct-head .ct-head-utils .gnav-util--icon:hover { background-color: var(--ct-ctl-bg); color: var(--color-text-dim); }
+.ct-head .ct-head-utils .gnav-util--icon:focus-visible { outline: 2px solid var(--color-primary); outline-offset: 2px; }
+
+/* ---- Chips ------------------------------------------------------------------
+   One shape, two materials: "Show older messages" scrolls with the content,
+   so it is a flat content chip (the glass-card fill); "All reports" floats in
+   the header, so it is a glass control. 32 tall, 44 press area. */
+.ct-chip {
+  position: relative; display: inline-flex; align-items: center; gap: var(--space-6);
+  flex-shrink: 0;
+  height: 32px; padding: 0 var(--space-12);
+  border-radius: 999px; cursor: pointer; white-space: nowrap; text-decoration: none;
+  font: inherit; font-size: var(--text-sm); font-weight: var(--weight-medium); line-height: 1;
+  color: var(--color-text);
+  background-color: var(--color-surface);
+  border: 1px solid var(--color-border-strong);
+}
+:root[data-material="glass"] .ct-chip {
+  background-color: var(--glass-card-bg);
+  border-color: var(--glass-card-border); border-top-color: var(--glass-card-border-top);
+}
+.ct-chip::after { content: ''; position: absolute; inset: -6px -2px; }
+.ct-chip:focus-visible { outline: 2px solid var(--color-primary); outline-offset: 2px; }
+.ct-chip:disabled { cursor: progress; }
+.ct-chip-count { color: var(--color-muted); font-weight: var(--weight-normal); }
+.ct-chip svg { color: var(--color-muted); flex: 0 0 auto; }
+.ct-older { align-self: center; }
+
+.ct-head-chip,
+:root[data-material="glass"] .ct-head-chip {
+  background-color: var(--ct-ctl-bg);
+  border: 1px solid var(--ct-ctl-edge); border-top-color: var(--ct-ctl-edge-top);
+  box-shadow: var(--ct-ctl-shadow);
+}
+
+/* ---- The thread ------------------------------------------------------------ */
+.ct-msgs { display: flex; flex-direction: column; gap: var(--space-4); }
+.ct-msgs > * { flex-shrink: 0; }
+/* A short thread stacks from the BOTTOM, against the message box. On the
+   first item, not justify-content: flex-end, which would clip the top once
+   the thread overflows. */
+.ct-msgs > :first-child { margin-top: auto; }
+
+/* Day separator: plain text, centred, text-dim (no pill). 20 above, 8 below
+   (with the 4 row gap); the row after it drops its own top margin. */
+.ct-day {
+  align-self: center;
+  margin: var(--space-16) 0 var(--space-4);
+  font-size: var(--text-xs); font-weight: var(--weight-medium); line-height: 1.3;
+  color: var(--color-text-dim);
+}
+.ct-msgs > .ct-day:first-child { margin-top: auto; }
+.ct-older + .ct-day { margin-top: var(--space-8); }
+.ct-msgs > .ct-day + * { margin-top: 0; }
+
+/* Message bubbles (glass-audit.md). CONTENT, so not Liquid Glass: no blur,
+   no specular edge, no shadow. 12 between runs, 2 inside one; 15/22 text,
+   10/12 padding, at most 78% wide. Run corners are classes from the data
+   (utils/coachThread: cont -> bubble-join-prev, joinsNext ->
+   bubble-join-next), so a "Read" line inside a run cannot break them. */
+.ct-bubble {
+  max-width: 78%; align-self: flex-start;
+  margin-top: var(--space-8);
+  padding: var(--space-10) var(--space-12);
+  border-radius: var(--radius-bubble);
+  background-color: var(--ct-bubble-in-bg);
+  border: 1px solid var(--ct-bubble-in-edge);
+  color: var(--color-text);
+}
+.ct-bubble.is-mine {
+  align-self: flex-end;
+  background-color: var(--ct-commit-fill);
+  /* A real edge in its own colour: invisible here, kept by forced colours
+     (architecture F9), so both bubbles keep a silhouette. */
+  border-color: var(--ct-commit-fill);
+  color: var(--color-on-primary-fill);
+}
+.ct-bubble.bubble-join-prev { margin-top: -2px; }
+.ct-bubble.bubble-join-next { border-bottom-left-radius: var(--radius-bubble-joined); }
+.ct-bubble.bubble-join-prev { border-top-left-radius: var(--radius-bubble-joined); }
+.ct-bubble.is-mine.bubble-join-next { border-bottom-left-radius: var(--radius-bubble); border-bottom-right-radius: var(--radius-bubble-joined); }
+.ct-bubble.is-mine.bubble-join-prev { border-top-left-radius: var(--radius-bubble); border-top-right-radius: var(--radius-bubble-joined); }
+.ct-bubble-body {
+  /* The bubble's ink, not the global `p { color: muted }`. */
+  margin: 0; color: inherit;
+  font-size: var(--text-md); line-height: 22px;
+  white-space: pre-wrap; overflow-wrap: anywhere;
+}
+
+/* The read receipt: under the client's LAST read message only, right edge.
+   text-dim (faint is disabled-only on glass). */
+.ct-receipt {
+  align-self: flex-end;
+  margin: var(--space-2) var(--space-2) 0 0;
+  font-size: var(--text-xs); line-height: 1.3; color: var(--color-text-dim);
+}
+
+/* The empty thread line, at the foot of the thread, on the page. */
+.ct-empty { align-self: center; margin: 0; font-size: var(--text-base); line-height: 1.5; color: var(--color-text-dim); }
+
+/* A report in the thread: full width, the bubble's material and corner, one
+   forward chevron. Pressable, so it answers hover with a slightly denser
+   fill (a tint over its own, never a second material). */
+.ct-report {
+  width: 100%; margin-top: var(--space-8);
+  display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: var(--space-12);
+  padding: var(--space-12) var(--space-16);
+  border-radius: var(--radius-bubble);
+  background-color: var(--ct-bubble-in-bg);
+  border: 1px solid var(--ct-bubble-in-edge);
+  font: inherit; text-align: left; cursor: pointer; color: var(--color-text);
+}
+@media (hover: hover) {
+  .ct-report:hover { background-image: linear-gradient(var(--color-primary-dim), var(--color-primary-dim)); }
+}
+.ct-report:focus-visible { outline: 2px solid var(--color-primary); outline-offset: 2px; }
+.ct-report-body { display: flex; flex-direction: column; gap: var(--space-4); min-width: 0; }
+.ct-report-head { display: flex; align-items: baseline; gap: var(--space-8); }
+.ct-report-kind { font-size: var(--text-xs); font-weight: var(--weight-medium); line-height: 1.3; color: var(--color-muted); }
+/* Plain coloured text (C1), green = routine, it piles up (B3). */
+.ct-report-unread { font-size: var(--text-xs); font-weight: var(--weight-normal); line-height: 1.3; color: var(--color-primary); }
+/* No line limit: a long subject wraps (A10). */
+.ct-report-title { font-size: var(--text-base); font-weight: var(--weight-medium); line-height: 1.4; color: var(--color-text); overflow-wrap: anywhere; }
+.ct-report-lead {
+  font-size: var(--text-sm); line-height: 1.55; color: var(--color-muted);
+  display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden;
+}
+.ct-report-chev { color: var(--color-muted); }
+
+/* ---- Photo request card (components/PhotoShareCard, B1-B6) ---------------
+   The report card's family: full width, bubble material, radius 18. */
+.ct-share {
+  width: 100%; margin-top: var(--space-8);
+  display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-12);
+  padding: var(--space-12) var(--space-16) var(--space-16);
+  border-radius: var(--radius-bubble);
+  background-color: var(--ct-bubble-in-bg);
+  border: 1px solid var(--ct-bubble-in-edge);
+  color: var(--color-text);
+}
+.ct-share-kind { font-size: var(--text-xs); font-weight: var(--weight-medium); line-height: 1.3; color: var(--color-muted); }
+.ct-share-body { margin: 0; font-size: var(--text-base); line-height: 1.6; color: var(--color-text); }
+/* The composite the coach would save: shown whole (contain), capped at 240
+   tall so a pending ask never takes the whole thread. */
+.ct-share-img {
+  display: block; max-height: 240px; max-width: 100%; width: auto;
+  border-radius: var(--radius); border: 1px solid var(--color-border);
+}
+:root[data-material="glass"] .ct-share-img { border-color: var(--glass-card-border); }
+.ct-share-note { margin: 0; font-size: var(--text-sm); line-height: 1.5; color: var(--color-muted); }
+/* The purpose line is part of the consent, not a footnote: the dim body ink. */
+.ct-share-purpose { color: var(--color-text-dim); }
+.ct-share-error { color: var(--color-error); }
+/* The policy link, inside the checkbox's label. Dark uses the island lens
+   ink (#4ade80, 5.6:1 on the card), light keeps the primary. */
+.ct-share-link {
+  color: var(--color-primary); font-weight: var(--weight-medium);
+  text-decoration: underline; text-underline-offset: 2px;
+}
+:root:not([data-theme="light"]) .ct-share-link { color: var(--island-lens-ink); }
+
+/* The consent row: ui/Checkbox (the whole row is the label, 44 tall at
+   least), drawn to the card: a 24 box, radius 8, a 2px text-dim ring at rest
+   (3:1+ on the card), the commit green with a white tick when ticked. */
+.ct-share .ds-checkrow { align-self: stretch; color: var(--color-text); }
+.ct-share .ds-check {
+  width: 24px; height: 24px; margin-top: 0;
+  border: 2px solid var(--color-text-dim);
+  background-color: transparent; box-shadow: none;
+  color: var(--color-on-primary-fill);
+}
+.ct-share .ds-check.is-checked { background-color: var(--ct-commit-fill); border-color: var(--ct-commit-fill); }
+.ct-share .ds-check svg { width: 16px; height: 16px; }
+.ct-share .ds-checkrow-text { font-size: var(--text-base); line-height: 1.45; padding-top: 1px; }
+/* Disabled (busy, or the photos were removed): no 0.5 fade over the whole
+   row, the box and the words say it themselves. */
+.ct-share .ds-checkrow.is-disabled { opacity: 1; cursor: not-allowed; }
+.ct-share .ds-checkrow.is-disabled .ds-check { border-color: var(--color-faint); }
+.ct-share .ds-checkrow.is-disabled .ds-check.is-checked { background-color: var(--color-faint); border-color: var(--color-faint); }
+.ct-share .ds-checkrow.is-disabled .ds-checkrow-text { color: var(--color-muted); }
+.ct-share .ds-checkrow:active .ds-check { transform: none; }
+/* The one answer button: muted Button at 44, full card width. */
+.ct-share .ct-share-answer { align-self: stretch; }
+
+/* ---- The message box ------------------------------------------------------ */
+.ct-compose { display: flex; align-items: flex-end; gap: var(--space-8); }
+.ct-field {
+  flex: 1 1 auto; min-width: 0; display: block; box-sizing: border-box;
+  height: 44px; min-height: 44px; max-height: 140px;
+  margin: 0; resize: none; overflow-y: hidden;
+  padding: var(--space-10) var(--space-16);
+  border-radius: var(--radius-field);
+  background-color: var(--ct-ctl-bg);
+  border: 1px solid var(--ct-ctl-edge); border-top-color: var(--ct-ctl-edge-top);
+  /* 16px: phones zoom into anything smaller on focus (index.css iOS guard). */
+  font: inherit; font-size: var(--text-body); line-height: 22px;
+  color: var(--color-text);
+  outline: none;
+}
+.ct-field::placeholder { color: var(--color-muted); opacity: 1; }
+.ct-field:focus-visible { border-color: var(--color-primary); }
+/* Blurred only on a phone, where the thread scrolls under it (below). Wider,
+   it sits in the flow over the still wash: fill and edge only (F6). */
+
+/* Send: the commit green, opaque (nothing to blur through it). Disabled = an
+   OPAQUE muted fill, never opacity (thread text would ghost through, F4).
+   Sending = the spinner, still the green, no fade (A9). */
+.ct-send {
+  flex: 0 0 auto; height: 44px; min-width: 72px; padding: 0 var(--space-20);
+  display: inline-flex; align-items: center; justify-content: center; gap: var(--space-8);
+  border-radius: 999px; cursor: pointer;
+  background-color: var(--ct-commit-fill);
+  border: 1px solid var(--ct-send-edge); border-top-color: var(--ct-send-edge-top);
+  color: var(--color-on-primary-fill);
+  font: inherit; font-size: var(--text-base); font-weight: var(--weight-medium); line-height: 1;
+}
+.ct-send:focus-visible { outline: 2px solid var(--color-primary); outline-offset: 2px; }
+.ct-send:disabled {
+  cursor: not-allowed;
+  background-color: var(--ct-send-off-bg); color: var(--color-muted);
+  border-color: var(--ct-ctl-edge); border-top-color: var(--ct-ctl-edge-top);
+}
+.ct-send.is-sending:disabled {
+  cursor: progress;
+  background-color: var(--ct-commit-fill); color: var(--color-on-primary-fill);
+  border-color: var(--ct-send-edge); border-top-color: var(--ct-send-edge-top);
+}
+.ct-spinner {
+  width: 14px; height: 14px; flex: 0 0 auto; display: inline-block;
+  border: 2px solid currentColor; border-top-color: transparent; border-radius: 50%;
+  animation: spin 0.7s linear infinite;
+}
+
+/* ---- No coach (A2) and the empty card ------------------------------------ */
+.ct-plain-head { display: flex; align-items: center; justify-content: space-between; gap: var(--space-16); min-height: 44px; }
+.ct-plain-title { margin: 0; font-size: var(--text-xl); font-weight: var(--weight-semibold); letter-spacing: -0.02em; line-height: 1.15; }
+.ct-plain-head .ct-head-utils { display: flex; }
+.ct-card {
+  background-color: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-card);
+}
+:root[data-material="glass"] .ct-card {
+  background-color: var(--glass-card-bg);
+  border-color: var(--glass-card-border); border-top-color: var(--glass-card-border-top);
+  box-shadow: none;
+}
+.ct-plain-head .gnav-util--icon {
+  position: relative;
+  width: 36px; height: 36px; border-radius: 50%;
+  background-color: var(--ct-ctl-bg); color: var(--color-text);
+  border: 1px solid var(--ct-ctl-edge); border-top-color: var(--ct-ctl-edge-top);
+  box-shadow: var(--ct-ctl-shadow);
+}
+.ct-plain-head .gnav-util--icon::after { content: ''; position: absolute; inset: -4px; border-radius: 50%; }
+
+/* ---- Loading (A1) --------------------------------------------------------- */
+.ct-msgs.is-skeleton { gap: var(--space-16); }
+.ct-msgs.is-skeleton > .skeleton:nth-child(odd) { align-self: flex-start; }
+.ct-msgs.is-skeleton > .skeleton:nth-child(even) { align-self: flex-end; }
+
+/* ---- The rail (>=1024 with 3+ reports, D4/D5) ------------------------------
+   The list inside is ReportArchive's. Glass: the .72 control tint, no blur
+   (nothing scrolls under it, architecture F6), so muted text passes 4.5:1
+   over every part of the wash (design-review 7). */
+@media (min-width: 1024px) {
+  .coach-shell--railed .coach-rail { padding: var(--space-20) var(--space-12) 0; }
+  :root[data-material="glass"] .coach-shell--railed .coach-rail {
+    background-color: var(--glass-pinned-bg);
+    border-right-color: var(--glass-card-border);
+  }
+  .coach-shell .coach-rail-head {
+    padding: 0 var(--space-12);
+    font-size: var(--text-sm); font-weight: var(--weight-semibold); line-height: 1.3;
+    letter-spacing: 0; text-transform: none; color: var(--color-text);
+  }
+  .coach-shell .coach-rail-count { font-weight: var(--weight-normal); color: var(--color-muted); }
+}
+
+/* ---- Phone layout ---------------------------------------------------------- */
+@media (max-width: 600px) {
+  /* One viewport, fixed: nothing for iOS to scroll when it reveals the field
+     (architecture F1). The pushed report and list slide this element. */
+  .coach-shell .coach-main {
+    position: fixed; inset: 0;
+    max-width: none; margin: 0;
+    padding: calc(env(safe-area-inset-top, 0px) + var(--space-16)) var(--space-16) 0;
+    /* The box's line, lifted onto the keyboard while it is up (--kb-inset,
+       hooks/useKeyboardInset, only while the field has focus). */
+    --ct-composer-bottom: max(var(--ct-composer-line), calc(var(--kb-inset, 0px) + var(--space-8)));
+  }
+  .ct-page { gap: 0; }
+  .ct-page.is-plain { gap: var(--space-24); }
+
+  /* The header is the bar layer: it floats over the thread. */
+  .ct-head { position: relative; z-index: 5; }
+
+  /* The thread: the whole screen, its content held clear of the header (its
+     measured height + 16) and of the box (its line + its measured height +
+     12), so the newest message is never under either. */
+  .ct-msgs {
+    position: absolute; inset: 0;
+    overflow-y: auto; overscroll-behavior-y: contain; -webkit-overflow-scrolling: touch;
+    padding:
+      calc(env(safe-area-inset-top, 0px) + var(--space-16) + var(--ct-head-h, 113px) + var(--space-16))
+      var(--space-16)
+      calc(var(--ct-composer-bottom) + var(--ct-composer-h, 44px) + var(--space-12));
+  }
+
+  /* The message box: pinned above the island, on the Today bar's line. */
+  .ct-compose {
+    position: absolute; z-index: 90;
+    left: var(--space-16); right: var(--space-16);
+    bottom: var(--ct-composer-bottom);
+  }
+  .ct-compose .ct-field, .ct-compose .ct-send { box-shadow: var(--ct-ctl-shadow); }
+  :root[data-material="glass"] .ct-field {
+    -webkit-backdrop-filter: blur(20px) saturate(180%); /* = --glass-blur, prefixed line FIRST: index.css "Glass blur in the build" */
+    backdrop-filter: blur(20px) saturate(180%);
+  }
+  /* A sheet is up (the bell, a report): the box steps out, hidden and inert
+     like the island, so nothing reads through the .90 sheet. */
+  .ct-compose.is-covered { visibility: hidden; }
+
+  /* Floating over content, the header controls are real glass. */
+  :root[data-material="glass"] .ct-head .ct-head-utils .gnav-util--icon,
+  :root[data-material="glass"] .ct-head-chip {
+    -webkit-backdrop-filter: blur(20px) saturate(180%);
+    backdrop-filter: blur(20px) saturate(180%);
+  }
+
+  /* The header's soft scroll edge (round 5). Two layers, from the top of the
+     screen to 16 below the header (the thread's own top padding, so the
+     first message at rest is never dimmed):
+       ::before blurs (12px, no saturate: saturating the ambient left a
+                bright band where the fade thins), kept to its last 6px so
+                what fades in is already soft;
+       ::after  repaints the ambient itself (same paint, same origin) as
+                the fade: 100% down to the header's top, 95% at the header's
+                foot, 0 at the edge's foot.
+     Build fix (coordinator, 2026-12-14): the template's 85%-to-0 fade ran
+     across the chip row, so on a long thread the client's solid green bubble
+     straddling the header's foot showed through as a dark band with a sharp
+     bottom edge under "All reports". The fade now happens below the header:
+     under the name and the chip content is only a blurred hint, and it
+     comes into view over the 16 under the chip. Solid (A14): the page colour,
+     opaque, down to the header's foot, no blur. */
+  .ct-head::before, .ct-head::after {
+    content: ''; position: absolute; z-index: -1; pointer-events: none;
+    top: calc(-1 * (env(safe-area-inset-top, 0px) + var(--space-16)));
+    left: calc(-1 * var(--space-16)); right: calc(-1 * var(--space-16));
+    bottom: 0;
+  }
+  .ct-head::after { background-color: var(--color-bg); }
+  :root[data-material="glass"] .ct-head::before {
+    bottom: calc(-1 * var(--space-16));
+    -webkit-backdrop-filter: blur(12px);
+    backdrop-filter: blur(12px);
+    -webkit-mask-image: linear-gradient(black calc(100% - var(--space-6)), transparent);
+    mask-image: linear-gradient(black calc(100% - var(--space-6)), transparent);
+  }
+  :root[data-material="glass"] .ct-head::after {
+    bottom: calc(-1 * var(--space-16));
+    background-color: var(--ambient-bg);
+    background-image: var(--ambient-paint);
+    background-size: 100vw 100dvh; background-position: 0 0; background-repeat: no-repeat;
+    -webkit-mask-image: linear-gradient(to bottom, black 0, black calc(env(safe-area-inset-top, 0px) + var(--space-16)), rgba(0, 0, 0, 0.95) calc(100% - var(--space-16)), transparent 100%);
+    mask-image: linear-gradient(to bottom, black 0, black calc(env(safe-area-inset-top, 0px) + var(--space-16)), rgba(0, 0, 0, 0.95) calc(100% - var(--space-16)), transparent 100%);
+  }
+
+  /* A pushed page's frame on this no-top-bar tab: pages/reports.css. */
+}
+
+/* ---- Forced colours: no glass, a system edge on everything that floats ---- */
+@media (forced-colors: active) {
+  .ct-field, .ct-head-chip, .ct-head .ct-head-utils .gnav-util--icon {
+    -webkit-backdrop-filter: none !important; /* prefixed line FIRST */
+    backdrop-filter: none !important;
+    border: 1px solid CanvasText !important;
+  }
+  .ct-head::before { display: none; }
+  .ct-head::after { background: Canvas; -webkit-mask-image: none; mask-image: none; }
+}

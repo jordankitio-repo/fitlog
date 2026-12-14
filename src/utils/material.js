@@ -123,11 +123,18 @@ export function initTransparencyWatcher({
   }
 }
 
-// Pure: does this route render on glass? Only Today and Progress, and only
-// for the tracked roles. A coach on `/` is the roster (solid). No role (no
-// profile yet, or signed out on the landing) is never glass.
+// Pure: does this route render on glass? Today and Progress for the tracked
+// roles, and the Coach tab for clients (founder, Coach redesign round 5:
+// "glass on the Coach tab, for clients only"). A coach on `/` is the roster
+// (solid). No role (no profile yet, or signed out on the landing) is never
+// glass. The Coach tab is mounted at /coach, /coach/reports (the archive up)
+// and /reports/:id (a report from a link), and all three are the same page.
 export const GLASS_PATHS = ['/', '/log']
+export function isCoachTabPath(path = '') {
+  return path === '/coach' || path === '/coach/reports' || /^\/reports\/[^/]+$/.test(path)
+}
 export function glassRoute({ path, role } = {}) {
   if (!role || role === 'coach') return false
+  if (isCoachTabPath(path)) return role === 'client'
   return GLASS_PATHS.includes(path)
 }
