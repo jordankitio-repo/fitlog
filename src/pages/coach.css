@@ -538,9 +538,7 @@
     mask-image: linear-gradient(to bottom, black 0, black calc(env(safe-area-inset-top, 0px) + var(--space-16)), rgba(0, 0, 0, 0.85) calc(100% - 52px), transparent 100%);
   }
 
-  /* A pushed page (the report, the list) runs to the top of the screen: there
-     is no top bar on this tab to sit under. */
-  body.no-top-bar .push-panel { top: 0; padding-top: env(safe-area-inset-top, 0px); }
+  /* A pushed page's frame on this no-top-bar tab: pages/reports.css. */
 }
 
 /* ---- Forced colours: no glass, a system edge on everything that floats ---- */
