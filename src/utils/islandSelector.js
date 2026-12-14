@@ -31,11 +31,18 @@ export function measureLens(tabRect, barRect, clientLeft = 0, clientTop = 0, ins
 // paint, not under the splash, not on a resize of the same tab, and not when
 // it reappears after a route no tab owns. `stretch` is a counter: NavBar keys
 // the lens fill on it, so each change remounts the fill and replays the
-// keyframe.
+// keyframe. `played` is the last stretch whose keyframe has ended.
 export function nextSelector(prev, { lens, index, launching = false }) {
   if (!lens) return prev ? { ...prev, hidden: true, index: -1 } : null
   const glide = Boolean(prev) && !launching
   const travels = glide && !prev.hidden && prev.index !== index
   const stretch = (prev?.stretch ?? 0) + (travels ? 1 : 0)
-  return { ...lens, index, hidden: false, glide, stretch }
+  return { ...lens, index, hidden: false, glide, stretch, played: prev?.played ?? 0 }
 }
+
+// The stretch has played once its keyframe ended. The fill then carries no
+// .is-stretching, so a remount of the same fill (the bar coming back after
+// the viewport crossed 600px, e.g. an iPhone turned to landscape and back)
+// does not replay it (island-glass C-2).
+export const stretchPlayed = (s, n) => (s ? { ...s, played: Math.max(s.played ?? 0, n) } : s)
+export const isStretching = (s) => Boolean(s) && s.stretch > (s.played ?? 0)

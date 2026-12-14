@@ -8,7 +8,7 @@ import Avatar from './Avatar'
 import { useMediaQuery } from '../hooks/useMediaQuery'
 import { useCoachUnread } from '../hooks/useCoachUnread'
 import { CountBadge } from './ui'
-import { measureLens, nextSelector } from '../utils/islandSelector'
+import { isStretching, measureLens, nextSelector, stretchPlayed } from '../utils/islandSelector'
 
 function NavIcon({ label, size = 19 }) {
   const p = { width: size, height: size, viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', strokeWidth: 2, strokeLinecap: 'round', strokeLinejoin: 'round', 'aria-hidden': true, className: 'gnav-mitem-icon' }
@@ -156,13 +156,15 @@ function NavBar({ profile }) {
             {brand}
             <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
               <NotificationCenter profile={profile} />
-              <Link to="/profile" aria-label="Your profile" style={{ display: 'inline-flex' }}>
+              <Link to="/profile" aria-label="Your profile" style={{ display: 'inline-flex', textDecoration: 'none' }}>
                 <Avatar url={profile?.avatar_url} name={profile?.full_name} size={30} />
               </Link>
             </div>
           </nav>
         )}
-        <nav ref={barRef} className="gnav-bottom" aria-label="Primary">
+        {/* .is-live once the lens has glided: only then does the bar fade
+            its material with it (a cold load lands under the splash). */}
+        <nav ref={barRef} className={`gnav-bottom${selector?.glide ? ' is-live' : ''}`} aria-label="Primary">
           {selector && (
             <span
               aria-hidden="true"
@@ -176,10 +178,14 @@ function NavBar({ profile }) {
               {/* The fill is its own element so the stretch scales the fill,
                   never the tabs' icon or label (they paint above it). Keyed
                   on the stretch count: a new key remounts it and replays the
-                  keyframe on every tab change. */}
+                  keyframe on every tab change. Once played, the class goes,
+                  so a remount of the bar does not replay it. */}
               <span
                 key={selector.stretch}
-                className={`gnav-selector-fill${selector.stretch > 0 ? ' is-stretching' : ''}`}
+                className={`gnav-selector-fill${isStretching(selector) ? ' is-stretching' : ''}`}
+                onAnimationEnd={(e) => {
+                  if (e.animationName === 'gnav-lens-stretch') setSelector(s => stretchPlayed(s, selector.stretch))
+                }}
               />
             </span>
           )}

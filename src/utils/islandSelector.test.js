@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { LENS_INSET, measureLens, nextSelector } from './islandSelector'
+import { LENS_INSET, isStretching, measureLens, nextSelector, stretchPlayed } from './islandSelector'
 
 const rect = (left, top, width, height) => ({ left, top, width, height })
 
@@ -20,8 +20,7 @@ describe('measureLens (C3, C6 option B)', () => {
     const l = measureLens(rect(13, 701, 81.25, 48), rect(12, 700, 327, 50), 1, 1)
     expect(LENS_INSET).toBe(3)
     expect(l).toEqual({ x: 3, y: 3, w: 75.25, h: 42 })
-    // 25 outer radius - 1 border - 3 inset = 21 = h / 2.
-    expect(25 - 1 - LENS_INSET).toBe(l.h / 2)
+    // The capsule shapes are checked in glassSheetsCss.test.js.
   })
 })
 
@@ -59,6 +58,27 @@ describe('nextSelector (glide and stretch)', () => {
     expect(s).toMatchObject({ hidden: true, x: 3 })
     s = nextSelector(s, { lens: { ...lens, x: 90 }, index: 1 })
     expect(s).toMatchObject({ hidden: false, glide: true, stretch: 0 })
+  })
+
+  it('stops stretching once the keyframe has played, so a remount does not replay it (C-2)', () => {
+    let s = nextSelector(null, { lens, index: 0 })
+    expect(isStretching(s)).toBe(false)
+    s = nextSelector(s, { lens: { ...lens, x: 90 }, index: 1 })
+    expect(isStretching(s)).toBe(true)
+    s = stretchPlayed(s, s.stretch)
+    expect(isStretching(s)).toBe(false)
+    // re-measure after the bar remounts (viewport back under 600px)
+    s = nextSelector(s, { lens: { ...lens, x: 90 }, index: 1 })
+    expect(isStretching(s)).toBe(false)
+    // hidden on a route no tab owns, then back: still nothing to replay
+    s = nextSelector(nextSelector(s, { lens: null, index: -1 }), { lens: { ...lens, x: 90 }, index: 1 })
+    expect(isStretching(s)).toBe(false)
+    // the next real tab change stretches again
+    s = nextSelector(s, { lens: { ...lens, x: 180 }, index: 2 })
+    expect(isStretching(s)).toBe(true)
+    // a late end of an older keyframe never rewinds `played`
+    expect(stretchPlayed(stretchPlayed(s, s.stretch), 1).played).toBe(s.stretch)
+    expect(stretchPlayed(null, 1)).toBe(null)
   })
 
   it('stays null when nothing has been placed and no tab owns the route', () => {
