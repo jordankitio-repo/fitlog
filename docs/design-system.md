@@ -1173,7 +1173,7 @@ tokens existed, A3 said "`--space-*` only", nothing enforced it, and the five
 tokens had 23 uses in the whole app while the roster alone rendered 11 distinct
 gaps. After the sweep the roster renders 8, all of them scale steps.
 
-Radius is exactly three values, each with one job: `--radius` 8px for surfaces
+Radius is three values, each with one job, plus the two listed exceptions below (data marks, conversation): `--radius` 8px for surfaces
 and controls, `50%` for avatars, `999px` for pills. The mobile tab bar (the
 island) is a `999px` capsule, and its selection lens is `999px` inside it;
 the off-scale 22px it used to carry is gone (island-glass option B). A progress track is a
@@ -1185,7 +1185,19 @@ The one place off-scale radii are allowed is a **data mark**, where the radius
 scales with the mark and not with the UI: `ComplianceHeatmap`'s 4px cells, its
 2px legend swatches, its 6px tooltip. These are chart furniture, the same
 category as SVG `fill=`/`stroke=`, and they are listed here so they read as a
-decision. Nothing else may add a fourth value.
+decision.
+
+The second allowed exception is **conversation** (founder, 2026-12-14, Coach tab
+redesign), as three named tokens, used only in the coach/client message thread:
+
+| Token | Value | Job |
+|---|---|---|
+| `--radius-bubble` | `18px` | A message bubble's corners, so a thread reads as a conversation (iOS Messages) and not as a stack of 8px cards. The weekly-report and photo-request cards in the thread take it too, because they come from the coach at that point in the conversation. |
+| `--radius-bubble-joined` | `6px` | The corners on the sender's side where consecutive messages from the same person join, so a run reads as one block. Set by explicit classes (first / middle / last in a run), never by sibling or `:has()` selectors. |
+| `--radius-field` | `22px` | The message box: a capsule at one line (44px tall) that keeps its shape as the draft grows to its 140px cap, where `999px` would balloon into a lozenge. |
+
+Nothing else may add a value: a new surface that wants one of these is a
+conversation surface or it is an 8px surface.
 
 Shadows are tokenized for the same reason colours are — a shadow tuned for a
 near-black ground is far too heavy on a light one. `--shadow-card` for resting
