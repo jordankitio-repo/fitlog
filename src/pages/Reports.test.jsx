@@ -5,7 +5,7 @@
 // pushed page and in the desktop pane, and on the sheet itself in the dialog;
 // the pane's way back is a plain "Back to conversation" link; Previous / Next
 // sit at the foot of the paper. Every shipped string and behaviour is kept.
-import { act } from 'react'
+import { act, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import { MemoryRouter } from 'react-router-dom'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -183,5 +183,142 @@ describe('ReportReader (C4-C9, D3, D5)', () => {
     const card = host.querySelector('.rpt-card')
     expect(card.textContent).toContain('Report not found')
     expect(card.textContent).toContain('It may have been removed.')
+  })
+})
+
+// Previous / Next glide the paper as Today's day change does (useDaySwap).
+describe('ReportReader Previous / Next', () => {
+  const mk = (id, subject, day, extra = {}) => ({ id, subject, coach_id: 'coach-1', client_id: 'client-1', created_at: at(`2026-${day}T10:00:00`), read_at: at('2026-12-14T10:00:00'), content: `${subject}.`, ...extra })
+  const reports = { w6: mk('w6', 'Week 6', '12-13'), w5: mk('w5', 'Week 5', '12-06'), w4: mk('w4', 'Week 4', '11-29') }
+  const siblings = ['w6', 'w5', 'w4'].map(id => ({ id, created_at: reports[id].created_at }))
+  // Per-id replies; an entry in `slow` holds that report's reply until released.
+  let slow, updates
+  const idOf = (calls) => calls.find(c => c[0] === 'eq' && c[1] === 'id')?.[2]
+  beforeEach(() => {
+    slow = {}
+    updates = []
+    db.answer = (table, calls) => {
+      if (table === 'profiles') return { data: { id: 'coach-1', full_name: 'Jordan Reyes', avatar_url: null } }
+      if (calls.some(c => c[0] === 'update')) { updates.push(idOf(calls)); return { error: null } }
+      const id = idOf(calls)
+      if (id) {
+        const reply = { data: reports[id] || null, error: null }
+        return slow[id] ? slow[id].promise.then(() => reply) : reply
+      }
+      return { data: siblings, error: null }
+    }
+  })
+  const hold = (id) => { let release; const promise = new Promise((r) => { release = r }); slow[id] = { promise, release } }
+  function Harness({ start = 'w5' }) {
+    const [id, setId] = useState(start)
+    Harness.go = setId
+    return <ReportReader inModal pushed reportId={id} onStep={setId} />
+  }
+  const title = () => host.querySelector('.rpt-title')?.textContent
+  const press = (cls) => act(() => { const b = host.querySelector(cls); b.focus(); b.click() })
+
+  it('a fast second press wins: the slower first load never lands over it', async () => {
+    reports.w6.read_at = null
+    hold('w6')
+    await render(<Harness />)
+    expect(title()).toBe('Week 5')
+    press('.rpt-step-next') // to w6, whose reply is slow
+    await flush()
+    expect(title()).toBe('Week 5') // nothing has landed; the foot is still w5's
+    press('.rpt-step:not(.rpt-step-next)') // then Previous, to w4
+    await flush()
+    expect(title()).toBe('Week 4')
+    await act(async () => { slow.w6.release() })
+    await flush()
+    expect(title()).toBe('Week 4')
+    // w6 was stepped past before it showed: it was never read.
+    expect(updates).not.toContain('w6')
+    reports.w6.read_at = at('2026-12-14T10:00:00')
+  })
+
+  it('"Report not found" clears when another report opens', async () => {
+    await render(<Harness start="gone" />)
+    expect(host.textContent).toContain('Report not found')
+    act(() => Harness.go('w5'))
+    expect(host.textContent).not.toContain('Report not found')
+    await flush()
+    expect(title()).toBe('Week 5')
+  })
+
+  it('keeps keyboard focus in the reader when the pressed button is gone at the newest report', async () => {
+    await render(<Harness />)
+    press('.rpt-step-next')
+    await flush()
+    expect(title()).toBe('Week 6')
+    expect(host.querySelector('.rpt-step-next')).toBeNull()
+    expect(document.activeElement).toBe(host.querySelector('.rpt-swap'))
+  })
+
+  describe('the slide', () => {
+    let anims, mq
+    beforeEach(() => {
+      anims = []
+      mq = false
+      Element.prototype.animate = function (keyframes, opts) {
+        let done
+        const a = { keyframes, opts, onfinish: null, cancel() {}, finished: new Promise((r) => { done = r }) }
+        a.finish = () => { a.onfinish?.(); done() }
+        anims.push(a)
+        return a
+      }
+      window.matchMedia = () => ({ matches: mq, addEventListener() {}, removeEventListener() {} })
+    })
+    afterEach(() => { delete Element.prototype.animate; delete window.matchMedia })
+
+    const glide = async (cls) => {
+      press(cls)
+      const out = anims.at(-1)
+      await act(async () => { out.finish() })
+      await flush()
+      return { out, inn: anims.filter(a => a !== out) }
+    }
+
+    it('Previous: the older report comes in from the left, the page leaves to the right', async () => {
+      await render(<Harness />)
+      const { out, inn } = await glide('.rpt-step:not(.rpt-step-next)')
+      expect(out.keyframes[1].transform).toBe('translateX(24px)')
+      expect(inn.find(a => a.keyframes[0].transform)?.keyframes[0].transform).toBe('translateX(-24px)')
+      expect(title()).toBe('Week 4')
+    })
+
+    it('Next: the newer report comes in from the right', async () => {
+      await render(<Harness />)
+      const { out, inn } = await glide('.rpt-step-next')
+      expect(out.keyframes[1].transform).toBe('translateX(-24px)')
+      expect(inn.find(a => a.keyframes[0].transform)?.keyframes[0].transform).toBe('translateX(24px)')
+    })
+
+    it('holds the new report back until the old one has gone', async () => {
+      await render(<Harness />)
+      press('.rpt-step-next')
+      await flush()
+      expect(title()).toBe('Week 5') // w6 has arrived, but the slide out is not over
+      await act(async () => { anims.at(-1).finish() })
+      await flush()
+      expect(title()).toBe('Week 6')
+    })
+
+    it('reduced motion: a fade only, out 90ms and in 120ms', async () => {
+      mq = true
+      await render(<Harness />)
+      const { out, inn } = await glide('.rpt-step-next')
+      expect(out.keyframes[1].transform).toBe('none')
+      expect(out.opts.duration).toBe(90)
+      expect(inn).toHaveLength(1)
+      expect(inn[0].opts.duration).toBe(120)
+    })
+
+    it('opening another report without a press does not slide', async () => {
+      await render(<Harness />)
+      act(() => Harness.go('w4'))
+      await flush()
+      expect(anims).toHaveLength(0)
+      expect(title()).toBe('Week 4')
+    })
   })
 })

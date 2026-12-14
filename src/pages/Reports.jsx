@@ -1,4 +1,4 @@
-import { Fragment, useState, useEffect } from 'react'
+import { Fragment, useState, useEffect, useLayoutEffect, useRef } from 'react'
 import { useParams, useNavigate, Link } from 'react-router-dom'
 import { supabase } from '../supabase'
 import Skeleton from '../components/Skeleton'
@@ -10,6 +10,9 @@ import { relativeTime } from '../utils/relativeTime'
 import { refreshNotifications } from '../utils/notifyRefresh'
 import { leadOf } from '../utils/reportFeed'
 import { monthGroups } from '../utils/reportGroups'
+import { stepDir, scrollReaderToTop } from '../utils/reportStep'
+import { createDayGate } from '../utils/dayGate'
+import { useDaySwap } from '../hooks/useDaySwap'
 import './reports.css'
 
 // Reports from the coach: a LIST page and a READER page.
@@ -180,30 +183,84 @@ export default function ReportReader({ inPane = false, inModal = false, pushed =
   const params = useParams()
   const id = reportId || params.id
   const navigate = useNavigate()
-  const [report, setReport] = useState(null)
+  // What is on screen, set in ONE update once the report AND its neighbours
+  // have arrived, so Previous / Next never point from the last report's place.
+  const [view, setView] = useState({ id: null, report: null, siblings: [], missing: false })
+  const { report, siblings } = view
+  // "Not found" belongs to the id it was found missing for: another report
+  // opened after it loads in place of the notice rather than under it.
+  const missing = view.missing && view.id === id
   const [sender, setSender] = useState(knownSender)
-  const [siblings, setSiblings] = useState([])
-  const [missing, setMissing] = useState(false)
+
+  // Previous / Next glide the paper as Today's day change does (useDaySwap):
+  // out on the press, held hidden until the new report has landed, then in
+  // from the side it lies on, older from the left. Only a press glides; any
+  // other change of report (the rail, opening the page) swaps as before. The
+  // reader stays mounted throughout, so its scroller and focus carry over.
+  // The step is recorded with the press and read when the id changes,
+  // React's derived-state pattern (as Log.jsx does for the day).
+  const [stepTo, setStepTo] = useState(null)
+  const [prevId, setPrevId] = useState(id)
+  const [glide, setGlide] = useState({ n: 0, dir: 0 })
+  if (prevId !== id) {
+    setPrevId(id)
+    if (stepTo && stepTo.id === id) setGlide(g => ({ n: g.n + 1, dir: stepTo.dir }))
+    if (stepTo) setStepTo(null)
+  }
+  // Only the latest report's load lands, and nothing lands while the paper
+  // is still sliding out (utils/dayGate, keyed by report rather than day).
+  const [gate] = useState(() => createDayGate(id))
+  useLayoutEffect(() => { gate.setLatest(id) }, [gate, id])
+  const swapRef = useRef(null)
+  const landed = view.id === id
+  const swapSkel = useDaySwap(swapRef, { day: glide.n, dir: glide.dir, landed, gate })
+  // A step to the top or the foot is set from the press, read on landing.
+  const scrollOnLand = useRef(null)
+  const refocus = useRef(false)
 
   useEffect(() => {
+    let stale = false
     async function load() {
       const { data, error } = await supabase
         .from('reports').select('*').eq('id', id).maybeSingle()
-      if (error || !data) { setMissing(true); return }
-      setReport(data)
-      if (data.coach_id) {
-        const { data: p } = await supabase
-          .from('profiles').select('id, full_name, avatar_url').eq('id', data.coach_id).maybeSingle()
-        setSender(prev => p || prev)
+      if (stale) return
+      let found = !error && data ? data : null
+      let all = []
+      let coach = null
+      if (found) {
+        // The neighbours, so the foot of the page offers the next report rather
+        // than a wall. A reader who finishes one is the likeliest person in the
+        // app to want another, and making them go back to a list to get it is
+        // the one thing every archive that works does not do.
+        const [p, list] = await Promise.all([
+          found.coach_id
+            ? supabase.from('profiles').select('id, full_name, avatar_url').eq('id', found.coach_id).maybeSingle()
+            : Promise.resolve({ data: null }),
+          supabase.from('reports').select('id, created_at')
+            .eq('client_id', found.client_id)
+            .order('created_at', { ascending: false }),
+        ])
+        coach = p?.data || null
+        all = list?.data || []
       }
+      // A press-then-press-again must not let the slower first load land over
+      // the second: commit drops any id that is no longer the latest, and
+      // waits out the slide so the change happens while the paper is hidden.
+      if (stale || !(await gate.commit(id)) || stale) return
+      if (scrollOnLand.current === id) { scrollOnLand.current = null; scrollReaderToTop(swapRef.current) }
+      if (coach) setSender(coach)
+      setView({ id, report: found, siblings: all, missing: !found })
+      if (!found) return
+
       // Opening the report IS reading it — no separate "mark as read" for the
-      // reader to perform, and no way for the two states to drift apart.
+      // reader to perform, and no way for the two states to drift apart. Only
+      // once it is on screen: a report stepped past mid-load was never read.
       //
       // Guarded on the RECIPIENT. `read_at` is the client's state and the coach
       // reads it to know whether their report landed; a coach opening this page
       // must not answer that question for them.
       const { data: { session } } = await supabase.auth.getSession()
-      if (!data.read_at && session?.user?.id === data.client_id) {
+      if (!found.read_at && session?.user?.id === found.client_id) {
         const { error: readErr } = await supabase.from('reports')
           .update({ read_at: new Date().toISOString() })
           .eq('id', id).is('read_at', null)
@@ -211,19 +268,20 @@ export default function ReportReader({ inPane = false, inModal = false, pushed =
         // reports too, and nothing else tells it this one stopped being one.
         if (!readErr) refreshNotifications()
       }
-
-      // The neighbours, so the foot of the page offers the next report rather
-      // than a wall. A reader who finishes one is the likeliest person in the
-      // app to want another, and making them go back to a list to get it is
-      // the one thing every archive that works does not do.
-      const { data: all } = await supabase
-        .from('reports').select('id, created_at')
-        .eq('client_id', data.client_id)
-        .order('created_at', { ascending: false })
-      setSiblings(all || [])
     }
     load()
-  }, [id])
+    return () => { stale = true }
+  }, [id, gate])
+
+  // The pressed button is gone at the newest or oldest report: keep keyboard
+  // focus in the reader rather than letting it drop to the page.
+  useLayoutEffect(() => {
+    if (!refocus.current || !view.id) return
+    refocus.current = false
+    const el = swapRef.current
+    const active = document.activeElement
+    if (el && (!active || active === document.body || !el.contains(active))) el.focus({ preventScroll: true })
+  }, [view.id])
 
   // Where it sits decides its surface (reports.css):
   //   pushed  (phone pushed page)  - the paper card; the PushPanel's own ‹ is the way back
@@ -257,18 +315,36 @@ export default function ReportReader({ inPane = false, inModal = false, pushed =
     )
   }
 
-  const idx = siblings.findIndex(s => s.id === id)
+  // From the report on screen, not the one asked for: during the slide out
+  // the foot still belongs to the page being left.
+  const idx = siblings.findIndex(s => s.id === view.id)
   const newer = idx > 0 ? siblings[idx - 1] : null
   const older = idx >= 0 && idx < siblings.length - 1 ? siblings[idx + 1] : null
   // In the sheet these REPLACE the history entry: paging is movement inside
   // one dismissible surface, so closing should dismiss rather than rewind
   // through every report you flicked past. On a page the back button is the
   // only way out, so each step stays.
-  const step = (to) => (onStep ? onStep(to.id) : navigate(`/reports/${to.id}`, { replace: inModal }))
+  const step = (to, e) => {
+    if (to.id === id) return
+    setStepTo({ id: to.id, dir: stepDir(siblings, view.id, to.id) })
+    scrollOnLand.current = to.id
+    refocus.current = e?.currentTarget === document.activeElement
+    if (onStep) onStep(to.id)
+    else navigate(`/reports/${to.id}`, { replace: inModal })
+  }
 
   return (
     <div className={wrapClass}>
       {back}
+      <div className="rpt-stage">
+      {swapSkel && (
+        // A slow report (nothing after 400ms) shows the paper's shapes in place.
+        <div className={`rpt-loading rpt-swap-skel${paper ? ' rpt-paper' : ''}${swapSkel === 'out' ? ' is-leaving' : ''}`} aria-hidden="true">
+          <Skeleton height="48px" width="240px" />
+          <Skeleton height="320px" />
+        </div>
+      )}
+      <div ref={swapRef} className="rpt-swap" tabIndex={-1}>
       {!report ? (
         <div className={`rpt-loading${paper ? ' rpt-paper' : ''}`} aria-hidden="true">
           <Skeleton height="48px" width="240px" />
@@ -295,7 +371,7 @@ export default function ReportReader({ inPane = false, inModal = false, pushed =
           {(newer || older) && (
             <nav className="rpt-nav">
               {older ? (
-                <button type="button" className="rpt-step ds-control" onClick={() => step(older)}>
+                <button type="button" className="rpt-step ds-control" onClick={(e) => step(older, e)}>
                   <Icon name="left" size={14} strokeWidth={1.75} />
                   <span>
                     <span className="rpt-step-k">Previous</span>
@@ -304,7 +380,7 @@ export default function ReportReader({ inPane = false, inModal = false, pushed =
                 </button>
               ) : <span />}
               {newer && (
-                <button type="button" className="rpt-step rpt-step-next ds-control" onClick={() => step(newer)}>
+                <button type="button" className="rpt-step rpt-step-next ds-control" onClick={(e) => step(newer, e)}>
                   <span>
                     <span className="rpt-step-k">Next</span>
                     <span className="rpt-step-v">{relativeTime(newer.created_at)}</span>
@@ -316,6 +392,8 @@ export default function ReportReader({ inPane = false, inModal = false, pushed =
           )}
         </article>
       )}
+      </div>
+      </div>
     </div>
   )
 }

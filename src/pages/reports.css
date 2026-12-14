@@ -304,3 +304,17 @@
 @media (forced-colors: active) {
   .rpt-paper, .rpt-group, .rpt-card, .rpt-chip { border: 1px solid CanvasText !important; }
 }
+
+/* Previous / Next glide (useDaySwap, the Today day change). The paper moves
+   inside .rpt-swap; a slow report's shapes sit over it in place. The swap
+   takes focus when the pressed button is gone at either end: no ring on a
+   whole page of reading, focus simply stays in the reader. */
+.rpt-stage { position: relative; }
+.rpt-swap:focus { outline: none; }
+.rpt-swap-skel {
+  position: absolute; top: 0; left: 0; right: 0; z-index: 1;
+  animation: rpt-skel-in 150ms ease-out both;
+}
+.rpt-swap-skel.is-leaving { animation: rpt-skel-out 120ms ease-in both; }
+@keyframes rpt-skel-in { from { opacity: 0; } }
+@keyframes rpt-skel-out { to { opacity: 0; } }
