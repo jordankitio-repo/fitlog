@@ -1,0 +1,301 @@
+/* ==========================================================================
+   Reports list + report reader (Coach tab redesign, look only).
+   docs/features/coach-template/README.md (rounds 1-6) and the templates:
+   C1-C9 (phone, pushed pages), D3 (601-1023 sheet), D4-D6 (desktop rail,
+   pane, dialog). Exact values: templates/kit/section-C.css + section-D.css.
+
+   One list and one reader, three containers. The markup is the same in each;
+   the container decides the surface:
+     .push-panel   phone pushed page: a card per month; the reader on paper
+     .coach-rail   desktop rail: rows on the rail, the open one tinted
+     .modal-sheet  the Reports / Report dialog: rows and prose on the sheet
+
+   Two materials, like Today and Progress. Solid (no attribute) uses the
+   shipped card values. Glass (:root[data-material="glass"], the client's
+   Coach tab) uses the B4 frost for cards and the .94 sheet fill for the
+   reading paper. Nothing here blurs: lists, cards and the paper are content
+   (glass-audit). Labels are sentence case; nothing is faint (B4: faint is
+   never readable on glass).
+   ========================================================================== */
+
+/* ---- The pushed page's frame (phone, components/PushPanel) ---------------
+   The client's Coach tab has no top bar on a phone, so a pushed page starts
+   at the top of the screen, clearing the notch as the Today / Progress title
+   rows do (glass.css "Phone title row without a top bar"). Only Coach pushes
+   pages on a no-top-bar route; elsewhere a push panel keeps its 56 offset. */
+@media (max-width: 600px) {
+  body.no-top-bar .push-panel {
+    top: 0;
+    padding-top: max(var(--space-16), env(safe-area-inset-top, 0px));
+  }
+  html.native-app body.no-top-bar .push-panel {
+    top: 0;
+    padding-top: calc(env(safe-area-inset-top, 0px) + var(--space-16));
+  }
+}
+/* On glass the pushed page covers the page under it with the same ambient
+   ground (architecture-review F2), not the solid --color-bg. Both boxes are
+   the viewport, so the pixels match; a scroller's own background does not
+   scroll with its content. --ambient-paint: glass.css. */
+:root[data-material="glass"] .push-panel {
+  background-color: var(--ambient-bg);
+  background-image: var(--ambient-paint);
+}
+/* 16 between the pushed page's head and its content (template .page gap). */
+.push-panel .rpt-archive,
+.push-panel .rpt-reader { margin-top: var(--space-16); }
+
+/* The back link. In dark glass the shipped #22c55e measures 4.41:1 on the
+   ambient's green glow at the top left (design review 3); the island's lens
+   ink #4ade80 is ~5.6:1. Light keeps --color-primary. */
+:root[data-material="glass"]:not([data-theme="light"]) .push-panel .push-back,
+:root[data-material="glass"]:not([data-theme="light"]) .rpt-back { color: var(--island-lens-ink); }
+
+/* ==== The list (ReportArchive) =========================================== */
+.rpt-archive { display: flex; flex-direction: column; gap: var(--space-16); min-width: 0; }
+.rpt-list { display: flex; flex-direction: column; gap: var(--space-8); }
+
+/* Month label: sentence case, 11/500, text-dim (never faint). Inset 16 to
+   line up with the row text inside its card. */
+.rpt-month {
+  margin: 0; padding: 0 var(--space-16);
+  font-size: var(--text-xs); font-weight: var(--weight-medium); line-height: 1.3;
+  color: var(--color-text-dim);
+}
+.rpt-month:not(:first-child) { margin-top: var(--space-16); }
+
+/* One card per month; its rows divide by a hairline. */
+.rpt-group,
+.rpt-card {
+  background-color: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-card);
+}
+.rpt-group { padding: 0 var(--space-16); }
+:root[data-material="glass"] .rpt-group,
+:root[data-material="glass"] .rpt-card {
+  background-color: var(--glass-card-bg);
+  border-color: var(--glass-card-border);
+  border-top-color: var(--glass-card-border-top);
+  box-shadow: none;
+  --color-border: var(--glass-sheet-divider);
+}
+
+.rpt-row {
+  display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: var(--space-12);
+  width: 100%; min-height: 64px; padding: var(--space-12) 0;
+  background: none; border: none; border-top: 1px solid var(--color-border);
+  font: inherit; text-align: left; color: var(--color-text); cursor: pointer;
+  transition: background-color 140ms ease;
+}
+.rpt-row:first-child { border-top: none; }
+.rpt-row:focus-visible { outline: 2px solid var(--color-primary); outline-offset: -2px; border-radius: var(--radius); }
+.rpt-row-body { display: flex; flex-direction: column; gap: var(--space-2); min-width: 0; }
+.rpt-row-head { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: var(--space-8); row-gap: 0; min-width: 0; }
+/* Wraps to two lines, then truncates: a long subject never pushes the lead
+   off the row (C1c). */
+.rpt-row-title {
+  min-width: 0;
+  font-size: var(--text-sm); font-weight: var(--weight-medium); line-height: 1.4; color: var(--color-text);
+  overflow-wrap: anywhere;
+  display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden;
+}
+.rpt-row-when { font-size: var(--text-sm); line-height: 1.4; color: var(--color-muted); white-space: nowrap; }
+/* Same fact, same look as the thread card's "Unread": plain primary text. */
+.rpt-row-unread { font-size: var(--text-xs); font-weight: var(--weight-normal); line-height: 1.3; color: var(--color-primary); white-space: nowrap; }
+.rpt-row-lead {
+  font-size: var(--text-sm); line-height: 1.5; color: var(--color-muted);
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.rpt-row-chev { color: var(--color-muted); }
+
+/* Loading rows: the 76 shipped height, in row geometry. */
+.rpt-skel-row {
+  display: flex; flex-direction: column; justify-content: center; gap: var(--space-10);
+  height: 76px; border-top: 1px solid var(--color-border);
+}
+.rpt-skel-row:first-child { border-top: none; }
+:root[data-material="glass"] .rpt-group .skeleton,
+:root[data-material="glass"] .rpt-paper .skeleton { background-color: var(--glass-sheet-divider); }
+
+/* "Show older reports 20 of 34": a flat content chip (it scrolls with the
+   list), 32 tall in a 44 press area. */
+.rpt-more { display: flex; }
+.rpt-chip {
+  position: relative; display: inline-flex; align-items: center; gap: var(--space-6);
+  height: 32px; padding: 0 var(--space-12);
+  border-radius: 999px; white-space: nowrap; cursor: pointer;
+  background-color: var(--color-surface);
+  border: 1px solid var(--color-border);
+  font: inherit; font-size: var(--text-sm); font-weight: var(--weight-medium); line-height: 1;
+  color: var(--color-text);
+}
+.rpt-chip::after { content: ''; position: absolute; inset: -6px -2px; }
+.rpt-chip svg { color: var(--color-muted); }
+.rpt-chip-count { color: var(--color-muted); font-weight: var(--weight-normal); }
+.rpt-chip:disabled { cursor: default; }
+.rpt-chip:focus-visible { outline: 2px solid var(--color-primary); outline-offset: 2px; }
+:root[data-material="glass"] .rpt-chip {
+  background-color: var(--glass-card-bg);
+  border-color: var(--glass-card-border);
+  border-top-color: var(--glass-card-border-top);
+}
+
+/* ---- The list in the desktop rail (D4, D5) --------------------------------
+   The rail is the container, so no card: rows sit on it, 12 in, and the open
+   report's row holds the green tint (route-driven, stationary). Title 14,
+   lead two lines (a 320 row cannot hold one). */
+.coach-rail .rpt-list { gap: 0; }
+.coach-rail .rpt-month { margin: 0; padding: var(--space-20) var(--space-12) var(--space-4); }
+.coach-rail .rpt-month:first-child { padding-top: var(--space-8); }
+.coach-rail .rpt-group,
+.modal-sheet .rpt-group,
+.modal-sheet .rpt-card {
+  background: none; border: none; border-radius: 0; box-shadow: none; padding: 0;
+}
+.coach-rail .rpt-row { min-height: 0; padding: var(--space-12); }
+.coach-rail .rpt-skel-row { padding: 0 var(--space-12); }
+.coach-rail .rpt-row-title,
+.modal-sheet .rpt-row-title { font-size: var(--text-base); }
+.coach-rail .rpt-row-lead {
+  white-space: normal;
+  display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2;
+}
+.coach-rail .rpt-row:hover { background-color: var(--color-surface-2); border-radius: var(--radius); }
+/* Declared after :hover so the selection holds while the pointer crosses. */
+.coach-rail .rpt-row-active,
+.coach-rail .rpt-row-active:hover { background-color: var(--color-primary-dim); border-radius: var(--radius); border-top-color: transparent; }
+.coach-rail .rpt-row:hover + .rpt-row,
+.coach-rail .rpt-row-active + .rpt-row { border-top-color: transparent; }
+:root[data-material="glass"] .coach-rail .rpt-group { --color-border: var(--glass-sheet-divider); }
+
+/* ---- The list in the Reports dialog (D6) ---------------------------------- */
+.modal-sheet .rpt-list { gap: 0; }
+.modal-sheet .rpt-month { margin: 0; padding: var(--space-20) 0 var(--space-4); }
+.modal-sheet .rpt-month:first-child { padding-top: var(--space-8); }
+.modal-sheet .rpt-row { min-height: 0; }
+.modal-sheet .rpt-row:hover { background-color: var(--color-surface-2); }
+
+/* ==== The reader (ReportReader) ========================================== */
+/* The shipped fade's `forwards` fill makes the wrapper a backdrop root (see
+   today.css); nothing here blurs, and this keeps it that way. */
+.rpt-reader.page-fade-in { animation-fill-mode: none; }
+.rpt-reader { display: flex; flex-direction: column; min-width: 0; }
+
+/* The paper: one calmer, near-opaque surface for long-form reading (the tall
+   sheet's 94% fill + the card's top-lit edge, no blur). Over the coloured
+   wash every line gets the same flat ground, and muted text passes 4.5:1 on
+   it. On a phone: inset 16 by the page, 20 padding, a ~42-character measure. */
+.rpt-paper {
+  background-color: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-card);
+  padding: var(--space-20) var(--space-20) var(--space-8);
+}
+:root[data-material="glass"] .rpt-paper {
+  background-color: var(--glass-sheet-full-bg);
+  border-color: var(--glass-card-border);
+  border-top-color: var(--glass-card-border-top);
+  box-shadow: none;
+  --color-border: var(--glass-sheet-divider);
+}
+.rpt-loading { display: flex; flex-direction: column; gap: var(--space-16); }
+.rpt-loading.rpt-paper { padding-bottom: var(--space-20); }
+
+.rpt-title {
+  margin: 0;
+  font-size: var(--text-xl); font-weight: var(--weight-semibold); line-height: 1.2;
+  letter-spacing: -0.01em; color: var(--color-text);
+  overflow-wrap: anywhere; hyphens: auto; -webkit-hyphens: auto;
+}
+.rpt-byline {
+  display: flex; align-items: center; gap: var(--space-12);
+  padding-bottom: var(--space-20);
+  border-bottom: 1px solid var(--color-border);
+}
+.rpt-title + .rpt-byline { margin-top: var(--space-12); }
+.rpt-byline-name { margin: 0; font-size: var(--text-body); font-weight: var(--weight-medium); line-height: 1.4; color: var(--color-text); }
+.rpt-byline-when { margin: 0; font-size: var(--text-sm); line-height: 1.4; color: var(--color-muted); }
+
+/* ReportProse (bare) at the reading size, 16 / 1.75. Section headings are
+   the part a client rereads mid-week, so they read as headings, not captions
+   (coach review F2): 13/600 in the text colour, sentence case as written. */
+.rpt-prose { margin-top: var(--space-20); font-size: var(--text-body); line-height: 1.75; color: var(--color-text); }
+.rpt-prose p { margin: var(--space-12) 0 0; color: inherit; }
+.rpt-prose > :first-child { margin-top: 0; }
+.rpt-prose h4 {
+  margin: var(--space-24) 0 var(--space-6);
+  font-size: var(--text-md); font-weight: var(--weight-semibold); line-height: 1.4; color: var(--color-text);
+}
+.rpt-prose h5 {
+  margin: var(--space-24) 0 var(--space-6);
+  font-size: var(--text-sm); font-weight: var(--weight-semibold); line-height: 1.4; color: var(--color-text);
+}
+.rpt-prose h6 {
+  margin: var(--space-20) 0 var(--space-8);
+  font-size: var(--text-sm); font-weight: var(--weight-medium); line-height: 1.4; color: var(--color-text-dim);
+}
+.rpt-prose > :first-child:is(h4, h5, h6) { margin-top: 0; }
+.rpt-prose :is(h4, h5, h6) + p,
+.rpt-prose :is(h4, h5, h6) + .rp-list { margin-top: 0; }
+.rpt-prose strong { font-weight: var(--weight-semibold); }
+.rpt-prose .rp-list { margin: var(--space-8) 0 0; padding-left: 1.15em; }
+.rpt-prose .rp-list li { margin: 0 0 var(--space-6); }
+.rpt-prose .rp-list li::marker { color: var(--color-muted); }
+
+/* Previous / Next at the foot, inside the paper. Kind label 11/500 muted
+   (sentence case), value 13 in the text colour; 52 tall targets. */
+.rpt-nav {
+  display: flex; justify-content: space-between; gap: var(--space-16);
+  margin-top: var(--space-24); padding-top: var(--space-12);
+  border-top: 1px solid var(--color-border);
+}
+.rpt-step {
+  display: flex; align-items: center; gap: var(--space-10);
+  min-height: 52px; padding: var(--space-8) 0;
+  background: none; border: none; cursor: pointer;
+  font: inherit; text-align: left; color: var(--color-muted);
+  transition: color 140ms ease;
+}
+.rpt-step-next { margin-left: auto; text-align: right; }
+.rpt-step:hover { color: var(--color-text-dim); }
+.rpt-step:focus-visible { outline: 2px solid var(--color-primary); outline-offset: 2px; border-radius: 3px; }
+.rpt-step > span { display: flex; flex-direction: column; gap: var(--space-2); }
+.rpt-step-k { font-size: var(--text-xs); font-weight: var(--weight-medium); line-height: 1.3; color: var(--color-muted); }
+.rpt-step-v { font-size: var(--text-sm); line-height: 1.4; color: var(--color-text); }
+
+/* In the sheet (D3) the sheet is the paper: no card, and the foot breathes
+   as the shipped one did. */
+.rpt-reader.is-sheet .rpt-nav { margin-top: var(--space-32); padding-top: var(--space-20); }
+.rpt-reader.is-sheet .rpt-step { min-height: 44px; }
+
+/* The back link (pane, page): a plain tinted text link like the phone's
+   "‹ Coach", 44 tall. Never a glass capsule: it scrolls with the content. */
+.rpt-back {
+  align-self: flex-start;
+  display: inline-flex; align-items: center; gap: 2px;
+  min-height: 44px; margin-left: -8px; padding: 0 8px 0 2px;
+  font-size: var(--text-md); font-weight: var(--weight-medium);
+  color: var(--color-primary); text-decoration: none;
+}
+.rpt-back:focus-visible { outline: 2px solid var(--color-primary); outline-offset: -2px; border-radius: var(--radius); }
+
+/* The desktop pane (D5) and the plain page: the reading column capped and
+   centred, the back link 4 above the paper, which pads 24 / 32. */
+.rpt-reader.is-pane,
+.rpt-reader.is-page {
+  width: 100%; max-width: 640px; margin-inline: auto;
+  gap: var(--space-4); padding-top: var(--space-16); padding-bottom: var(--space-32);
+}
+@media (min-width: 601px) {
+  .rpt-reader.is-pane .rpt-paper,
+  .rpt-reader.is-page .rpt-paper { padding: var(--space-24) var(--space-32) var(--space-8); }
+}
+
+/* Windows high contrast: the system repaints every fill, so keep a real edge
+   on the paper and the cards. */
+@media (forced-colors: active) {
+  .rpt-paper, .rpt-group, .rpt-card, .rpt-chip { border: 1px solid CanvasText !important; }
+}

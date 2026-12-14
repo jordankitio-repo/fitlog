@@ -56,9 +56,30 @@ const HEADING = {
 // prompt tells the model not to emit one; it does anyway. Dropped at render
 // rather than stripped from the stored content, which stays what the coach
 // approved and sent.
-export default function ReportProse({ content, color = 'var(--color-text)', style, className = '', dropLeadingH1 = false }) {
+// `bare`: no inline type or spacing, so a stylesheet owns every role. The
+// client's report reader (pages/reports.css) sets its own reading type and
+// heading roles (Coach tab redesign, templates C4-C9); the coach's surfaces in
+// ClientView keep the inline roles below exactly as they ship.
+export default function ReportProse({ content, color = 'var(--color-text)', style, className = '', dropLeadingH1 = false, bare = false }) {
   let blocks = parseBlocks(content)
   if (dropLeadingH1 && blocks[0]?.type === 'h' && blocks[0].level === 1) blocks = blocks.slice(1)
+  if (bare) {
+    return (
+      <div className={className} style={style}>
+        {blocks.map((b, i) => {
+          if (b.type === 'h') {
+            const H = b.level === 1 ? 'h4' : b.level === 2 ? 'h5' : 'h6'
+            return <H key={i}>{inline(b.text, `h${i}`)}</H>
+          }
+          if (b.type === 'list') {
+            const L = b.ordered ? 'ol' : 'ul'
+            return <L key={i} className="rp-list">{b.items.map((it, j) => <li key={j}>{inline(it, `l${i}-${j}`)}</li>)}</L>
+          }
+          return <p key={i}>{inline(b.text, `p${i}`)}</p>
+        })}
+      </div>
+    )
+  }
   return (
     <div className={className} style={{ color, fontSize: 'var(--text-base)', lineHeight: 1.7, ...style }}>
       {blocks.map((b, i) => {
