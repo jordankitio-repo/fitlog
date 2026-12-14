@@ -23,7 +23,7 @@ export const shellOpen = '<div class="screen">\n<div class="ambient" aria-hidden
 export const shellClose = '</div>'
 
 export const bell = (badge = 0) => `<span style="position: relative; display: inline-flex"><button type="button" class="bell" aria-label="${badge ? `Notifications, ${badge} unread` : 'Notifications'}">${I.bell()}</button>${badge ? `<span class="count-badge" aria-hidden="true">${badge}</span>` : ''}</span>`
-export const meAvatar = '<a href="#" class="me-avatar" aria-label="Your profile">AL</a>'
+export const meAvatar = '' // removed 2026-12-14: Profile is in the island
 export const headUtils = (badge = 0) => `<div class="head-utils">${bell(badge)}${meAvatar}</div>`
 
 export const chip = (label, { count = null, icon = 'right', cls = '' } = {}) => {

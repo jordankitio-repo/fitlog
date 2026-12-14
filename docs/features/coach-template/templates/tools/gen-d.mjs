@@ -145,7 +145,7 @@ const sheetHead = (title) => `<div class="sheet-head"><h3 class="sheet-title">${
 const a4 = readFileSync(join(ROOT, 'screens', 'A', 'A4-thread.html'), 'utf8').trim()
 const overA4 = (overlay, { badge = true } = {}) => {
   let base = a4
-  if (!badge) base = base.replace('aria-label="Notifications, 2 unread"', 'aria-label="Notifications"').replace('<span class="count-badge" aria-hidden="true">2</span></span><a href="#" class="me-avatar"', '</span><a href="#" class="me-avatar"')
+  if (!badge) base = base.replace('aria-label="Notifications, 2 unread"', 'aria-label="Notifications"').replace('<span class="count-badge" aria-hidden="true">2</span></span>', '</span>')
   return base.replace(/<\/div>\s*$/, `${overlay}\n</div>`)
 }
 
