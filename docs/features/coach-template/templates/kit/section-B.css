@@ -29,15 +29,42 @@
 .b-card .skel { background-color: var(--skel-on-card); flex: 0 0 auto; }
 .b-note { margin: 0; font-size: var(--text-sm); line-height: 1.5; color: var(--color-muted); }
 .b-error { color: var(--color-error); }
-.b-actions { display: flex; flex-wrap: wrap; gap: var(--space-8); }
-/* Button loading as shipped: 14px ring spinner before the label, 0.6 opacity. */
+/* Round 5 (founder 5): the consent CHECKBOX row + one "Send answer".
+   The row is the label: 44 tall at least, the whole row toggles. Box 24,
+   radius 8 (the surface radius), 2px text-dim ring unchecked (3:1+ on the
+   card), the commit green with a white tick when checked. Unchecked by
+   default; unchecked + Send answer = declined. */
+.b-consent {
+  align-self: stretch; display: flex; align-items: flex-start; gap: var(--space-12);
+  min-height: 44px; padding: var(--space-10) 0; cursor: pointer;
+}
+.b-box { position: relative; flex: 0 0 auto; width: 24px; height: 24px; }
+.b-check {
+  -webkit-appearance: none; appearance: none; margin: 0; display: block;
+  width: 24px; height: 24px; border-radius: var(--radius);
+  border: 2px solid var(--color-text-dim); background-color: transparent; cursor: pointer;
+}
+.b-check:checked { background-color: var(--commit-fill); border-color: var(--commit-fill); }
+.b-tick { position: absolute; left: 4px; top: 4px; color: #ffffff; display: none; pointer-events: none; }
+.b-check:checked + .b-tick { display: block; }
+.b-check:focus-visible { outline: 2px solid var(--color-primary); outline-offset: 2px; }
+.b-consent-text { font-size: var(--text-base); line-height: 1.45; color: var(--color-text); padding-top: 1px; }
+.b-consent.is-disabled { cursor: not-allowed; }
+.b-consent.is-disabled .b-check { border-color: var(--color-faint); cursor: not-allowed; }
+.b-consent.is-disabled .b-check:checked { background-color: var(--color-faint); }
+.b-consent.is-disabled .b-consent-text { color: var(--color-muted); }
+/* Send answer: the muted Button at md (44), full card width. Equal weight:
+   it is the same button whether the box is ticked or not. */
+.b-send { align-self: stretch; min-height: 44px; }
+.b-card .btn[aria-busy="true"] { opacity: 1; }
+/* Button loading: 14px ring spinner before the label (no 0.6 fade, arch F4). */
 .b-spinner {
   width: 14px; height: 14px; flex: 0 0 auto; display: inline-block;
   border: 2px solid currentColor; border-top-color: transparent; border-radius: 50%;
   transform: rotate(45deg);
 }
 /* B4 only: a scrolled-out full-length capture of the thread. */
-.screen.b-tall { height: 1640px; }
+.screen.b-tall { height: 1680px; --screen-h: 1680px; } /* the scroll edge repaints the ambient at this size */
 /* `.screen button { color: inherit }` outranks .btn-primary/.btn-muted, which
    put near-black text on the green fill in light mode. Restore the Button ink. */
 .b-card .btn-primary { color: var(--color-on-primary-fill); }

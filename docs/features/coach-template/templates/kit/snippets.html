@@ -9,13 +9,24 @@
 <!-- composer, island, overlays go here (absolute) -->
 </div>
 
-<!-- ===== title row (coach page): coach avatar + name, bell + own avatar, status + All reports chip ===== -->
+<!-- ===== title row (coach page): coach avatar + name + status, bell, All reports chip on its own line. Inside .page it floats over the thread (scroll edge = its ::before) ===== -->
 <header class="title-row">
 <span class="avatar avatar-44" aria-hidden="true">JR</span>
 <h1 class="title-name">Jordan Reyes</h1>
-<div class="head-utils"><span style="position: relative; display: inline-flex"><button type="button" class="bell" aria-label="Notifications, 2 unread"><svg class="icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9" /><path d="M13.73 21a2 2 0 0 1-3.46 0" /></svg></button><span class="count-badge" aria-hidden="true">2</span></span><a href="#" class="me-avatar" aria-label="Your profile">AL</a></div>
+<div class="head-utils"><span style="position: relative; display: inline-flex"><button type="button" class="bell" aria-label="Notifications, 2 unread"><svg class="icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9" /><path d="M13.73 21a2 2 0 0 1-3.46 0" /></svg></button><span class="count-badge" aria-hidden="true">2</span></span></div>
 <div class="title-sub">
 <p class="status-line">Your coach</p>
+<a href="#" class="chip"><span>All reports</span><span class="chip-count tnum">12</span><svg class="icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="9 18 15 12 9 6" /></svg></a>
+</div>
+</header>
+
+<!-- ===== title row, paused / away status (state class a-head-stack) ===== -->
+<header class="title-row a-head-stack">
+<span class="avatar avatar-44" aria-hidden="true">JR</span>
+<h1 class="title-name">Jordan Reyes</h1>
+<div class="head-utils"><span style="position: relative; display: inline-flex"><button type="button" class="bell" aria-label="Notifications"><svg class="icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9" /><path d="M13.73 21a2 2 0 0 1-3.46 0" /></svg></button></span></div>
+<div class="title-sub a-sub-stack">
+<p class="status-line">Coaching paused until Dec 21</p>
 <a href="#" class="chip"><span>All reports</span><span class="chip-count tnum">12</span><svg class="icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="9 18 15 12 9 6" /></svg></a>
 </div>
 </header>
@@ -23,7 +34,7 @@
 <!-- ===== plain page title row (no coach / other pages) ===== -->
 <header class="page-title-row">
 <h1 class="page-title">Coach</h1>
-<div class="head-utils"><span style="position: relative; display: inline-flex"><button type="button" class="bell" aria-label="Notifications"><svg class="icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9" /><path d="M13.73 21a2 2 0 0 1-3.46 0" /></svg></button></span><a href="#" class="me-avatar" aria-label="Your profile">AL</a></div>
+<div class="head-utils"><span style="position: relative; display: inline-flex"><button type="button" class="bell" aria-label="Notifications"><svg class="icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9" /><path d="M13.73 21a2 2 0 0 1-3.46 0" /></svg></button></span></div>
 </header>
 
 <!-- ===== glass card ===== -->
@@ -41,14 +52,17 @@
 <!-- ===== coach message ===== -->
 <div class="bubble"><p class="bubble-body">Morning! Your report is up.</p></div>
 
-<!-- ===== coach continuation (same sender, same day) ===== -->
-<div class="bubble bubble-cont"><p class="bubble-body">And a photo of Saturday dinner.</p></div>
+<!-- ===== coach run: first (joinsNext) then continuation (joinsPrev); a middle row takes both ===== -->
+<div class="bubble bubble-join-next"><p class="bubble-body">Morning! Your report is up.</p></div>
+<div class="bubble bubble-join-prev"><p class="bubble-body">And a photo of Saturday dinner.</p></div>
 
 <!-- ===== my message ===== -->
 <div class="bubble bubble-mine"><p class="bubble-body">Will do. Reading it now.</p></div>
 
-<!-- ===== my continuation ===== -->
-<div class="bubble bubble-mine bubble-cont"><p class="bubble-body">One more thing.</p></div>
+<!-- ===== my run with a receipt inside it (read message, then an unread one): classes still join ===== -->
+<div class="bubble bubble-mine bubble-join-next"><p class="bubble-body">Thanks!</p></div>
+<p class="receipt">Read 2 hours ago</p>
+<div class="bubble bubble-mine bubble-join-prev"><p class="bubble-body">One more thing.</p></div>
 
 <!-- ===== receipt (last own read message only) ===== -->
 <p class="receipt">Read 2 hours ago</p>
@@ -68,12 +82,10 @@
 <!-- ===== disclosure chip: Show older reports (archive foot) ===== -->
 <button type="button" class="chip"><svg class="icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9" /></svg><span>Show older reports</span><span class="chip-count tnum">20 of 31</span></button>
 
-<!-- ===== buttons ===== -->
+<!-- ===== buttons (btn-primary paints --commit-fill, the one sent/commit green) ===== -->
 <button type="button" class="btn btn-primary">Send</button>
 <button type="button" class="btn btn-muted">Cancel</button>
-<button type="button" class="btn btn-primary btn-sm">Allow</button>
-<button type="button" class="btn btn-muted btn-sm">Don&apos;t allow</button>
-<button type="button" class="btn btn-primary btn-sm" disabled="disabled">Allow</button>
+<button type="button" class="btn btn-muted btn-sm">Cancel</button>
 
 <!-- ===== skeletons ===== -->
 <span class="skel" style="width: 160px; height: 22px"></span>
@@ -89,11 +101,26 @@
 <button type="button" class="send" disabled="disabled">Send</button>
 </div>
 
-<!-- ===== composer (two-line draft; add is-tall to .thread-end) ===== -->
+<!-- ===== composer (three-line draft; add is-tall to .thread-end) ===== -->
 <div class="composer">
-<textarea class="composer-field is-2" rows="1" aria-label="Message your coach" placeholder="Message Jordan…">Saturday was a birthday dinner, so I went over. Back on plan today.</textarea>
+<textarea class="composer-field is-3" rows="1" aria-label="Message your coach" placeholder="Message Jordan…">Saturday was a birthday dinner, so I went over. Back on plan today.</textarea>
 <button type="button" class="send">Send</button>
 </div>
+
+<!-- ===== composer sending (spinner, aria-busy, no opacity) ===== -->
+<div class="composer">
+<textarea class="composer-field" rows="1" aria-label="Message your coach" placeholder="Message Jordan…">Back on plan today.</textarea>
+<button type="button" class="send a-send-loading" disabled="disabled" aria-busy="true"><span class="a-spinner" aria-hidden="true"></span>Send</button>
+</div>
+
+<!-- ===== composer at its 140 cap (add a-cap to .thread-end) ===== -->
+<div class="composer">
+<div class="composer-field a-cap" role="textbox" aria-multiline="true" aria-label="Message your coach"><span>A long draft…</span></div>
+<button type="button" class="send">Send</button>
+</div>
+
+<!-- ===== keyboard region (screen class a-kbd-up; drop the island) ===== -->
+<div class="a-kbd" aria-hidden="true">System keyboard</div>
 
 <!-- ===== island, Coach active ===== -->
 <nav class="gnav-bottom" aria-label="Primary">

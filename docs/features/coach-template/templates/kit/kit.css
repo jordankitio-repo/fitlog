@@ -75,6 +75,9 @@
   --lg-ctl-edge: var(--glass-pinned-border);
   --lg-ctl-edge-top: rgba(255, 255, 255, 0.22);
   --lg-ctl-shadow: 0 1px 2px rgba(0, 0, 0, 0.35), 0 4px 14px rgba(0, 0, 0, 0.28);
+  /* Round 5: disabled Send, OPAQUE (arch F4: nothing ghosts through it). The
+     pinned tint flattened over black. */
+  --send-off-bg: #171717;
   color-scheme: dark;
 }
 .t-light {
@@ -138,6 +141,7 @@
   --lg-ctl-edge: var(--glass-pinned-border);
   --lg-ctl-edge-top: rgba(255, 255, 255, 0.95);
   --lg-ctl-shadow: 0 1px 2px rgba(16, 24, 40, 0.06), 0 4px 14px -4px rgba(16, 24, 40, 0.18);
+  --send-off-bg: #f4f6f4;
   color-scheme: light;
 }
 .t-dark, .t-light {
@@ -153,6 +157,10 @@
   --island-bottom: 32px;    /* max(0, 34 - 10) + 8 */
   --island-h: 50px;
   --composer-bottom: 98px;  /* the Today pinned bar's line: 24 + 8 + 58 + 8 */
+  /* Round 5 (design-review 8): ONE green for "sent / commit". The client
+     bubble, Send and the primary button all paint this, opaque.
+     White on it: 5.0:1 dark (#15803d), 7.1:1 light (#166534). */
+  --commit-fill: var(--color-primary-fill);
 }
 
 /* ---- Base --------------------------------------------------------------- */
@@ -173,21 +181,26 @@
   font-size: var(--text-base); line-height: 1.5;
   -webkit-font-smoothing: antialiased;
 }
-.ambient {
-  position: absolute; inset: 0; pointer-events: none;
+/* The ambient paint lives on .screen as one variable, so the header's scroll
+   edge (below) can repaint the exact same pixels over content. */
+.screen {
   --amb-size: calc(var(--ambient-r) * 1.71);
-  background-color: var(--ambient-bg);
-  background-image:
-    radial-gradient(circle var(--amb-size) at 20.5% 11.8%, var(--amb-stops-1)),
-    radial-gradient(circle var(--amb-size) at 94.9% 32%, var(--amb-stops-2)),
-    radial-gradient(circle var(--amb-size) at 25.6% 68.7%, var(--amb-stops-3)),
-    radial-gradient(circle var(--amb-size) at 94.9% 86.5%, var(--amb-stops-4)),
-    radial-gradient(circle var(--amb-size) at 48.7% 107.8%, var(--amb-stops-5));
   --amb-stops-1: color-mix(in srgb, var(--ambient-1) 98%, transparent) 30.4%, color-mix(in srgb, var(--ambient-1) 84%, transparent) 44.4%, color-mix(in srgb, var(--ambient-1) 50%, transparent) 58.5%, color-mix(in srgb, var(--ambient-1) 16%, transparent) 72.5%, color-mix(in srgb, var(--ambient-1) 2%, transparent) 86.5%, transparent 100%;
   --amb-stops-2: color-mix(in srgb, var(--ambient-2) 98%, transparent) 30.4%, color-mix(in srgb, var(--ambient-2) 84%, transparent) 44.4%, color-mix(in srgb, var(--ambient-2) 50%, transparent) 58.5%, color-mix(in srgb, var(--ambient-2) 16%, transparent) 72.5%, color-mix(in srgb, var(--ambient-2) 2%, transparent) 86.5%, transparent 100%;
   --amb-stops-3: color-mix(in srgb, var(--ambient-3) 98%, transparent) 30.4%, color-mix(in srgb, var(--ambient-3) 84%, transparent) 44.4%, color-mix(in srgb, var(--ambient-3) 50%, transparent) 58.5%, color-mix(in srgb, var(--ambient-3) 16%, transparent) 72.5%, color-mix(in srgb, var(--ambient-3) 2%, transparent) 86.5%, transparent 100%;
   --amb-stops-4: color-mix(in srgb, var(--ambient-4) 98%, transparent) 30.4%, color-mix(in srgb, var(--ambient-4) 84%, transparent) 44.4%, color-mix(in srgb, var(--ambient-4) 50%, transparent) 58.5%, color-mix(in srgb, var(--ambient-4) 16%, transparent) 72.5%, color-mix(in srgb, var(--ambient-4) 2%, transparent) 86.5%, transparent 100%;
   --amb-stops-5: color-mix(in srgb, var(--ambient-5) 98%, transparent) 30.4%, color-mix(in srgb, var(--ambient-5) 84%, transparent) 44.4%, color-mix(in srgb, var(--ambient-5) 50%, transparent) 58.5%, color-mix(in srgb, var(--ambient-5) 16%, transparent) 72.5%, color-mix(in srgb, var(--ambient-5) 2%, transparent) 86.5%, transparent 100%;
+  --ambient-paint:
+    radial-gradient(circle var(--amb-size) at 20.5% 11.8%, var(--amb-stops-1)),
+    radial-gradient(circle var(--amb-size) at 94.9% 32%, var(--amb-stops-2)),
+    radial-gradient(circle var(--amb-size) at 25.6% 68.7%, var(--amb-stops-3)),
+    radial-gradient(circle var(--amb-size) at 94.9% 86.5%, var(--amb-stops-4)),
+    radial-gradient(circle var(--amb-size) at 48.7% 107.8%, var(--amb-stops-5));
+}
+.ambient {
+  position: absolute; inset: 0; pointer-events: none;
+  background-color: var(--ambient-bg);
+  background-image: var(--ambient-paint);
 }
 /* The page column: clears the 54 safe area, 16 sides (shipped .coach-main). */
 .page {
@@ -217,12 +230,12 @@
   box-shadow: 0 0 0 1px var(--glass-card-border-top);
 }
 
-/* ---- Title row (decision: see inventory.md "Title row") ------------------- *
-   [coach avatar 44] [coach name h1, 28/600]        [bell 36][me 44]
-                     [status line .......... ] [All reports 12 >]
-   One grid: the h1 shares row 1 with the bell cluster, the status line and
-   the reports chip take row 2 under the name, wrapping when the status runs
-   long. */
+/* ---- Title row (inventory.md §8; final layout in the Round 4 block) ------ *
+   [coach avatar 44] [coach name h1, 28/600]                 [bell 36 in 44]
+                     [status line]
+                                                     [All reports 12 >]
+   The client's own avatar left the header in round 4 (Profile is in the
+   island); .me-avatar below is kept only as a reference, unused. */
 .title-row {
   display: grid;
   grid-template-columns: 44px minmax(0, 1fr) auto;
@@ -235,7 +248,9 @@
   grid-column: 2; grid-row: 1; min-width: 0;
   font-size: var(--text-xl); font-weight: var(--weight-semibold);
   letter-spacing: -0.02em; line-height: 1.15; color: var(--color-text);
-  hyphens: auto; -webkit-hyphens: auto; overflow-wrap: anywhere;
+  /* Names wrap at spaces (or at the name's own hyphen); the page never adds
+     a hyphen inside a person's name (PM review 5). */
+  hyphens: manual; -webkit-hyphens: manual; overflow-wrap: break-word;
 }
 .head-utils { grid-column: 3; grid-row: 1; align-self: start; display: flex; align-items: center; gap: var(--space-12); }
 .title-sub {
@@ -264,10 +279,12 @@
   color: var(--color-text);
 }
 /* Liquid Glass controls (glass-audit.md): the bell, the header's All reports
-   chip, the desktop pane's back pill. Regular glass: 20/180 blur, the pinned
+   chip (desktop: the .d-head chip). Since round 5 the phone header FLOATS
+   over the thread (see "Floating header"), so these blur real content.
+   Regular glass: 20/180 blur, the pinned
    tint as the legibility floor, a specular top edge and a small float shadow.
    Prefixed blur line first (index.css "Glass blur in the build"). */
-.bell, .title-sub > .chip, .d-head > .chip, .screen .d-back {
+.bell, .title-sub > .chip, .d-head > .chip {
   background-color: var(--lg-ctl-bg);
   border: 1px solid var(--lg-ctl-edge); border-top-color: var(--lg-ctl-edge-top);
   -webkit-backdrop-filter: blur(20px) saturate(180%);
@@ -275,6 +292,8 @@
   box-shadow: var(--lg-ctl-shadow);
 }
 .head-utils .bell { margin: 0; }
+/* 36 visual, 44 hit area (progress.css: the same ::after). */
+.bell::after { content: ''; position: absolute; inset: -4px; border-radius: 50%; }
 .count-badge {
   position: absolute; top: -3px; right: -4px;
   min-width: 16px; height: 16px; padding: 0 4px;
@@ -312,40 +331,54 @@
 }
 
 /* ---- Thread ------------------------------------------------------------- */
-/* The scrolling column between the head and the composer. Newest at the
-   bottom; the top edge fades by a mask (F8), never a painted gradient. */
+/* The scrolling column. Newest at the bottom. No mask of its own (round 5):
+   on the phone it runs up UNDER the floating header, whose scroll edge does
+   the fade, and only where content actually passes under it. */
 .thread {
   flex: 1 1 auto; min-height: 0; position: relative;
   display: flex; flex-direction: column; justify-content: flex-end; gap: var(--space-4);
   overflow: hidden;
   margin: 0 calc(-1 * var(--space-16)); padding: 0 var(--space-16) var(--space-12);
-  -webkit-mask-image: linear-gradient(transparent 0, black 20px);
-  mask-image: linear-gradient(transparent 0, black 20px);
 }
+/* Rows never shrink: an overflowing thread pushes its oldest rows up and out. */
+.thread > * { flex-shrink: 0; }
 /* Bottom clearance: the composer (44 + 12) above the island. */
 .thread-end { flex: 0 0 auto; height: calc(var(--composer-bottom) + 44px); }
-.thread-end.is-tall { height: calc(var(--composer-bottom) + 66px); }
+.thread-end.is-tall { height: calc(var(--composer-bottom) + 88px); }  /* 3-line field */
 
-/* Day separator: plain text, centred, text-dim (no pill). */
-.day {
-  align-self: center; margin: var(--space-16) 0 var(--space-8);
+/* Day separator: plain text, centred, text-dim (no pill). Round 5: the
+   selector outranks `.screen p { margin: 0 }`, which had eaten the spacing.
+   Visible gaps with the 4 row gap: 20 above, 8 below; the row after it drops
+   its own top margin. */
+.day { align-self: center; }
+.screen .day {
+  margin: var(--space-16) 0 var(--space-4);
   font-size: var(--text-xs); font-weight: var(--weight-medium); line-height: 1.3;
   color: var(--color-text-dim);
 }
-.thread > .day:first-child, .thread > .chip + .day { margin-top: var(--space-8); }
+.screen .thread > .day:first-child, .screen .thread > .chip + .day { margin-top: var(--space-8); }
+.screen .day + * { margin-top: 0; }
 
 /* Message bubbles (round 2, glass-audit.md). CONTENT, so NOT Liquid Glass
    (liquid-glass rule 2): no blur, no specular top edge, no shadow.
    - Coach (incoming): a neutral standard-material fill, hairline only.
-   - Client (outgoing): colour on a SOLID layer (apple-design 12), the primary
-     fill at 92% with white text, the Messages convention for "sent".
-   - Shape: 18 corners (concentric with the 22 composer capsule); inside a run
-     from one sender the corners on the sender's side close to 6, so a run reads
-     as one block. No tails.
-   - Rhythm: 12 between runs, 2 inside a run. 15/22 text, max 78% wide. */
+   - Client (outgoing): colour on a SOLID layer (apple-design 12): the one
+     commit green (--commit-fill, opaque) with white text, the Messages
+     convention for "sent". Shares the token with Send and the primary button.
+   - Shape: 18 corners (radius still a founder question); inside a run from
+     one sender the corners on the sender's side close to 6, so a run reads as
+     one block. No tails.
+   - Run corners are EXPLICIT classes from the data (arch F5: threadRows
+     returns joinsNext; no :has(), no sibling selectors), so a "Read" receipt
+     between two messages of one run cannot break them:
+       .bubble-join-prev  this row continues the run above (top corner 6,
+                          2 above instead of 12)
+       .bubble-join-next  the run continues below (bottom corner 6)
+   - Rhythm: 12 between runs, 2 inside a run. 15/22 text, 10/12 padding
+     (spacing scale), max 78% wide. */
 .bubble {
   max-width: 78%; align-self: flex-start; margin-top: var(--space-8);
-  padding: 9px 14px;
+  padding: var(--space-10) var(--space-12);
   border-radius: 18px;
   background-color: var(--bubble-in-bg);
   border: 1px solid var(--bubble-in-edge);
@@ -354,16 +387,17 @@
 }
 .bubble-mine {
   align-self: flex-end;
-  background-color: var(--bubble-out-bg);
-  border-color: transparent;
+  background-color: var(--commit-fill);
+  /* A real edge in its own colour: invisible here, kept by forced colours (arch F9). */
+  border-color: var(--commit-fill);
   color: #ffffff;
 }
-.bubble-cont { margin-top: -2px; }
+.bubble.bubble-join-prev { margin-top: -2px; }
 /* Run corners: coach on the left, client on the right. */
-.bubble:not(.bubble-mine):has(+ .bubble-cont:not(.bubble-mine)) { border-bottom-left-radius: 6px; }
-.bubble-cont:not(.bubble-mine) { border-top-left-radius: 6px; }
-.bubble-mine:has(+ .bubble-mine.bubble-cont) { border-bottom-right-radius: 6px; }
-.bubble-mine.bubble-cont { border-top-right-radius: 6px; }
+.bubble-join-next { border-bottom-left-radius: 6px; }
+.bubble-join-prev { border-top-left-radius: 6px; }
+.bubble-mine.bubble-join-next { border-bottom-left-radius: 18px; border-bottom-right-radius: 6px; }
+.bubble-mine.bubble-join-prev { border-top-left-radius: 18px; border-top-right-radius: 6px; }
 .bubble-body { margin: 0; }
 
 /* Receipt: under the client's LAST read message only, 4 below it, right edge.
@@ -386,7 +420,7 @@
 .rcard-body { display: flex; flex-direction: column; gap: var(--space-4); min-width: 0; }
 .rcard-head { display: flex; align-items: baseline; gap: var(--space-8); }
 .rcard-kind { font-size: var(--text-xs); font-weight: var(--weight-medium); line-height: 1.3; color: var(--color-muted); }
-.rcard-unread { font-size: var(--text-xs); line-height: 1.3; color: var(--color-primary); font-weight: var(--weight-medium); }
+.rcard-unread { font-size: var(--text-xs); line-height: 1.3; color: var(--color-primary); font-weight: var(--weight-normal); }
 .rcard-title { font-size: var(--text-base); font-weight: var(--weight-medium); line-height: 1.4; color: var(--color-text); }
 .rcard-lead {
   font-size: var(--text-sm); line-height: 1.55; color: var(--color-muted);
@@ -416,25 +450,29 @@
   border: 1px solid var(--glass-pinned-border); border-top-color: var(--lg-ctl-edge-top);
   -webkit-backdrop-filter: blur(20px) saturate(180%);
   backdrop-filter: blur(20px) saturate(180%);
-  color: var(--color-text); font-size: var(--text-base); line-height: 22px;
+  /* 16px: phones force 16 on inputs (index.css iOS zoom guard); drawn as built. */
+  color: var(--color-text); font-size: var(--text-body); line-height: 22px;
   outline: none;
 }
 .composer-field::placeholder { color: var(--color-muted); opacity: 1; }
 .composer-field.is-2 { height: 66px; }
+.composer-field.is-3 { height: 88px; }   /* 16px text: the A5 draft wraps to 3 lines */
 .send {
   flex: 0 0 auto; height: 44px; min-width: 72px; padding: 0 var(--space-20);
   display: inline-flex; align-items: center; justify-content: center;
   border-radius: 999px; cursor: pointer;
-  background-color: var(--glass-pinned-accent-bg);
+  /* The one commit green, opaque (prominent glass = the tint carries it;
+     nothing to blur through an opaque fill, so no backdrop-filter). */
+  background-color: var(--commit-fill);
   border: 1px solid var(--glass-pinned-border); border-top-color: rgba(255, 255, 255, 0.30);
-  -webkit-backdrop-filter: blur(20px) saturate(180%);
-  backdrop-filter: blur(20px) saturate(180%);
   color: #ffffff; font-size: var(--text-base); font-weight: var(--weight-medium);
 }
+/* Disabled: an OPAQUE muted fill, never opacity (arch F4: thread text would
+   ghost through). */
 .send[disabled] {
   cursor: not-allowed;
-  background-color: var(--glass-pinned-bg); color: var(--color-muted);
-  border-top-color: var(--lg-ctl-edge-top);
+  background-color: var(--send-off-bg); color: var(--color-muted);
+  border-color: var(--lg-ctl-edge); border-top-color: var(--lg-ctl-edge-top);
 }
 /* Floating over the thread (phone): the float shadow. In the desktop flow it has none. */
 .composer .composer-field, .composer .send { box-shadow: var(--lg-ctl-shadow); }
@@ -447,7 +485,7 @@
   padding: 10px 20px; min-height: 39px; line-height: 1.2;
 }
 .btn-primary {
-  background-color: var(--color-primary-fill); background-image: var(--control-sheen-accent);
+  background-color: var(--commit-fill); background-image: var(--control-sheen-accent);
   color: var(--color-on-primary-fill); border: 1px solid transparent;
   box-shadow: var(--control-shadow-accent-lift);
 }
@@ -569,7 +607,7 @@
 /* === section A === */
 .a-skel-head { display: grid; grid-template-columns: 44px 1fr; column-gap: 12px; row-gap: 8px; align-items: center; }
 .a-skel-stack { display: flex; flex-direction: column; gap: 16px; }
-.a-nocoach { flex: 1 1 auto; display: flex; align-items: center; justify-content: center; padding-bottom: 140px; }
+.a-nocoach { flex: 1 1 auto; display: flex; align-items: flex-start; justify-content: center; padding-top: var(--space-8); }
 .a-nocoach .glass-card { width: 100%; }
 .a-thread-empty { flex: 1 1 auto; display: flex; flex-direction: column; justify-content: flex-end; }
 /* Title row rule (deterministic in both modes): "Your coach" + chip share one
@@ -580,27 +618,18 @@
 .title-sub.a-sub-stack { flex-direction: column; align-items: stretch; }
 .title-sub.a-sub-stack > .status-line { flex: none; width: 100%; }
 .title-sub.a-sub-stack > .chip { align-self: flex-end; }
-/* Send while sending: components/Button loading (disabled, opacity 0.6, keeps the accent fill). */
+/* Send while sending (round 5, arch F4): the spinner alone says "busy". No
+   0.6 opacity (thread text would ghost through); the commit fill stays opaque.
+   Build: override Button's inline opacity, or a Button prop. */
 .send.a-send-loading {
-  gap: var(--space-8); cursor: not-allowed; opacity: 0.6;
-  background-color: var(--glass-pinned-accent-bg); color: #ffffff;
+  gap: var(--space-8); cursor: progress;
+  background-color: var(--commit-fill); color: #ffffff;
+  border-color: var(--glass-pinned-border); border-top-color: rgba(255, 255, 255, 0.30);
 }
 .a-spinner {
   width: 14px; height: 14px; flex: 0 0 auto; display: inline-block;
   border: 2px solid currentColor; border-top-color: transparent; border-radius: 50%;
   transform: rotate(45deg);
-}
-/* Thread scrolled past its top (A8): the shared top mask, deep enough to read as a fade. */
-.thread.a-thread-overflow {
-  -webkit-mask-image: linear-gradient(transparent 0, black 48px);
-  mask-image: linear-gradient(transparent 0, black 48px);
-}
-/* Chromium does not mask a backdrop-filter surface through its parent's mask,
-   so the bubble cut by the thread's top edge carries the same 48px fade itself.
-   57px = how far this bubble starts above the thread top in A8 (measured). */
-.bubble.a-bubble-cut {
-  -webkit-mask-image: linear-gradient(transparent 57px, black 105px);
-  mask-image: linear-gradient(transparent 57px, black 105px);
 }
 
 /* A sheet sits over the island: keep the island's labels from ghosting through the sheet's glass. */
@@ -618,6 +647,10 @@
 .title-row { grid-template-rows: auto auto auto; row-gap: 0; align-items: center; }
 .title-row > .avatar { grid-column: 1; grid-row: 1 / 3; align-self: center; }
 .title-row > .title-name { grid-column: 2; grid-row: 1; align-self: end; }
+/* The name may run 4px into the bell's 44 hit-area slack (8 from the 36
+   visual): 270 for the name, so "Featherstonehaugh-" (267) keeps its own
+   hyphen at the line end instead of breaking mid-word. */
+.title-row > .title-name { margin-right: calc(-1 * var(--space-4)); }
 .title-row > .head-utils { grid-column: 3; grid-row: 1 / 3; align-self: center; }
 .title-row > .title-sub, .title-row > .title-sub.a-sub-stack { display: contents; }
 .title-row > .title-sub > .status-line {
@@ -629,5 +662,136 @@
   grid-column: 1 / -1; grid-row: 3; justify-self: end; align-self: start;
   margin: var(--space-12) 0 0;
 }
-.title-row:has(.a-sub-stack) > .avatar, .title-row.a-head-long > .avatar,
-.title-row:has(.a-sub-stack) > .head-utils, .title-row.a-head-long > .head-utils { align-self: start; }
+.title-row.a-head-stack > .avatar, .title-row.a-head-long > .avatar,
+.title-row.a-head-stack > .head-utils, .title-row.a-head-long > .head-utils { align-self: start; }
+/* State classes, set from data (arch F5, no :has()):
+   .a-head-stack  any status other than "Your coach" (paused, away)
+   .a-head-long   the name wraps (build: always top-align with a fixed
+                  offset instead of measuring, arch F10, if preferred) */
+
+/* ---- Round 5: coach avatar contrast (design-review 4) ----------------------
+   B4's rule: a tint ON the frost. primary-dim over the header tint, so the
+   initials sit on a known surface instead of the moving backdrop. */
+.title-row > .avatar {
+  background-image: linear-gradient(var(--color-primary-dim), var(--color-primary-dim));
+  /* The header controls' tint (.72), like the bell beside it: measured 4.52
+     dark over the .45 card fill, too close to the line; this holds margin. */
+  background-color: var(--lg-ctl-bg);
+}
+
+/* ---- Round 5 (founder 1): the floating header + soft scroll edge -----------
+   The thread runs the full page height and scrolls UP UNDER the header. The
+   header is the bar layer (z 5) and floats over it; the bell and the All
+   reports chip are glass over whatever passes under them.
+
+     y 0 ........ status-bar zone  } edge: ambient repainted, 100%
+     header top ..................  } 100% -> 85% (a hint of content, blurred)
+     name / status / bell ........  }
+     chip row (header bottom - 52)  } 85% -> 0%: content fades in, blurred
+     header bottom + 8 ...........  } nothing: the thread as is
+
+   The edge is the header's own ::before/::after, so it is exactly as tall as the
+   header (one line, stacked status, three-line name) with no measuring.
+   Two layers: ::before blurs (12px), ::after repaints the ambient layer itself
+   (same gradients, same origin) as the fade: where nothing is under the
+   header both are invisible, so the first
+   message at rest is never dimmed (design-review 10). Build: the pseudo sits
+   at the viewport top on a page that does not scroll, so `background-size:
+   100vw 100dvh` lines it up; no background-attachment (iOS ignores fixed).
+   Prefixed blur line first. Desktop (D) keeps its own head: no edge there. */
+.page > .title-row { position: relative; z-index: 5; }
+.page > .title-row::before, .page > .title-row::after {
+  content: ''; position: absolute; z-index: -1; pointer-events: none;
+  top: calc(-1 * (var(--safe-top) + var(--space-16))); left: calc(-1 * var(--space-16));
+  right: calc(-1 * var(--space-16)); bottom: calc(-1 * var(--space-8));
+}
+/* Layer 1, the blur: the whole edge, faded out over its last 16px only (the
+   shipped status-bar edge recipe, glass.css .scroll-edge-top). A masked blur
+   shows SHARP content where the mask thins, so the blur keeps its own short
+   mask and the fade is done by layer 2. */
+.page > .title-row::before {
+  /* Blur only, NO saturate: saturating the ambient left a bright green band
+     where the fade layer thins out (seen in round 5 light frames). */
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
+  -webkit-mask-image: linear-gradient(black calc(100% - var(--space-16)), transparent);
+  mask-image: linear-gradient(black calc(100% - var(--space-16)), transparent);
+}
+/* Layer 2, the fade: the ambient repainted (same gradients, same origin),
+   100% to the header top, 85% down the name block, 0 at the edge's foot. */
+.page > .title-row::after {
+  background-color: var(--ambient-bg);
+  background-image: var(--ambient-paint);
+  background-size: var(--screen-w, 402px) var(--screen-h, 874px);
+  background-position: 0 0; background-repeat: no-repeat;
+  -webkit-mask-image: linear-gradient(to bottom, black 0, black calc(var(--safe-top) + var(--space-16)), rgba(0, 0, 0, 0.85) calc(100% - 52px), transparent 100%);
+  mask-image: linear-gradient(to bottom, black 0, black calc(var(--safe-top) + var(--space-16)), rgba(0, 0, 0, 0.85) calc(100% - 52px), transparent 100%);
+}
+/* The thread fills the whole page box behind the header. */
+.page > .title-row + .thread {
+  position: absolute; left: 0; right: 0; top: 0; bottom: 0; margin: 0;
+}
+
+/* ---- A12: keyboard up -------------------------------------------------------
+   A neutral system region, 336 tall, labelled (no keys drawn). The composer
+   sits 8 above it; the island is hidden, as iOS does; the newest message
+   stays in view (the end spacer = keyboard + 8 + composer + 12). */
+.a-kbd {
+  position: absolute; left: 0; right: 0; bottom: 0; height: 336px; z-index: 120;
+  display: flex; align-items: center; justify-content: center;
+  background-color: var(--a-kbd-bg); border-top: 1px solid var(--a-kbd-edge);
+  font-size: var(--text-sm); color: var(--color-text-dim);
+}
+.t-dark { --a-kbd-bg: #2b2b2d; --a-kbd-edge: rgba(255, 255, 255, 0.08); }
+.t-light { --a-kbd-bg: #d3d6dc; --a-kbd-edge: rgba(22, 24, 28, 0.08); }
+.screen.a-kbd-up .composer { bottom: calc(336px + var(--space-8)); }
+.screen.a-kbd-up .thread-end { height: calc(336px + var(--space-8) + 44px); }
+
+/* ---- A13: the message box at its 140 cap -----------------------------------
+   The field stops growing at 140 and scrolls inside, caret at the end, so the
+   draft's last lines show (drawn as a box anchored to its end). */
+.composer-field.a-cap {
+  height: 140px; display: flex; flex-direction: column; justify-content: flex-end;
+  overflow: hidden; white-space: pre-wrap;
+}
+.thread-end.a-cap { height: calc(var(--composer-bottom) + 140px); }
+
+/* ---- A14: Reduce Transparency / Increase Contrast ---------------------------
+   The app's own switch (utils/material.js): the page drops the glass material
+   and renders the SOLID system; the island goes opaque (index.css
+   data-transparency="reduced"). Every glass surface on this tab, opaque: */
+.screen.a-rt { --color-muted: #888; background-color: var(--color-bg); }
+.t-light .screen.a-rt { --color-muted: #5f6469; }
+.screen.a-rt .ambient { display: none; }
+.screen.a-rt .page > .title-row::before { display: none; }
+.screen.a-rt .page > .title-row::after {
+  background: var(--color-bg);
+  -webkit-mask-image: none; mask-image: none;
+  bottom: 0;
+}
+.screen.a-rt .bell, .screen.a-rt .title-sub > .chip, .screen.a-rt .chip,
+.screen.a-rt .composer-field {
+  background-color: var(--color-surface);
+  border-color: var(--color-border-strong); border-top-color: var(--color-border-strong);
+  -webkit-backdrop-filter: none; backdrop-filter: none;
+}
+.screen.a-rt .bubble:not(.bubble-mine), .screen.a-rt .rcard {
+  background-color: var(--color-surface-2); border-color: var(--color-border-strong);
+}
+.screen.a-rt .title-row > .avatar { background-image: none; background-color: var(--color-primary-dim); }
+.screen.a-rt .send[disabled] { background-color: var(--color-surface); border-color: var(--color-border-strong); }
+.screen.a-rt .gnav-bottom {
+  -webkit-backdrop-filter: none; backdrop-filter: none;
+  background-color: var(--color-surface);
+  border-color: var(--color-border-strong); border-top-color: var(--color-border-strong);
+  --island-lens-bg: #173b24; --island-lens-rim: var(--color-border-strong); --island-lens-rim-top: var(--color-border-strong);
+  --island-lens-highlight: 0 0 #0000; --island-lens-shadow: 0 0 #0000;
+}
+.t-light .screen.a-rt .gnav-bottom { --island-lens-bg: #d0f1dc; }
+.screen.a-rt .count-badge { border-color: var(--color-bg); }
+
+/* Round 5b (my check): the thread's TOP (scrolled to the start) begins 16px under the
+   floating header, so "Show older messages" never sits tight under the All reports chip.
+   Content that overflows still scrolls up under the header as before. 113 = the
+   standard header's height measured in the page box. */
+.page > .title-row + .thread { padding-top: calc(113px + var(--space-16)); box-sizing: border-box; }

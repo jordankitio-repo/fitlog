@@ -31,7 +31,7 @@ ${tab('Coach', I.coach(), true, coachBadge)}
 ${tab('Profile', I.profile(), false)}
 </nav>`
 const pushHead = (back, title) => `<div class="push-head">
-<button type="button" class="push-back">${I.left(20, 2.25)}<span>${back}</span></button>
+<button type="button" class="push-back c-back">${I.left(20, 2.25)}<span>${back}</span></button>
 ${title ? `<h1 class="push-title">${title}</h1>` : ''}
 </div>`
 const skel = (w, h, extra = '') => `<span class="skel${extra ? ' ' + extra : ''}" style="width: ${w}; height: ${h}"></span>`
@@ -48,11 +48,13 @@ const olderReports = (n, total) => `<div class="c-more"><button type="button" cl
 const R = {
   dec13: { subject: 'Week 6: steady and on track', when: 'yesterday', unread: true, lead: 'You logged six of seven days and kept protein close to target on five of them. Weekends are where the calories drift.' },
   dec6: { subject: 'Week 5: protein is landing', when: 'Dec 6', lead: 'Protein hit target on five days, the best week since the new block started. Saturday is still where the plan slips.' },
-  nov29: { subject: 'Thanksgiving week, handled well', when: 'Nov 29', lead: 'A holiday week with two big meals, and you logged both of them. That honesty is what makes the rest of the week easy to read.' },
+  nov29: { subject: 'Week 4: a good holiday week', when: 'Nov 29', lead: 'Thanksgiving came and went and your weekly average barely moved. Planning the plate ahead paid off.' },
   nov22: { subject: 'Week 3: more steps, same sleep', when: 'Nov 22', lead: 'Steps went up every day this week. Sleep is still short on work nights, and it shows in the late-evening snacking.' },
-  nov15: { subject: 'Back on track after the trip', when: 'Nov 15', lead: 'Four days away and you still logged three of them. This week was about getting the routine back, and it came back fast.' },
-  nov8: { subject: 'New block, new targets', when: 'Nov 8', lead: 'New targets start this week: protein goes up a little and calories come down slightly on rest days.' },
-  nov1: { when: 'Nov 1', lead: 'Good week overall. You logged every day and the weekday meals are now very consistent.' },
+  nov15: { subject: 'Week 2: finding the rhythm', when: 'Nov 15', lead: 'Every day logged this week. Lunches are consistent; dinners vary the most.' },
+  nov8: { subject: 'Week 1: your starting point', when: 'Nov 8', lead: 'A first full week of logging. These numbers are the baseline we will compare against.' },
+  nov1: { when: 'Nov 1', lead: 'Welcome aboard. Here is how the next few weeks will work and what I will look at each Sunday.' },
+  long: { subject: 'Week 6: steady and on track, with the weekends still the one place where the calories drift away from the plan', when: 'yesterday', unread: true, lead: 'You logged six of seven days and kept protein close to target on five of them. Weekends are where the calories drift.' },
+  oct25: { when: 'Oct 25', lead: 'Steady week. Breakfast and lunch are dialled in, and dinner portions are the next thing to look at.' },
   oct11: { when: 'Oct 11', lead: 'Lunches are the strongest part of your week now. Dinners vary more, mostly on the days you train late.' },
   oct4: { when: 'Oct 4', lead: 'You logged six days and asked two good questions in your check-in. Answers are below.' },
   sep27: { when: 'Sep 27', lead: 'A quieter week for logging, four days out of seven. Let us talk about what got in the way.' },
@@ -83,7 +85,7 @@ const proseW5 = {
 </ul>
 <h5>What to work on</h5>
 <p>Saturday dinner was out two weeks running, and both times it ran well over. That is not a problem in itself. The problem is that it is not planned, so Sunday turns into a catch-up day.</p>`,
-  end: `<h6>For next week</h6>
+  end: `<h5>For next week</h5>
 <ol class="c-list">
 <li>Pick Saturday&apos;s dinner on Friday and log it in advance.</li>
 <li>Keep breakfast exactly as it is.</li>
@@ -92,7 +94,7 @@ const proseW5 = {
 <h5>A note from me</h5>
 <p>You are already doing the hard part, which is showing up every day. The weekends will follow. Message me if anything gets in the way.</p>`,
 }
-const proseFirst = `<p>Welcome to your first weekly report. This one is short: the first week is about getting the logging routine in place.</p>
+const proseFirst = `<p>Your first weekly report. This one is short: the first week is about getting the logging routine in place.</p>
 <h5>This week</h5>
 <p>You logged five of seven days, which is a good start. Most entries were dinners, so breakfast and lunch are the gaps for now.</p>
 <h5>Next week</h5>
@@ -103,25 +105,37 @@ const proseFirst = `<p>Welcome to your first weekly report. This one is short: t
 
 const screens = []
 const add = (id, title, note, ...parts) => screens.push({ id, title, note, html: [shellOpen, ...parts, shellClose].join('\n') })
+// Island Coach count = unread messages + unread reports (useCoachUnread). Messages are cleared
+// (the thread was open before the push); "Week 6" stays unread until it is opened, so 1 on every
+// frame where it exists and is unopened, 0 where there are no reports or it has just been read.
 
-// C1: top of the pushed list.
-add('C1-list', 'Reports list – top', 'Pushed from "All reports". Month labels on the ambient layer (text-dim); each month is one glass card of rows with hairlines. Nov 1 was written before subjects: its date is the title, no separate date.',
+// C1: top of the pushed list. 12 reports, the same set as the thread (A) and the rail (D).
+add('C1-list', 'Reports list – top', 'Pushed from "All reports 12". Same 12 reports as A and D. Nov 1 predates subjects: its date is the title, no separate date. 12 < 20, so no "Show older reports". Coach count 1 = the unread Week 6.',
   panel('Reports', `${pushHead('Coach', 'Reports')}
 <div class="c-list-wrap">
 ${month('December', [R.dec13, R.dec6])}
 ${month('November', [R.nov29, R.nov22, R.nov15, R.nov8, R.nov1])}
-${month('October', [R.oct11])}
+${month('October', [R.oct25])}
 </div>`),
   island({ coachBadge: 1 }))
 
-// C1b: scrolled to the end of the first page of 20.
-add('C1b-list-end', 'Reports list – end of page', 'Scrolled to the foot of the first 20: older rows without subjects, then the "Show older reports" disclosure (glass chip, count muted). The head scrolls away with the list, as shipped.',
+// C1b: a longer history, to show the paging foot (it only appears past 20).
+add('C1b-list-end', 'Reports list – paging foot (34 reports)', 'A client with 34 reports, not the 12 of the demo set: "Show older reports" only shows past one page of 20. Scrolled to the foot of the first page; older rows predate subjects. A flat content chip (it scrolls), not glass.',
   panel('Reports', `<div class="c-list-wrap">
 ${month('October', [R.oct11, R.oct4])}
 ${month('September', [R.sep27, R.sep20, R.sep13, R.sep6])}
 ${month('August', [R.aug30, R.aug23, R.aug16, R.aug9, R.aug2])}
 ${olderReports(20, 34)}
 </div>`, { scrolled: true }),
+  island({ coachBadge: 1 }))
+
+// C1c: very long subject in a row.
+add('C1c-list-long-subject', 'Reports list – very long subject', 'Stress case: a 112-character subject. The title wraps to two lines and then truncates; date and "Unread" drop to the next line; the lead stays one line.',
+  panel('Reports', `${pushHead('Coach', 'Reports')}
+<div class="c-list-wrap">
+${month('December', [R.long, R.dec6])}
+${month('November', [R.nov29, R.nov22, R.nov15, R.nov8, R.nov1])}
+</div>`),
   island({ coachBadge: 1 }))
 
 // C2: loading.
@@ -134,16 +148,16 @@ ${skelRow('44%', '80%')}
 ${skelRow('52%', '92%')}
 ${skelRow('38%', '76%')}
 </div>`),
-  island())
+  island({ coachBadge: 1 }))
 
 // C3: empty.
-add('C3-list-empty', 'Reports list – empty', 'EmptyState on a glass card (muted description never sits on the ambient layer).',
+add('C3-list-empty', 'Reports list – empty', 'EmptyState on a card (muted description never sits on the ambient layer). No reports, so no report count on the tab.',
   panel('Reports', `${pushHead('Coach', 'Reports')}
 <div class="glass-card"><div class="empty"><p class="empty-title">No reports yet</p><p class="empty-desc">When your coach sends a weekly report, it will appear here.</p></div></div>`),
   island())
 
 // C4/C5: reader opened from the thread card.
-add('C4-reader', 'Report – opened from Coach', 'Back label "Coach". The page names itself: no head title; h1 = subject. Reading sits on the paper surface (94% fill): calmer than the thread for long-form, muted text passes on it.',
+add('C4-reader', 'Report – opened from Coach', 'Back label "Coach". No head title; h1 = subject. Reading sits on the paper (94% fill, no blur): a flat ground for long-form, muted text passes on it. Section headings 13/600 in text colour. Week 6 still unread: count 1.',
   panel('Report', `${pushHead('Coach')}
 <article class="c-paper">
 <h1 class="c-title">Week 5: protein is landing</h1>
@@ -153,9 +167,9 @@ ${proseW5.top}
 ${proseW5.end}
 </div>
 </article>`),
-  island())
+  island({ coachBadge: 1 }))
 
-add('C5-reader-end', 'Report – end, Previous / Next', 'Scrolled to the end: the last section, then Previous (older) and Next (newer) under a hairline, inside the paper. 110 clearance above the island.',
+add('C5-reader-end', 'Report – end, Previous / Next', 'Scrolled to the end: the last section, then Previous (older, Nov 29) and Next (newer, yesterday) under a hairline, inside the paper. 110 clearance above the island.',
   panel('Report', `<article class="c-paper">
 <div class="c-prose">
 ${proseW5.top}
@@ -163,20 +177,20 @@ ${proseW5.end}
 </div>
 ${nav('Nov 29', 'yesterday')}
 </article>`, { scrolled: true }),
-  island())
+  island({ coachBadge: 1 }))
 
-// C6: opened from the list, an old report without a subject.
-add('C6-reader-from-list', 'Report – from Reports, no subject', 'Back label "Reports". Written before subjects: the pushed page titles it "Weekly report". The oldest report, so only Next would show at its foot.',
+// C6: opened from the list, the oldest report, written before subjects.
+add('C6-reader-from-list', 'Report – from Reports, no subject', 'Back label "Reports". Written before subjects: the pushed page titles it "Weekly report". The oldest of the 12 (Sep 27), so only Next shows at its foot.',
   panel('Report', `${pushHead('Reports')}
 <article class="c-paper">
 <h1 class="c-title">Weekly report</h1>
-${byline('Aug 2')}
+${byline('Sep 27')}
 <div class="c-prose">
 ${proseFirst}
 </div>
-${nav(null, 'Aug 9')}
+${nav(null, 'Oct 4')}
 </article>`),
-  island())
+  island({ coachBadge: 1 }))
 
 // C7: loading.
 add('C7-reader-loading', 'Report – loading', 'Shipped skeletons (48 x 240, then 320) inside the paper so the surface does not pop in when the text lands.',
@@ -185,12 +199,29 @@ add('C7-reader-loading', 'Report – loading', 'Shipped skeletons (48 x 240, the
 ${skel('240px', '48px')}
 ${skel('100%', '320px')}
 </div>`),
-  island())
+  island({ coachBadge: 1 }))
 
 // C8: not found.
-add('C8-not-found', 'Report – not found', 'Deleted or unknown id. EmptyState on a glass card; the back button is the way out.',
+add('C8-not-found', 'Report – not found', 'Deleted or unknown id. EmptyState on a card; the back button is the way out.',
   panel('Report', `${pushHead('Coach')}
 <div class="glass-card"><div class="empty"><p class="empty-title">Report not found</p><p class="empty-desc">It may have been removed.</p></div></div>`),
+  island({ coachBadge: 1 }))
+
+// C9: very long subject as the reader's h1.
+add('C9-reader-long-subject', 'Report – very long subject', 'The 112-character subject as h1: wraps in full (no truncation on the page that names itself), hyphenates. Opening it marked it read, so the tab count clears.',
+  panel('Report', `${pushHead('Reports')}
+<article class="c-paper">
+<h1 class="c-title">${R.long.subject}</h1>
+${byline('yesterday')}
+<div class="c-prose">
+<p>You logged six of seven days and kept protein close to target on five of them. Weekends are where the calories drift.</p>
+<h5>What went well</h5>
+<ul class="c-list">
+<li><strong>Logging.</strong> Six of seven days, most of them before bed.</li>
+<li><strong>Breakfast.</strong> Still the anchor of your protein.</li>
+</ul>
+</div>
+</article>`),
   island())
 
 for (const s of screens) writeFileSync(join(OUT, `${s.id}.html`), s.html + '\n')

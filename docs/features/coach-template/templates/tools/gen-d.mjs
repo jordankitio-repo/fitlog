@@ -34,13 +34,13 @@ const olderBtn = `<button type="button" class="chip chip-center">${I.up(14)}<spa
 const W6 = { subject: 'Week 6: steady and on track', lead: 'You logged six of seven days and kept protein close to target on five of them. Weekends are where the calories drift.' }
 
 // ---- desktop top bar (NavBar.jsx desktop branch: solid, 56) ----------------
-const desktopBar = ({ coachBadge = 0, bellBadge = 0 } = {}) => `<nav class="d-bar" aria-label="Primary">
+const desktopBar = ({ coachBadge = 0, bellBadge = 0, drop = '' } = {}) => `<nav class="d-bar" aria-label="Primary">
 <a href="#" class="d-brand" aria-label="Gardnr home">${LOGO}<span class="d-brand-word">Gardnr</span></a>
 <div class="d-bar-right">
 <a href="#" class="d-link">Progress</a>
 <a href="#" class="d-link">Today</a>
 <a href="#" class="d-link is-active" aria-current="page"${coachBadge ? ` aria-label="Coach, ${coachBadge} unread"` : ''}>Coach${coachBadge ? `<span class="count-badge" aria-hidden="true">${coachBadge}</span>` : ''}</a>
-<span style="position: relative; display: inline-flex"><button type="button" class="d-util d-util-icon" aria-label="${bellBadge ? `Notifications, ${bellBadge} unread` : 'Notifications'}">${I.bell()}</button>${bellBadge ? `<span class="count-badge" aria-hidden="true">${bellBadge}</span>` : ''}</span>
+<span style="position: relative; display: inline-flex"><button type="button" class="d-util d-util-icon" aria-label="${bellBadge ? `Notifications, ${bellBadge} unread` : 'Notifications'}">${I.bell()}</button>${bellBadge ? `<span class="count-badge" aria-hidden="true">${bellBadge}</span>` : ''}${drop}</span>
 <span class="d-bar-gap" aria-hidden="true"></span>
 <button type="button" class="d-util">${I.mail()}<span>Feedback</span></button>
 <button type="button" class="d-me" aria-label="Account menu" aria-expanded="false"><span class="avatar d-avatar-34" aria-hidden="true">AL</span></button>
@@ -81,19 +81,30 @@ ${mineMsg('Will do. Reading it now.')}
 </div>`
 
 // ---- report reader (ReportReader) -----------------------------------------
-const PROSE_W6 = [
-  'You logged six of seven days and kept protein close to target on five of them. Weekends are where the calories drift.',
-  'Saturday and Sunday averaged about 600 kcal over. Not a problem in itself, but it is the same pattern three weeks running. Let us plan Saturday dinner ahead: pick it on Friday and log it in advance.',
-  'Your Tuesday breakfast is doing a lot of work. Keep it, and try the same idea for Thursday, the day protein dipped lowest.',
-  'Last thing: drink a glass of water before each meal this week and tell me on Sunday how it went.',
+// ---- report reader (ReportReader). Same sample reports as section C. --------
+// prose: array of blocks: ['p', text] | ['h5', text] | ['h6', text] | ['ul'|'ol', [items]]
+const W5_PROSE = [
+  ['p', 'Protein hit target on five days, the best week since the new block started. Saturday is still where the plan slips.'],
+  ['h5', 'What went well'],
+  ['ul', ['<strong>Breakfast.</strong> Eggs or Greek yogurt most mornings. This is the habit carrying your protein.', '<strong>Logging.</strong> Six of seven days, and all of them logged before bed.', '<strong>Walks.</strong> The short walk after lunch showed up on four days without me asking. Keep it.']],
+  ['h5', 'What to work on'],
+  ['p', 'Saturday dinner was out two weeks running, and both times it ran well over. That is not a problem in itself. The problem is that it is not planned, so Sunday turns into a catch-up day.'],
+  ['h6', 'For next week'],
+  ['ol', ['Pick Saturday&apos;s dinner on Friday and log it in advance.', 'Keep breakfast exactly as it is.', 'Drink a glass of water before each meal and tell me on Sunday how it went.']],
+  ['h5', 'A note from me'],
+  ['p', 'You are already doing the hard part, which is showing up every day. The weekends will follow. Message me if anything gets in the way.'],
 ]
-const PROSE_W5 = [
-  'Five of seven days logged, and the two you missed were both weekend days. That is the whole story of this week.',
-  'Weekday calories sat within a hundred of target every day. Weekends are the lever: one planned meal on Saturday will move your average more than anything on a Tuesday.',
-  'For next week, log Saturday dinner on Friday night, before the day starts deciding for you.',
+const W6_PROSE = [
+  ['p', W6.lead],
+  ['h5', 'What went well'],
+  ['ul', ['<strong>Logging.</strong> Six of seven days, most of them before bed.', '<strong>Protein.</strong> Close to target on five days. Breakfast is still doing the heavy lifting.']],
+  ['h5', 'What to work on'],
+  ['p', 'Saturday and Sunday averaged about 600 kcal over. Not a problem in itself, but it is the same pattern three weeks running.'],
+  ['h6', 'For next week'],
+  ['ol', ['Plan Saturday dinner on Friday and log it in advance.', 'Keep the Tuesday breakfast, and try it on Thursday too.']],
 ]
-const reader = ({ subject, when, prose, prev, next, title = true }) => `<article>
-${title ? `<h1 class="d-reader-title">${subject}</h1>` : ''}
+const proseHtml = (blocks) => blocks.map(([k, v]) => (k === 'ul' || k === 'ol') ? `<${k} class="d-list">${v.map((li) => `<li>${li}</li>`).join('')}</${k}>` : `<${k}>${v}</${k}>`).join('\n')
+const reader = ({ subject, when, prose, prev, next }) => `<h1 class="d-reader-title">${subject}</h1>
 <header class="d-reader-head">
 <span class="avatar avatar-40" aria-hidden="true">JR</span>
 <div>
@@ -102,26 +113,23 @@ ${title ? `<h1 class="d-reader-title">${subject}</h1>` : ''}
 </div>
 </header>
 <div class="d-reader-prose">
-${prose.map((p) => `<p>${p}</p>`).join('\n')}
+${proseHtml(prose)}
 </div>
-</article>
-<nav class="d-reader-nav" aria-label="Other reports">
+<nav class="d-reader-nav" aria-label="More reports">
 ${prev ? `<button type="button" class="d-step">${I.left(14)}<span><span class="d-step-k">Previous</span><span class="d-step-v">${prev}</span></span></button>` : '<span></span>'}
 ${next ? `<button type="button" class="d-step d-step-next"><span><span class="d-step-k">Next</span><span class="d-step-v">${next}</span></span>${I.right(14)}</button>` : ''}
 </nav>`
 
-// ---- archive rows (ReportArchive / ReportRow) ------------------------------
+// ---- archive rows (ReportArchive / ReportRow), section C's sample set -------
 const row = ({ title, when, unread, lead, active }) => `<button type="button" class="d-row${active ? ' is-active' : ''}"${active ? ' aria-current="true"' : ''}><span class="d-row-body"><span class="d-row-head"><span class="d-row-title">${title}</span>${when ? `<span class="d-row-when">${when}</span>` : ''}${unread ? '<span class="d-row-unread">Unread</span>' : ''}</span><span class="d-row-lead">${lead}</span></span>${I.right(16)}</button>`
 const month = (m) => `<p class="d-month">${m}</p>`
-
+const R_W6 = { title: W6.subject, when: 'yesterday', unread: true, lead: W6.lead }
+const R_W5 = { title: 'Week 5: protein is landing', when: 'Dec 6', lead: 'Protein hit target on five days, the best week since the new block started. Saturday is still where the plan slips.' }
 const ARCHIVE = [
-  ['December', [
-    { title: W6.subject, when: 'yesterday', unread: true, lead: W6.lead },
-    { title: 'Week 5: weekends are the lever', when: 'Dec 6', lead: 'Five of seven days logged, and the two you missed were both weekend days. That is the whole story of this week.' },
-  ]],
+  ['December', [R_W6, R_W5]],
   ['November', [
     { title: 'Week 4: a good holiday week', when: 'Nov 29', lead: 'Thanksgiving came and went and your weekly average barely moved. Planning the plate ahead paid off.' },
-    { title: 'Week 3: protein is landing', when: 'Nov 22', lead: 'Protein hit target on four days, up from two. Breakfast is where the gain came from.' },
+    { title: 'Week 3: more steps, same sleep', when: 'Nov 22', lead: 'Steps went up every day this week. Sleep is still short on work nights, and it shows in the late-evening snacking.' },
     { title: 'Week 2: finding the rhythm', when: 'Nov 15', lead: 'Every day logged this week. Lunches are consistent; dinners vary the most.' },
     { title: 'Week 1: your starting point', when: 'Nov 8', lead: 'A first full week of logging. These numbers are the baseline we will compare against.' },
     { title: 'Nov 1', when: '', lead: 'Welcome aboard. Here is how the next few weeks will work and what I will look at each Sunday.' },
@@ -131,7 +139,6 @@ const archive = ({ activeIdx = -1 } = {}) => {
   let i = 0
   return ARCHIVE.map(([m, rows]) => month(m) + '\n' + rows.map((r) => row({ ...r, active: i++ === activeIdx })).join('\n')).join('\n')
 }
-
 const rail = ({ activeIdx = -1 } = {}) => `<aside class="d-rail" aria-label="Weekly reports">
 <p class="d-rail-head"><span>Reports</span><span class="tnum d-rail-count">12</span></p>
 <div class="d-rail-list">
@@ -141,32 +148,40 @@ ${archive({ activeIdx })}
 
 const sheetHead = (title) => `<div class="sheet-head"><h3 class="sheet-title">${title}</h3><button type="button" class="sheet-close" aria-label="Close">${I.x(18)}</button></div>`
 
-// ---- phone: the bell's sheet over A4 ----------------------------------------
-const a4 = readFileSync(join(ROOT, 'screens', 'A', 'A4-thread.html'), 'utf8').trim()
-const overA4 = (overlay, { badge = true } = {}) => {
-  let base = a4
-  if (!badge) base = base.replace('aria-label="Notifications, 2 unread"', 'aria-label="Notifications"').replace('<span class="count-badge" aria-hidden="true">2</span></span>', '</span>')
-  return base.replace(/<\/div>\s*$/, `${overlay}\n</div>`)
-}
-
+// ---- the bell's list (NotificationCenter), shared by the sheet and dropdown --
 const nrow = ({ title, sub, time, level, avatar, isNew }) => `<button type="button" class="d-nrow${isNew ? ' is-new' : ''}">${avatar ? '<span class="avatar avatar-30 d-nrow-avatar" aria-hidden="true">JR</span>' : ''}<span class="d-nrow-text"><span class="d-nrow-title">${title}</span>${sub ? `<span class="d-nrow-sub${level ? ' is-' + level : ''}">${sub}</span>` : ''}${time ? `<span class="d-nrow-time">${time}</span>` : ''}</span></button>`
-
-const notifSheet = (body, { clear = true } = {}) => `<div class="scrim" aria-hidden="true"></div>
-<div class="sheet d-notif" role="dialog" aria-modal="true" aria-label="Notifications">
-<div class="sheet-head"><h3 class="sheet-title">Notifications</h3><span class="d-notif-acts">${clear ? '<button type="button" class="d-notif-act">Clear all</button>' : ''}<button type="button" class="d-notif-act is-done">Done</button></span></div>
-<div class="d-notif-body">
-${body}
-</div>
-</div>`
-
-const D1 = overA4(notifSheet(`<p class="d-ngroup">Needs attention</p>
+const LIST = `<p class="d-ngroup">Needs attention</p>
 ${nrow({ title: 'Progress view paused', sub: 'No nutrition logged for 3 days', level: 'red', isNew: true })}
 ${nrow({ title: 'Weekly check-in due', sub: 'Tell your coach how it went', level: 'yellow', isNew: true })}
 ${nrow({ title: 'Jordan sent a reminder', sub: 'Log your meals today', level: 'yellow', avatar: true })}
 <p class="d-ngroup">Recent</p>
 ${nrow({ title: 'Jordan reviewed your check-in', sub: 'Great week. Pre-logging Saturday dinner made the difference.', time: '2h ago', avatar: true })}
-${nrow({ title: 'Jordan updated your targets', time: '1d ago', avatar: true })}`))
+${nrow({ title: 'Jordan updated your targets', time: '1d ago', avatar: true })}`
+const notifHead = ({ clear = true, done = true } = {}) => `<div class="sheet-head"><h3 class="sheet-title">Notifications</h3><span class="d-notif-acts">${clear ? '<button type="button" class="d-notif-act">Clear all</button>' : ''}${done ? '<button type="button" class="d-notif-act is-done">Done</button>' : ''}</span></div>`
 
+// ---- phone: the bell's sheet over A4 (A4 is read, never written; the phone
+// title row has no own avatar since round 4, and this keeps whatever A4 has) --
+const a4 = readFileSync(join(ROOT, 'screens', 'A', 'A4-thread.html'), 'utf8').trim()
+  .replace(/<a href="#" class="me-avatar"[^>]*>[^<]*<\/a>/g, '')
+const overA4 = (overlay, { badge = true } = {}) => {
+  let base = a4
+  if (!badge) {
+    base = base.replace(/aria-label="Notifications, \d+ unread"/, 'aria-label="Notifications"')
+    const head = base.indexOf('class="head-utils"')
+    const at = base.indexOf('<span class="count-badge"', head)
+    if (head >= 0 && at >= 0) base = base.slice(0, at) + base.slice(base.indexOf('</span>', at) + 7)
+  }
+  return base.replace(/<\/div>\s*$/, `${overlay}\n</div>`)
+}
+const notifSheet = (body, opts) => `<div class="scrim" aria-hidden="true"></div>
+<div class="sheet d-notif" role="dialog" aria-modal="true" aria-label="Notifications">
+${notifHead(opts)}
+<div class="d-notif-body">
+${body}
+</div>
+</div>`
+
+const D1 = overA4(notifSheet(LIST))
 const D2 = overA4(notifSheet('<p class="d-notif-empty">You&apos;re all caught up.</p>', { clear: false }), { badge: false })
 
 // ---- wide frames -------------------------------------------------------------
@@ -187,13 +202,13 @@ ${wideComposer}
 <div class="d-layer">
 <div class="sheet d-modal d-tall" role="dialog" aria-modal="true" aria-label="Report">
 ${sheetHead('Report')}
-<div class="sheet-body d-modal-body">
-${reader({ ...W6, when: 'yesterday', prose: PROSE_W6, prev: 'Dec 6' })}
+<div class="sheet-body d-modal-body d-fade">
+${reader({ subject: W6.subject, when: 'yesterday', prose: W6_PROSE, prev: 'Dec 6' })}
 </div>
 </div>
 </div>`)
 
-const D4 = wide('d-desk', `${desktopBar({ coachBadge: 1, bellBadge: 2 })}
+const railPage = (extra = '', drop = '') => wide('d-desk', `${desktopBar({ coachBadge: 1, bellBadge: 2, drop })}
 ${rail()}
 <main class="d-main is-railed">
 <div class="d-col">
@@ -201,17 +216,19 @@ ${wideHead()}
 ${wideThread()}
 ${wideComposer}
 </div>
-</main>`)
+</main>${extra}`)
+
+const D4 = railPage()
 
 const D5 = wide('d-desk', `${desktopBar({ coachBadge: 1, bellBadge: 2 })}
 ${rail({ activeIdx: 1 })}
 <main class="d-main is-railed">
 <div class="d-col d-pane">
 <div class="d-reader">
-<a href="#" class="d-back">${I.left(14)}<span>Back to conversation</span></a>
-<div class="glass-card d-reader-card">
-${reader({ subject: 'Week 5: weekends are the lever', when: 'Dec 6', prose: PROSE_W5, prev: 'Nov 29', next: 'yesterday' })}
-</div>
+<a href="#" class="d-back"><svg class="icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="15 18 9 12 15 6" /></svg><span>Back to conversation</span></a>
+<article class="d-paper">
+${reader({ subject: R_W5.title, when: 'Dec 6', prose: W5_PROSE, prev: 'Nov 29', next: 'yesterday' })}
+</article>
 </div>
 </div>
 </main>`)
@@ -230,19 +247,29 @@ ${wideComposer}
 ${sheetHead('Reports')}
 <div class="sheet-body d-modal-body">
 ${month('December')}
-${row({ title: W6.subject, when: 'yesterday', unread: true, lead: W6.lead })}
-${row({ title: 'Week 5: weekends are the lever', when: 'Dec 6', lead: 'Five of seven days logged, and the two you missed were both weekend days. That is the whole story of this week.' })}
+${row(R_W6)}
+${row(R_W5)}
 </div>
 </div>
 </div>`)
 
+// D7: the bell on a wide screen is a 360 dropdown under the bell (no scrim:
+// a transparent click-catcher closes it), no Done (NotificationCenter: phone only).
+const D7 = railPage('', `<div class="d-drop" role="region" aria-label="Notifications">
+${notifHead({ done: false })}
+<div class="d-notif-body">
+${LIST}
+</div>
+</div>`)
+
 const screens = [
-  { id: 'D1-bell-sheet', title: 'Bell sheet – alerts and notices', html: D1, w: 402, h: 874, note: 'Phone. Floating glass half sheet over the thread. Needs attention (two new on the green tint, one seen) above Recent; severity is the sub-line colour, never a dot. Clear all shows because there are two notices.' },
+  { id: 'D1-bell-sheet', title: 'Bell sheet – alerts and notices', html: D1, w: 402, h: 874, note: 'Phone. Floating glass half sheet over the thread. Needs attention (two new on the green tint, one seen) above Recent; severity is the sub-line colour as shipped, never a dot. Clear all shows because there are two notices. Founder: this spacing applies on every page. While open, the island and composer are hidden and inert (build spec), so nothing ghosts through the .90 sheet.' },
   { id: 'D2-bell-empty', title: 'Bell sheet – all caught up', html: D2, w: 402, h: 874, note: 'Phone. No alerts, no notices: no group labels, no Clear all; Done stays.' },
-  { id: 'D3-tablet-report', title: 'Tablet 768 – report sheet', html: D3, w: 768, h: 1024, note: '601–1023: desktop top bar, centred thread with the All reports chip; the report opens as a 560 glass tile, sized to the report up to 85% of the screen (body scrolls past that). No back link inside: Close and the backdrop are the way out.' },
-  { id: 'D4-desktop-rail', title: 'Desktop 1280 – rail and thread', html: D4, w: 1280, h: 800, note: '≥1024 with ≥3 reports: frosted 320 rail (Reports 12, month groups, two-line leads) beside the thread; the All reports chip is hidden. Desktop bar stays solid.' },
-  { id: 'D5-desktop-report-pane', title: 'Desktop 1280 – report in the pane', html: D5, w: 1280, h: 800, note: 'A rail row opens the report in the pane (/reports/:id); the row holds the green tint. Back to conversation sits above the reading card; Previous and Next at its foot.' },
+  { id: 'D3-tablet-report', title: 'Tablet 768 – report sheet', html: D3, w: 768, h: 1024, note: '601–1023: desktop top bar, thread with the All reports chip; the report opens as a 560 glass tile (.94), up to 85% tall, body scrolls with a bottom fade. No back link inside: Close and the backdrop are the way out.' },
+  { id: 'D4-desktop-rail', title: 'Desktop 1280 – rail and thread', html: D4, w: 1280, h: 800, note: '≥1024 with ≥3 reports: 320 rail at the .72 control tint, no blur (nothing scrolls under it), beside the thread; the All reports chip is hidden. Desktop bar stays solid.' },
+  { id: 'D5-desktop-report-pane', title: 'Desktop 1280 – report in the pane', html: D5, w: 1280, h: 800, note: 'A rail row opens the report in the pane; the row holds the green tint. Plain back link like the phone’s, the reading paper at .94 like C4; Previous and Next at its foot (scrolled to).' },
   { id: 'D6-desktop-reports-modal', title: 'Desktop 1280 – Reports modal (no rail)', html: D6, w: 1280, h: 800, note: 'Fewer than 3 reports: no rail, the All reports chip shows; Reports opens as a 560 glass tile over the thread, sized to its rows.' },
+  { id: 'D7-desktop-bell-dropdown', title: 'Desktop 1280 – bell dropdown', html: D7, w: 1280, h: 800, note: '601 and up: the same list as D1 in a 360 dropdown hung 10px under the bell, max 70% tall. Header has Clear all only (Done is phone-only). Glass sheet material; no scrim.' },
 ]
 for (const s of screens) writeFileSync(join(OUT, `${s.id}.html`), s.html + '\n')
 writeFileSync(join(OUT, 'manifest.json'), JSON.stringify(screens.map((s) => ({ id: s.id, title: s.title, file: `${s.id}.html`, w: s.w, h: s.h, note: s.note })), null, 2) + '\n')

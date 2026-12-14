@@ -18,8 +18,14 @@ touch any other folder except the canvas folder below and `docs/features/coach-t
    active tab, 42px lens, radius 21; see `docs/features/island-glass/design-spec.md`, `src/components/NavBar.jsx`,
    `.gnav-bottom` CSS). Client tabs: Progress, Today, Coach (Coach active here, may carry an unread count).
    Never restyle it.
+   **[Superseded 2026-12-14: the island has FOUR tabs as shipped: Progress, Today, Coach, Profile. The Coach
+   badge = unread messages + unread reports; opening the thread clears messages only, so on this tab it equals
+   the unread report cards drawn.]**
 3. **No slim phone top bar.** The bell (and the user's own round avatar) sit in the page's title row, like the
    shipped Today and Progress pages (Progress: big title + date top-left, bell + big round avatar right).
+   **[Superseded 2026-12-14 (rounds 3-5): the user's own avatar is NOT in the phone title row (Profile is in the
+   island). The phone header = coach avatar + name + status, the bell (36 in a 44 hit area) and "All reports" on
+   its own line; it floats over the thread with a soft scroll edge (README round 5).]**
 4. **House look = the shipped Today/Progress glass**: ambient blurred backdrop, frosted glass cards,
    tinted see-through glass (founder prefers tinted glass you can see through over opaque tints), glass pills
    without strong selected borders, sentence-case labels. Use the real tokens from `src/index.css` and

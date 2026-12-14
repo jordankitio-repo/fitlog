@@ -1,8 +1,5 @@
-// Generates kit/snippets.html and screens/A/*.html + manifest from the shared
-// parts below. The output files are the deliverables; this is only how they
-// were typed. Run: node tools/gen-a.mjs
-
-
+// Shared parts for section B: an exact COPY of tools/gen-a.mjs's parts (importing gen-a would rewrite section A).
+// Re-copied in round 5 so B gets the same run classes, title-row state classes and composer.
 // ---- icons (src/components/ui/Icon.jsx paths; bell = NotificationCenter; tabs = NavBar) ----
 const svg = (size, sw, inner) => `<svg class="icon" width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${sw}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${inner}</svg>`
 export const I = {
@@ -33,7 +30,8 @@ export const chip = (label, { count = null, icon = 'right', cls = '' } = {}) => 
 }
 export const chipBtn = (label, opts = {}) => chip(label, opts).replace('<a href="#" class="chip', '<button type="button" class="chip').replace(/<\/a>$/, '</button>')
 
-export const titleRow = ({ name = 'Jordan Reyes', initials = 'JR', status = 'Your coach', reports = 12, badge = 0 } = {}) => `<header class="title-row">
+// State classes from data (arch F5): a-head-stack = any status but "Your coach"; a-head-long = the name wraps.
+export const titleRow = ({ name = 'Jordan Reyes', initials = 'JR', status = 'Your coach', reports = 12, badge = 0, long = false } = {}) => `<header class="title-row${status === 'Your coach' ? '' : ' a-head-stack'}${long ? ' a-head-long' : ''}">
 <span class="avatar avatar-44" aria-hidden="true">${initials}</span>
 <h1 class="title-name">${name}</h1>
 ${headUtils(badge)}
@@ -44,16 +42,19 @@ ${reports > 0 ? chip('All reports', { count: reports }) : ''}
 </header>`
 
 export const day = (t) => `<p class="day">${t}</p>`
-export const coachMsg = (t, cont = false) => `<div class="bubble${cont ? ' bubble-cont' : ''}"><p class="bubble-body">${t}</p></div>`
-export const mineMsg = (t, cont = false) => `<div class="bubble bubble-mine${cont ? ' bubble-cont' : ''}"><p class="bubble-body">${t}</p></div>`
+// Run classes from threadRows' joinsPrev / joinsNext (arch F5): j = '', 'prev', 'next' or 'both'.
+const joinCls = (j) => (j === 'prev' || j === 'both' ? ' bubble-join-prev' : '') + (j === 'next' || j === 'both' ? ' bubble-join-next' : '')
+export const coachMsg = (t, j = '') => `<div class="bubble${joinCls(j)}"><p class="bubble-body">${t}</p></div>`
+export const mineMsg = (t, j = '') => `<div class="bubble bubble-mine${joinCls(j)}"><p class="bubble-body">${t}</p></div>`
 export const receipt = (t) => `<p class="receipt">Read ${t}</p>`
 export const reportCard = ({ subject, lead, unread = true }) => `<button type="button" class="rcard"><span class="rcard-body"><span class="rcard-head"><span class="rcard-kind">Weekly report</span>${unread ? '<span class="rcard-unread">Unread</span>' : ''}</span>${subject ? `<span class="rcard-title">${subject}</span>` : ''}${lead ? `<span class="rcard-lead">${lead}</span>` : ''}</span>${I.right(16)}</button>`
 export const olderBtn = () => chipBtn('Show older messages', { icon: 'up', cls: 'chip-center' })
 
-// sending: Button loading as shipped (disabled + 0.6 opacity + 14px ring spinner before the label).
-export const composer = ({ draft = '', first = 'Jordan', tall = false, sending = false } = {}) => `<div class="composer">
-<textarea class="composer-field${tall ? ' is-2' : ''}" rows="1" aria-label="Message your coach" placeholder="Message ${first}…">${draft}</textarea>
-<button type="button" class="send${sending ? ' a-send-loading' : ''}"${draft && !sending ? '' : ' disabled="disabled"'}>${sending ? '<span class="a-spinner" aria-hidden="true"></span>' : ''}Send</button>
+// sending: disabled + aria-busy + 14px ring spinner before the label, NO opacity (arch F4).
+// cap: the field at its 140 cap, drawn as a box anchored to its end (a static textarea can't show its scrolled end).
+export const composer = ({ draft = '', first = 'Jordan', tall = false, sending = false, cap = false } = {}) => `<div class="composer">
+${cap ? `<div class="composer-field a-cap" role="textbox" aria-multiline="true" aria-label="Message your coach"><span>${draft}</span></div>` : `<textarea class="composer-field${tall ? ' is-3' : ''}" rows="1" aria-label="Message your coach" placeholder="Message ${first}…">${draft}</textarea>`}
+<button type="button" class="send${sending ? ' a-send-loading' : ''}"${draft && !sending ? '' : ' disabled="disabled"'}${sending ? ' aria-busy="true"' : ''}>${sending ? '<span class="a-spinner" aria-hidden="true"></span>' : ''}Send</button>
 </div>`
 
 const tab = (label, icon, active, badge = 0) => `<a href="#" class="gnav-tab${active ? ' active' : ''}"${active ? ' aria-current="page"' : ''}${badge ? ` aria-label="${label}, ${badge} unread"` : ''}><span class="gnav-tab-pill">${icon}${badge ? `<span class="count-badge" aria-hidden="true">${badge}</span>` : ''}</span><span class="gnav-tab-label">${label}</span></a>`

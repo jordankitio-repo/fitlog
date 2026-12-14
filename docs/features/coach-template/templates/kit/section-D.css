@@ -199,11 +199,101 @@
    (muted text never sits on the ambient layer). */
 .d-pane { padding-top: var(--space-16); }
 .d-reader { width: 100%; max-width: 640px; margin: 0 auto; display: flex; flex-direction: column; gap: var(--space-12); }
-.screen .d-back {
-  align-self: flex-start; display: inline-flex; align-items: center; gap: var(--space-8);
-  min-height: 32px; padding: 0 12px 0 8px; border-radius: 999px;
-  /* fill, edge, blur, shadow: the kit's Liquid Glass control rule (round 2) */
-  font-size: var(--text-sm); font-weight: var(--weight-medium); color: var(--color-text);
+
+/* ==== Round 5 (team review) ================================================= */
+/* The Coach link's badge clears its label (design review NIT). */
+.d-link > .count-badge { top: -7px; right: -7px; }
+
+/* Coach avatar initials: primary-dim over the card frost (design review 4, B4). */
+.d-head > .avatar { background: linear-gradient(var(--color-primary-dim), var(--color-primary-dim)), var(--glass-card-bg); }
+
+/* Day labels: 20 above, 8 below, the next item's top margin dropped (review 1,
+   coach F1). `.screen p` would otherwise zero the margins. */
+.screen .d-thread > .day { margin: var(--space-20) 0 var(--space-8); }
+.screen .d-thread > .chip + .day { margin-top: var(--space-8); }
+.d-thread > .day + * { margin-top: 0; }
+
+/* Desktop composer: sits in the flow over the static wash, so no blur and no
+   floating shadow (glass audit; architecture F6). Keeps fill + top edge. */
+.d-compose .composer-field, .d-compose .send {
+  -webkit-backdrop-filter: none; backdrop-filter: none; box-shadow: none;
 }
-.d-back .icon { color: var(--color-muted); }
-.d-reader-card { padding: var(--space-24) var(--space-32) var(--space-16); --color-border: var(--glass-sheet-divider); }
+
+/* Rail: the .72 control tint, no blur (nothing scrolls under it: arch F6), so
+   muted text passes 4.5:1 over every part of the wash (review 7). */
+.d-rail {
+  background-color: var(--lg-ctl-bg, var(--glass-pinned-bg));
+  -webkit-backdrop-filter: none; backdrop-filter: none;
+}
+/* One row look with section C (review 13): title 14/500; month 11/500 text-dim. */
+.d-row-title { font-size: var(--text-base); }
+.d-month { font-weight: var(--weight-medium); color: var(--color-text-dim); }
+
+/* Report section headings (coach F2, review 14): text-sm, semibold, text colour. */
+.d-reader-prose h5, .d-reader-prose h6 {
+  margin: var(--space-20) 0 var(--space-8);
+  font-size: var(--text-sm); font-weight: var(--weight-semibold); line-height: 1.4; color: var(--color-text);
+}
+.d-reader-prose p { margin: var(--space-12) 0 0; }
+.d-reader-prose > :first-child { margin-top: 0; }
+.d-reader-prose h5 + p, .d-reader-prose h6 + p, .d-reader-prose h5 + .d-list, .d-reader-prose h6 + .d-list { margin-top: 0; }
+.d-reader-prose strong { font-weight: var(--weight-semibold); }
+.d-list { margin: var(--space-8) 0 0; padding-left: 1.15em; }
+.d-list li { margin: 0 0 var(--space-6); }
+.d-list li::marker { color: var(--color-muted); }
+.d-reader-head { margin-bottom: var(--space-20); }
+
+/* Long reports scroll inside the tile: a scroll-edge fade at the bottom (F8). */
+.d-fade {
+  -webkit-mask-image: linear-gradient(black calc(100% - 40px), transparent);
+  mask-image: linear-gradient(black calc(100% - 40px), transparent);
+}
+
+/* Pane reader (D5): the same near-opaque paper as the phone reader (C4), and a
+   plain back link like the phone's "‹ Coach" (no glass capsule with text). */
+.d-paper {
+  background-color: var(--glass-sheet-full-bg);
+  border: 1px solid var(--glass-card-border); border-top-color: var(--glass-card-border-top);
+  border-radius: var(--radius);
+  padding: var(--space-24) var(--space-32) var(--space-8);
+  --color-border: var(--glass-sheet-divider);
+}
+.d-pane {
+  overflow: hidden;
+  -webkit-mask-image: linear-gradient(black calc(100% - 48px), transparent calc(100% - 8px));
+  mask-image: linear-gradient(black calc(100% - 48px), transparent calc(100% - 8px));
+}
+.screen .d-back {
+  align-self: flex-start; display: inline-flex; align-items: center; gap: 2px;
+  min-height: 44px; margin-left: -8px; padding: 0 8px 0 2px;
+  background: none; border: none; border-radius: 0;
+  font-size: var(--text-md); font-weight: var(--weight-medium); color: var(--color-primary);
+}
+.t-dark .screen .d-back { color: var(--island-lens-ink); }
+.screen .d-back .icon { color: inherit; }
+.d-reader { gap: var(--space-4); }
+
+/* ---- D7: the bell's dropdown (601+): 360 wide, 10 under the bell, max 70vh.
+   The sheet material (glass, .90), 24 corners; the list is D1's. */
+.d-drop {
+  position: absolute; right: 0; top: calc(100% + 10px); z-index: 120;
+  width: 360px; max-height: 560px;
+  display: flex; flex-direction: column; overflow: hidden;
+  background: var(--glass-sheet-bg);
+  border: 1px solid var(--glass-card-border); border-top-color: var(--glass-card-border-top);
+  border-radius: var(--radius-sheet);
+  box-shadow: var(--shadow-dropdown);
+  -webkit-backdrop-filter: blur(20px) saturate(180%);
+  backdrop-filter: blur(20px) saturate(180%);
+  --color-border: var(--glass-sheet-divider);
+  color: var(--color-text); text-align: left;
+}
+/* kit.css (round 2) still lists `.screen .d-back` among the glass controls; the
+   back is now a plain tinted link (review 5, audit's phone-back row). */
+.screen .d-pane .d-back {
+  background: none; border: none; box-shadow: none;
+  -webkit-backdrop-filter: none; backdrop-filter: none;
+}
+/* Build spec (review 12): while the bell sheet is open, the composer is hidden
+   and inert, like the island (kit), so neither reads through the .90 sheet. */
+.screen:has(.d-notif) .composer { visibility: hidden; }

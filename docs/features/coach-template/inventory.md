@@ -68,7 +68,8 @@ Composer: Textarea 1 row, grows (field-sizing) 44→140, placeholder **"Message 
 | Image loading | 180×240 skeleton |
 | Image missing | **"These photos were removed."** |
 | Image | before/after image, alt "Before and after, {date} and {date}" |
-| Pending | **"{First} can save this image and post it to show their clients' results."** + **"Allow"** (primary sm) + **"Don't allow"** (muted sm); spinner on the pressed one, both disabled while busy; Allow disabled if image missing |
+| Pending (shipped) | **"{First} can save this image and post it to show their clients' results."** + **"Allow"** (primary sm) + **"Don't allow"** (muted sm); spinner on the pressed one, both disabled while busy; Allow disabled if image missing |
+| Pending (template, round 5, founder) | REPLACES the row above. One checkbox row, 44 tall, **unchecked by default**: **"Let {First} save this image and post it to show their clients' results."** (replaces the note line), then one **"Send answer"** button (muted, md 44, full card width, the same look checked or not). Unchecked + Send answer = declined; checked = allowed. Busy: spinner before "Send answer", button and box disabled, no fade. Image missing: box disabled, Send answer enabled (sends a decline). **New words: founder OK needed.** Frames B1, B1b, B2, B3, B5, B6 |
 | Error | red note: one of "Couldn't do that. Try again." / "This was already answered." / "This is no longer shared." / "Some of these photos were removed, so there is nothing to share." (others are coach-side) |
 | Allowed | **"You allowed this on {Mon D}."** |
 | Declined | **"You didn't allow this."** |
@@ -78,24 +79,28 @@ Composer: Textarea 1 row, grows (field-sizing) 44→140, placeholder **"Message 
 
 Button aria **"Notifications"** / **"Notifications, N unread"**, red CountBadge ("9+" cap). Phone: bottom sheet; header **"Notifications"** + **"Clear all"** (when >1 events) + **"Done"**. Empty: **"You're all caught up."** Groups (when both): **"Needs attention"**, **"Recent"**. Client rows seen from Coach: "{Coach first} updated your targets", "{Coach first} reviewed your check-in" (+ comment), "{Coach first} sent a reminder" / "Log your meals today", "Weekly check-in due" / "Tell your coach how it went", "Progress view paused" / "No nutrition logged for N days" (red), "Progress view reopened" / "Log within 48 hours to keep it open". Rows: avatar 30, title 14/500, sub 13, time 11; new alerts on primary-dim.
 
-## 8. Title row decision (template)
+## 8. Title row decision (template, final after rounds 3-5)
 
-Shipped Today/Progress: title left, bell + client avatar right, in the title row (no slim top bar). Shipped Coach head: coach avatar + name + status + "All reports N ›". Reconciled as one grid, nothing dropped:
+Shipped Today/Progress: title left, bell + client avatar right, in the title row (no slim top bar). Shipped Coach head: coach avatar + name + status + "All reports N ›". Reconciled (rounds 3-5, founder):
 
 ```
-[JR 44] Jordan Reyes (h1 28/600)            [bell 36][AL 44]
-        Your coach (13, text-dim)      [All reports 12 ›]
+[JR 44] Jordan Reyes (h1 28/600)                   [bell 36 in 44]
+        Your coach (13, text-dim, 2px under)
+                                         [All reports 12 ›]  <- own line, 12 down
 ```
-- Row 1: coach avatar, coach name (h1), then the Progress cluster (frosted 36 bell, 44 own avatar, 12 apart).
-- Row 2, under the name: status line, and the All reports chip right-aligned on the same line; the chip wraps to its own line when the status is long (paused, away).
-- No coach: plain h1 "Coach" with the same bell + avatar cluster.
-- Long names hyphenate (`hyphens: auto`, WebKit) and wrap under row 1.
+- No client avatar in the phone header (round 3): Profile is in the island. The desktop top bar keeps its avatar.
+- The coach avatar and the bell centre on the name + status block; with a paused / away status (class `a-head-stack`) or a wrapping name (`a-head-long`) they top-align.
+- "All reports N ›" always takes its own line, right-aligned, whatever the status.
+- Coach avatar: initials on a green tint over the header's frosted fill (5.0:1 both modes).
+- Long names wrap at spaces or at the name's own hyphen; never an added hyphen (`hyphens: manual; overflow-wrap: break-word`).
+- The header floats over the thread (round 5): the thread scrolls up under it, with a soft scroll edge (blur + fade into the background) only where content passes under.
+- No coach: plain h1 "Coach" with the bell.
 
 ## 9. Section map for the templates
 
 | Section | Frames |
 |---|---|
-| A Coach page – states | A1 loading, A2 no coach, A3 empty, A4 thread, A5 draft, A6 paused, A7 coach away, A8 long |
-| B Photo request card | pending, busy, error, missing image, allowed, declined, revoked |
+| A Coach page – states | A1 loading, A2 no coach, A3 empty, A4 thread, A5 draft, A9 sending, A6 paused, A7 coach away, A8 long, A10 long report subject, A11 several unread reports after a break, A12 keyboard up, A13 message box at its cap, A14 Reduce Transparency |
+| B Photo request card | pending unchecked (B1), pending checked (B1b), sending, error, allowed / declined / revoked, missing image, image loading |
 | C Reports list and reader | pushed list (loading/empty/rows/paging), pushed reader (loading/missing/full/prev-next), from Reports vs from Coach back labels |
 | D Bell sheet and wider screens | notifications sheet (empty/rows/groups), 601–1023 modal sheets, ≥1024 rail + pane |
