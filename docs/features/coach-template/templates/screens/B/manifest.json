@@ -1,11 +1,11 @@
 [
   {
     "id": "B1-pending",
-    "title": "Pending (unchecked)",
+    "title": "Pending (unchecked), whole card",
     "file": "B1-pending.html",
     "w": 402,
-    "h": 874,
-    "note": "Full-width card in the coach column, like the report card. Image 180x240, then ONE consent checkbox row (44 tall, unchecked by default) and ONE \"Send answer\" button (44, muted, full card width). Sent unchecked = declined. New copy, founder OK needed."
+    "h": 1000,
+    "note": "Taller capture (402x1000) so the whole card shows; on a phone its top scrolls under the header, as in B1b-B6. Full-width card in the coach column, like the report card. Image 180x240, the purpose line (what, where, how to stop), then ONE consent checkbox row (44 tall, unchecked by default; \"Gardnr sharing policy\" links to the photo-sharing section of the Consumer Health Data page) and ONE button (44, muted, full card width) that reads \"Don't allow\" while the box is unticked. Copy approved by the founder (round 6)."
   },
   {
     "id": "B1b-checked",
@@ -13,7 +13,7 @@
     "file": "B1b-checked.html",
     "w": 402,
     "h": 874,
-    "note": "Box ticked: the commit green with a white tick. Send answer now sends an allow. The button looks the same either way (equal weight)."
+    "note": "Box ticked: the commit green with a white tick. The button now reads \"Allow\". Same muted style either way (equal weight); only the label follows the box."
   },
   {
     "id": "B2-busy",
@@ -21,7 +21,7 @@
     "file": "B2-busy.html",
     "w": 402,
     "h": 874,
-    "note": "Spinner before \"Send answer\"; button and checkbox disabled and aria-busy until the answer lands. No 0.6 fade."
+    "note": "Spinner before \"Allow\"; button and checkbox disabled and aria-busy until the answer lands. No 0.6 fade."
   },
   {
     "id": "B3-error",
@@ -37,7 +37,7 @@
     "file": "B4-outcomes.html",
     "w": 402,
     "h": 1680,
-    "note": "Full-length capture (402x1640) of a scrolled thread: the three decided outcomes stacked across days, outcome lines unchanged. No controls once decided."
+    "note": "Full-length capture (402x1680) of a scrolled thread: the three decided outcomes stacked across days, outcome lines unchanged. No controls once decided."
   },
   {
     "id": "B5-removed",
@@ -45,7 +45,7 @@
     "file": "B5-removed.html",
     "w": 402,
     "h": 874,
-    "note": "Text in place of the image; the checkbox is disabled (nothing to allow); Send answer stays enabled and sends a decline."
+    "note": "Text in place of the image; the checkbox is disabled (nothing to allow); no purpose line (nothing to post); the button reads \"Don't allow\" and stays enabled."
   },
   {
     "id": "B6-image-loading",
@@ -53,6 +53,6 @@
     "file": "B6-image-loading.html",
     "w": 402,
     "h": 874,
-    "note": "180x240 skeleton in place of the image; checkbox and Send answer live."
+    "note": "180x240 skeleton in place of the image; purpose line, checkbox and \"Don't allow\" live."
   }
 ]

@@ -67,7 +67,20 @@ Review fixes in A, B and the shared kit:
   A12 keyboard up (a plain 336pt region labelled "System keyboard"; the box sits on it, the island hides) ·
   A13 message box at its 140px cap · A14 Reduce Transparency / Increase Contrast (every glass surface opaque).
 
-## Decisions to flag in review (current, after round 5)
+## Round 6 (2026-12-14, photo consent wording)
+The founder rejected the "save this image and post it to show their clients' results" line (also the live
+wording). After a look at real release forms and a marketing + PM verdict, the founder chose the line above.
+The PM's legal point: the Washington health-data law wants the purpose, where it goes and how to stop on the card
+itself, not only behind a link, so the purpose line stays. B1 is now a taller 402x1000 capture so the whole card
+shows; on a phone its top scrolls under the header.
+
+**Needed before go-live (build, not templates):**
+- The "Gardnr sharing policy" link must land somewhere real: add a "Photo sharing" anchor to the photo-sharing
+  paragraphs of src/pages/ConsumerHealthData.jsx (sections 4 and 5) and point the link there.
+- On that page, change "share nothing unless you choose Allow" (about line 127) to describe ticking the box.
+- Have a lawyer read the checkbox line, the purpose line and that policy section (with the pending legal drafts).
+
+## Decisions to flag in review (current, after round 6)
 - **Phone header:** coach avatar + name, "Your coach" (or the paused / away line) 2px under the name, the bell on
   the right (36 drawn, 44 hit area). "All reports N ›" always on its own line under it, right-aligned, 12px down.
   No client avatar (Profile is in the island). The header floats over the thread with a soft scroll edge.
@@ -76,21 +89,23 @@ Review fixes in A, B and the shared kit:
   plain see-through fill; client bubble = solid green with white text (the shared "sent" green).
 - **Fallback:** Reduce Transparency / Increase Contrast swap every glass surface for its solid version (A14).
 - Message box pinned above the island; empty Send = opaque muted (not the shipped 60% fade).
-- Radii outside the design system's three (bubbles 18 / 6, message box 22): founder still to decide.
+- Radii outside the design system's three (bubbles 18 / 6, message box 22): approved, now in docs/design-system.md.
 - Labels shipped in uppercase/faint (month names, "Needs attention", report headings, Previous/Next) drawn in
   sentence case, muted/text-dim for contrast on glass.
 - Report reader sits on a near-opaque "paper" card for long-form reading.
 - Bell sheet rows 20px side padding (shipped 16); Clear all / Done 15px in 44px targets (shipped 13px), on every
   page (founder, round 5).
 - Island drawn as shipped with four tabs (Progress, Today, Coach, Profile).
-- Photo request: one consent checkbox + "Send answer" (new words, founder OK needed).
+- Photo request (round 6, founder approved after marketing + PM review): photo, then a purpose line ("Jordan wants
+  to post this before and after to show client results, for example on Instagram or their website. You can stop
+  sharing any time in Profile › Data › Shared photos. Copies already posted stay up until Jordan removes them."),
+  then an unticked checkbox "I hereby grant Jordan permission to use these images in accordance with the
+  [Gardnr sharing policy].", then one muted button that reads "Don't allow" unticked and "Allow" ticked.
 
 ## Backlog ideas (not in the redesign)
 - Report section headings as h2/h3 instead of h5/h6 (screen-reader heading order).
 - **Tell the client when a message fails to send or the thread fails to load** (founder, round 5: a separate
   small fix after the redesign merges). Today a failed send is silent and a failed load reads "No messages yet.
   Say hello."
-- Under "You allowed this on Nov 3.", a pointer to where sharing can be stopped (Profile › Data › Shared photos)
-  (coach review).
 - Draw the longest photo-card error ("Some of these photos were removed, so there is nothing to share.") as a
   text-fit check.

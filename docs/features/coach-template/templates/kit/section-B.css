@@ -69,3 +69,11 @@
    put near-black text on the green fill in light mode. Restore the Button ink. */
 .b-card .btn-primary { color: var(--color-on-primary-fill); }
 .b-card .btn-muted { color: var(--color-text-dim); }
+/* Round 6: the purpose line sits right above the checkbox, in the dim body ink
+   (it is part of the consent, not a footnote). The policy link is green and
+   underlined inside the label: dark uses the island lens ink (5.6:1, as the
+   C back link), light keeps --color-primary. */
+.b-purpose { color: var(--color-text-dim); }
+.b-link { color: var(--color-primary); text-decoration: underline; text-underline-offset: 2px; font-weight: var(--weight-medium); }
+.t-dark .b-link { color: var(--island-lens-ink); }
+.screen.b-full { height: 1000px; --screen-h: 1000px; }
