@@ -96,7 +96,8 @@ export default defineConfig([
   // App/App/public (the Vite build, copied in by `cap sync`) and DerivedData
   // (Xcode's). Both are generated, both are gitignored, and linting them buries
   // the real findings under ~1300 errors from minified bundles.
-  globalIgnores(['dist', 'ios', 'android']),
+  // docs and .claude hold design and agent scripts, not app code.
+  globalIgnores(['dist', 'ios', 'android', 'docs', '.claude']),
   {
     files: ['**/*.{js,jsx}'],
     extends: [
