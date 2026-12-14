@@ -127,14 +127,39 @@ describe('the island (docs/features/island-glass)', () => {
     expect(index).not.toMatch(/@media \(prefers-contrast[^{]*\{\s*\.gnav-bottom/)
   })
 
-  it('fades its material with the glide and never transitions the blur (C2)', () => {
-    const base = bodiesFor(s => s === '.gnav-bottom').find(b => /transition/.test(b.body))
-    expect(base).toBeTruthy()
-    const t = base.body.match(/transition:([^;]+);/)[1]
+  it('fades its material with the glide, only once live, and never transitions the blur (C2, A-3)', () => {
+    // Not on the bare bar: a cold load of Today lands its material while the
+    // splash fades out, and the fade ran on past it. NavBar adds .is-live
+    // once the lens has glided.
+    expect(bodiesFor(s => s === '.gnav-bottom').some(b => /transition/.test(b.body))).toBe(false)
+    const live = bodiesFor(s => s === '.gnav-bottom.is-live')
+    expect(live).toHaveLength(1)
+    const t = live[0].body.match(/transition:([^;]+);/)[1]
     expect(t).toMatch(/background-color 380ms var\(--ease-glide\)/)
     expect(t).toMatch(/border-color 380ms var\(--ease-glide\)/)
     expect(t).toMatch(/box-shadow 380ms var\(--ease-glide\)/)
-    for (const b of island) expect(b.body, b.sel).not.toMatch(/transition[^;]*(filter|all)/)
+    for (const b of [...island, ...live]) expect(b.body, b.sel).not.toMatch(/transition[^;]*(filter|all)/)
+  })
+
+  it('a hold on a tab shows no link preview, callout or text selection (D-1, C-5)', () => {
+    const bar = bodiesFor(s => s === '.gnav-bottom').map(b => b.body).join('\n')
+    expect(bar).toMatch(/-webkit-touch-callout:\s*none/)
+    expect(bar).toMatch(/-webkit-user-select:\s*none/)
+    expect(bar).toMatch(/(^|[\s;])user-select:\s*none/)
+    expect(bodiesFor(s => s === '.gnav-tab').map(b => b.body).join('\n')).toMatch(/-webkit-user-drag:\s*none/)
+  })
+
+  it('the lens is concentric with the bar: capsules, and no bar padding to break the inset', () => {
+    const bar = bodiesFor(s => s === '.gnav-bottom').map(b => b.body).join('\n')
+    expect(bar).toMatch(/border-radius:\s*999px/)
+    expect(bar).not.toMatch(/(^|[\s;])padding:/)
+    expect(bodiesFor(s => s === '.gnav-selector-fill')[0].body).toMatch(/border-radius:\s*999px/)
+  })
+
+  it('sets the tab content 1px high, so descenders clear the lens bottom rim (B-2)', () => {
+    const tab = bodiesFor(s => s === '.gnav-tab').find(b => /min-height/.test(b.body)).body
+    expect(tab).toMatch(/padding: 3px 4px 5px;/)
+    expect(tab).toMatch(/min-height: 48px;/)
   })
 
   it('uses the shadow token and a top-lit edge in glass only (C5)', () => {
@@ -186,19 +211,44 @@ describe('the island (docs/features/island-glass)', () => {
     expect(ink.every(b => /var\(--island-lens-ink\)|Highlight/.test(b.body))).toBe(true)
   })
 
-  it('C9: the lens lifts only for the held ACTIVE tab, and not under reduced motion', () => {
+  it('C9: the lens lifts only for the held ACTIVE tab, on `scale`, and not under reduced motion', () => {
     const lift = bodiesFor(s => s === '.gnav-bottom:has(.gnav-tab.active:active) .gnav-selector-fill')
-    expect(lift[0].body).toMatch(/transform: scale\(1\.05, 1\.07\)/)
+    // Its own property, so it composes with the stretch's transform (C-3).
+    expect(lift[0].body).toMatch(/(^|[\s;])scale: 1\.05 1\.07;/)
+    expect(lift[0].body).not.toMatch(/transform/)
     expect(lift[0].body).toMatch(/var\(--island-lens-bg-lift\)/)
     expect(lift[0].body).toMatch(/transition-duration: 120ms/)
-    expect(index).toMatch(/:root\[data-motion="reduced"\] \.gnav-bottom:has\(\.gnav-tab\.active:active\) \.gnav-selector-fill \{ transform: none; \}/)
-    expect(index).toMatch(/:root:not\(\[data-motion="full"\]\) \.gnav-bottom:has\(\.gnav-tab\.active:active\) \.gnav-selector-fill \{ transform: none; \}/)
+    expect(bodiesFor(s => s === '.gnav-selector-fill')[0].body).toMatch(/transition: scale 260ms var\(--ease-glide\)/)
+    expect(index).toMatch(/:root\[data-motion="reduced"\] \.gnav-bottom:has\(\.gnav-tab\.active:active\) \.gnav-selector-fill \{ scale: none; \}/)
+    expect(index).toMatch(/:root:not\(\[data-motion="full"\]\) \.gnav-bottom:has\(\.gnav-tab\.active:active\) \.gnav-selector-fill \{ scale: none; \}/)
   })
 
-  it('C9: the stretch keyframes keep the 18% peak and 60% settle, lifting the glass at the peak', () => {
+  it('without :has() the active tab keeps its press: lift and no-press sit behind one @supports (C-7)', () => {
+    expect(index).toMatch(/@supports selector\(:has\(\*\)\) \{\s*\.gnav-bottom:has\(\.gnav-tab\.active:active\) \.gnav-selector-fill \{[^}]*\}[\s\S]*?\.gnav-tab\.active:active \.gnav-tab-pill \{ transform: none; \}\s*\}/)
+    // and nowhere outside it
+    expect(index.match(/\.gnav-tab\.active:active \.gnav-tab-pill \{ transform: none; \}/g)).toHaveLength(1)
+  })
+
+  it('the stretch is shape only: 18% peak, settled by 60%, no colour in travel (Q7, C-4)', () => {
     const kf = index.match(/@keyframes gnav-lens-stretch \{([\s\S]*?)\n\}/)[1]
-    expect(kf).toMatch(/18%\s*\{ transform: scaleX\(1\.10\); background-color: var\(--island-lens-bg-lift\)/)
-    expect(kf).toMatch(/60%, 100% \{ transform: scaleX\(1\)/)
+    expect(kf).toMatch(/18%\s*\{ transform: scaleX\(1\.10\); \}/)
+    expect(kf).toMatch(/60%, 100% \{ transform: scaleX\(1\); \}/)
+    expect(kf).not.toMatch(/color/)
+  })
+
+  it('forced colours keeps the lens Canvas through the stretch, and beats the opaque bar rule (C-1, C-6)', () => {
+    const fc = index.match(/@media \(forced-colors: active\) \{([\s\S]*?)\n\}/)[1]
+    // The keyframes carry no colour, so nothing paints the lens green mid-glide.
+    expect(index.match(/@keyframes gnav-lens-stretch \{([\s\S]*?)\n\}/)[1]).not.toMatch(/background|border|color/)
+    expect(fc).toMatch(/\.gnav-selector-fill \{[^}]*forced-color-adjust: none;[^}]*background: Canvas;/)
+    // data-transparency is always "reduced" under forced colours: (0,3,0), later in source.
+    expect(fc).toMatch(/\.gnav-bottom,\s*:root\[data-transparency="reduced"\] \.gnav-bottom \{/)
+    expect(index.indexOf('@media (forced-colors: active) {')).toBeGreaterThan(index.indexOf(':root[data-transparency="reduced"] .gnav-bottom {'))
+  })
+
+  it('the light lens rim is a white lit edge, like every other light glass edge (B-1)', () => {
+    const light = bodiesFor(s => s === ':root[data-theme="light"]').map(b => b.body).join('\n')
+    expect(light).toMatch(/--island-lens-rim: rgba\(255, 255, 255, 0\.60\);/)
   })
 
   it('keeps the global link hover rules off the tabs, at their old specificity', () => {

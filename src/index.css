@@ -316,7 +316,9 @@
   --shadow-island: 0 8px 24px -6px rgba(16, 24, 40, 0.20), 0 1px 3px rgba(16, 24, 40, 0.08);
   --island-lens-bg: rgba(34, 197, 94, 0.20);
   --island-lens-bg-lift: rgba(34, 197, 94, 0.28);
-  --island-lens-rim: rgba(22, 101, 52, 0.18);
+  /* White, like every other glass edge in light (B-1): a dark-green stroke
+     read as an outline round a pill, with a hard seam at the shoulders. */
+  --island-lens-rim: rgba(255, 255, 255, 0.60);
   --island-lens-rim-top: rgba(255, 255, 255, 0.85);
   --island-lens-rim-top-lift: rgba(255, 255, 255, 1);
   --island-lens-highlight: inset 0 6px 10px -6px rgba(255, 255, 255, 0.55);
@@ -350,10 +352,12 @@
 }
 
 /* The lens under Reduce Transparency / Increase Contrast / forced colours
-   (island-glass C9): flat opaque green (the tint flattened over
-   --color-surface), the strong border as its rim, no highlight, no shadow,
-   no colour lift. Overrides the same tokens, so the press and stretch rules
-   follow by themselves. After the theme blocks: source order decides. */
+   (island-glass C9): flat opaque green, the strong border as its rim, no
+   highlight, no shadow, no colour lift. Light: the rest tint (.20) flattened
+   over --color-surface. Dark: the lift tint (.22) flattened, deliberately
+   above the .16 rest: at .16 the strong rim vanishes (1.01:1) and the lens
+   barely leaves the bar. Overrides the same tokens, so the press rule follows
+   by itself. After the theme blocks: source order decides. */
 :root[data-transparency="reduced"] {
   --island-lens-bg: #173b24;
   --island-lens-bg-lift: #173b24;
@@ -1944,16 +1948,29 @@ nav a:where(:not(.gnav-tab)):hover {
      float ambiguously in it. Tokenized per theme: the old literal was tuned
      for light and vanished on dark (island-glass C5). */
   box-shadow: var(--shadow-island);
-  /* The material changes WITH the glide, not a frame before it (C2): leaving
-     or entering Today fades fill, edge and shadow over the selector's 380ms.
-     backdrop-filter is deliberately absent: it is the same in every mode, and
-     nothing animates into or out of blur. Reduced motion zeroes this, so the
-     change is instant. */
+  /* So an active tab's pill cannot paint outside the rounded container. */
+  overflow: hidden;
+  /* A hold on the bar shows the lens lift, not a link preview or a text
+     selection (D-1, C-5): the WKWebView (Capacitor leaves allowsLinkPreview
+     on) and Safari open the tab link's preview or callout after ~0.5s, which
+     cancels :active, and a held label got selection handles. Same as
+     .long-pressable. A tap still navigates. */
+  -webkit-touch-callout: none;
+  -webkit-user-select: none;
+  user-select: none;
+}
+/* The material changes WITH the glide, not a frame before it (C2): leaving
+   or entering Today fades fill, edge and shadow over the selector's 380ms.
+   Only once the lens has glided (NavBar adds .is-live on the first tab
+   change): on a cold load of Today the material lands while the launch
+   splash fades out, and a fade there ran on past the splash (A-3).
+   backdrop-filter is deliberately absent: it is the same in every mode, and
+   nothing animates into or out of blur. Reduced motion zeroes this, so the
+   change is instant. */
+.gnav-bottom.is-live {
   transition: background-color 380ms var(--ease-glide),
               border-color 380ms var(--ease-glide),
               box-shadow 380ms var(--ease-glide);
-  /* So an active tab's pill cannot paint outside the rounded container. */
-  overflow: hidden;
 }
 /* Sized to its contents, not to a round number. The pill (28) + the gap (2)
    + the label's line (~14) + 6 top and bottom is 56px, which is what a tab
@@ -1969,7 +1986,10 @@ nav a:where(:not(.gnav-tab)):hover {
   justify-content: center;
   gap: 1px;
   min-height: 48px;
-  padding: 4px 4px;
+  /* Content 1px high (B-2): with 4px 4px the descenders of Progress and Today
+     touched the lens's bottom rim (0.67px clear, 4.67 at the top) and the
+     label's forced-colours backplate covered half the Highlight ring. */
+  padding: 3px 4px 5px;
   color: var(--color-muted);
   text-decoration: none;
   /* The colour arrives WITH the lens (C4). CSS takes the transition from the
@@ -1977,6 +1997,7 @@ nav a:where(:not(.gnav-tab)):hover {
      with the 380ms glide instead of turning green before the lens is there. */
   transition: color 160ms ease;
   -webkit-tap-highlight-color: transparent;
+  -webkit-user-drag: none;
 }
 .gnav-tab.active { transition: color 300ms var(--ease-glide); }
 .gnav-tab .gnav-mitem-icon { color: currentColor; flex: 0 0 auto; }
@@ -2032,25 +2053,29 @@ nav a:where(:not(.gnav-tab)):hover {
   border-top-color: var(--island-lens-rim-top);
   box-shadow: var(--island-lens-highlight), var(--island-lens-shadow);
   transform-origin: 50% 50%;
-  /* Release: settle back on the glide curve. */
-  transition: transform 260ms var(--ease-glide),
+  /* Release: settle back on the glide curve. The lift is on `scale`, its
+     own property, so it composes with the stretch's transform (C-3). */
+  transition: scale 260ms var(--ease-glide),
               background-color 260ms var(--ease-glide),
               border-top-color 260ms var(--ease-glide);
 }
 /* The droplet lifts while the ACTIVE tab is held: larger, brighter, a
    stronger rim. Pressing another tab keeps its own .94 pill press (C7) and
    the lens answers by gliding on release. :has() is iOS 15.4+ / Chrome 105+;
-   below that there is simply no lift. */
-.gnav-bottom:has(.gnav-tab.active:active) .gnav-selector-fill {
-  transform: scale(1.05, 1.07);
-  background-color: var(--island-lens-bg-lift);
-  border-top-color: var(--island-lens-rim-top-lift);
-  transition-duration: 120ms;
-  transition-timing-function: ease-out;
+   below that the active tab keeps the plain .94 press instead (C-7), so
+   both rules sit behind the same @supports. */
+@supports selector(:has(*)) {
+  .gnav-bottom:has(.gnav-tab.active:active) .gnav-selector-fill {
+    scale: 1.05 1.07;
+    background-color: var(--island-lens-bg-lift);
+    border-top-color: var(--island-lens-rim-top-lift);
+    transition-duration: 120ms;
+    transition-timing-function: ease-out;
+  }
+  /* The glyph under the droplet holds still rather than shrinking against a
+     growing lens. */
+  .gnav-tab.active:active .gnav-tab-pill { transform: none; }
 }
-/* The glyph under the droplet holds still rather than shrinking against a
-   growing lens. */
-.gnav-tab.active:active .gnav-tab-pill { transform: none; }
 /* Gliding, on the curve the sheets and pushed pages use. A touch over a
    third of a second: long enough to read as travel from one tab to the
    next, short enough that a quick second tap never waits on it. */
@@ -2063,17 +2088,21 @@ nav a:where(:not(.gnav-tab)):hover {
    lands (QA Q6: a 40% peak landed first and read as a wobble). The
    web stand-in for iOS's morph. 10% on a ~81px lens is ~8px, and the 21px
    corners go to ~23 by 21 at the peak, which still reads round. NavBar
-   remounts the fill on each tab change to replay it; never on first paint
-   or under the launch splash. Off under reduced motion (below). */
+   remounts the fill on each tab change to replay it; never on first paint,
+   under the launch splash, or again when the bar remounts (C-2). Off under
+   reduced motion (below). */
 .gnav-selector-fill.is-stretching {
   animation: gnav-lens-stretch 380ms ease-in-out;
 }
-/* At the peak the glass also lifts (C9), so the lens reads as a droplet in
-   motion and settles before it lands. */
+/* Shape only (Q7): the glass keeps its colour in travel. A tint lift at the
+   peak sat under a half-faded label (dark, 4.13:1 at 320) and cannot be
+   seen at speed; the lift belongs to the held tab. Transform-only, so it
+   runs on the compositor (C-4), and forced colours keeps the lens Canvas
+   (C-1). */
 @keyframes gnav-lens-stretch {
-  0%   { transform: scaleX(1);    background-color: var(--island-lens-bg);      border-top-color: var(--island-lens-rim-top); }
-  18%  { transform: scaleX(1.10); background-color: var(--island-lens-bg-lift); border-top-color: var(--island-lens-rim-top-lift); }
-  60%, 100% { transform: scaleX(1); background-color: var(--island-lens-bg); border-top-color: var(--island-lens-rim-top); }
+  0%        { transform: scaleX(1); }
+  18%       { transform: scaleX(1.10); }
+  60%, 100% { transform: scaleX(1); }
 }
 /* Reduced motion: no stretch, and no press scale either (the global rule
    only zeroes the duration, which would make the press an instant jump).
@@ -2081,12 +2110,12 @@ nav a:where(:not(.gnav-tab)):hover {
 @media (prefers-reduced-motion: reduce) {
   :root:not([data-motion="full"]) .gnav-selector-fill.is-stretching { animation: none; }
   :root:not([data-motion="full"]) .gnav-tab:active .gnav-tab-pill { transform: none; }
-  :root:not([data-motion="full"]) .gnav-bottom:has(.gnav-tab.active:active) .gnav-selector-fill { transform: none; }
+  :root:not([data-motion="full"]) .gnav-bottom:has(.gnav-tab.active:active) .gnav-selector-fill { scale: none; }
 }
 :root[data-motion="reduced"] .gnav-selector-fill.is-stretching { animation: none; }
 :root[data-motion="reduced"] .gnav-tab:active .gnav-tab-pill { transform: none; }
 /* The colour lift on press stays (instant): a colour change is not motion. */
-:root[data-motion="reduced"] .gnav-bottom:has(.gnav-tab.active:active) .gnav-selector-fill { transform: none; }
+:root[data-motion="reduced"] .gnav-bottom:has(.gnav-tab.active:active) .gnav-selector-fill { scale: none; }
 :root[data-theme="light"] .gnav-bottom {
   background-color: rgba(251, 252, 251, 0.82);
   background-color: color-mix(in srgb, var(--color-surface) 82%, transparent);
@@ -2122,7 +2151,11 @@ nav a:where(:not(.gnav-tab)):hover {
    sits inside the lens (option B), and a wash under it would cut its
    contrast. */
 @media (forced-colors: active) {
-  .gnav-bottom {
+  /* The second selector (0,3,0, later in source) beats the opaque rule:
+     forced colours always sets data-transparency="reduced" (C-6). The first
+     keeps the case with no script. */
+  .gnav-bottom,
+  :root[data-transparency="reduced"] .gnav-bottom {
     -webkit-backdrop-filter: none;
     backdrop-filter: none;
     background: Canvas;
@@ -2137,7 +2170,7 @@ nav a:where(:not(.gnav-tab)):hover {
     border: 0;
     box-shadow: inset 0 0 0 2px Highlight;
   }
-  .gnav-bottom:has(.gnav-tab.active:active) .gnav-selector-fill { background: Canvas; transform: none; }
+  .gnav-bottom:has(.gnav-tab.active:active) .gnav-selector-fill { background: Canvas; scale: none; }
 }
 /* The bar is the selector's frame; the tabs paint over it. */
 .gnav-bottom { isolation: isolate; }
