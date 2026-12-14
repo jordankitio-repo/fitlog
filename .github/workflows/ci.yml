@@ -63,7 +63,7 @@ jobs:
 
       - uses: supabase/setup-cli@v1
         with:
-          version: latest
+          version: 3.6.0 # pinned: "latest" asks the GitHub API on every run and gets rate-limited
 
       # The same script used locally, so CI cannot drift from what a developer
       # runs. EXCLUDES is overridden to KEEP edge-runtime, functions and
