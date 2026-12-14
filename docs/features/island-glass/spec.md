@@ -1,5 +1,7 @@
 # Island glass and motion: spec
 
+> **2026-12-13, PM (sign-off):** the founder later chose option B (capsule bar and lens), the glide stretch (peak 18%, settle 60%) and the C9 green tinted glass lens (`design-spec.md` §9). The "option A" and "Q2 out" lines below are superseded. AC 8 is N/A under B. Read AC 9 as "the arriving colour transition runs at least 250ms". Results are in `signoff.md`.
+
 PM, 2026-12-13. Source: founder ask "review/update the liquid glass design and animation on the floating island menu". Design input: `design-spec.md` (designer, same day). This spec adds acceptance criteria and the required changes from PM review. It does not restate the design spec.
 
 ## Problem
