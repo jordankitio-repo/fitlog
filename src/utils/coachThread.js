@@ -38,5 +38,15 @@ export function threadRows(items) {
     lastDay = day
     lastSender = sender
   }
+  // The other half of a run: does the NEXT row continue this one? Set from the
+  // data so the bubble's joined corners never depend on what the DOM puts
+  // between two messages (a "Read" receipt can sit inside a run), and so no
+  // :has() or sibling selector is needed (iOS 15.0 lacks :has()). `cont` is
+  // "joins the row above"; `joinsNext` is "the row below joins this one".
+  for (let i = 0; i < out.length; i++) {
+    const row = out[i]
+    if (row.kind === 'day') continue
+    row.joinsNext = Boolean(out[i + 1]?.cont)
+  }
   return out
 }
