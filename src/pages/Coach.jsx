@@ -2,13 +2,14 @@ import { Fragment, useState, useEffect, useLayoutEffect, useCallback, useRef, us
 import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { supabase } from '../supabase'
 import Avatar from '../components/Avatar'
-import Button from '../components/Button'
 import Modal from '../components/Modal'
 import PushPanel from '../components/PushPanel'
 import EmptyState from '../components/EmptyState'
 import Skeleton from '../components/Skeleton'
-import { Icon, Textarea } from '../components/ui'
+import NotificationCenter from '../components/NotificationCenter'
+import { Icon } from '../components/ui'
 import { useMediaQuery } from '../hooks/useMediaQuery'
+import { useKeyboardInset } from '../hooks/useKeyboardInset'
 import { useTabReturn, TabActiveContext } from '../hooks/useTabReturn'
 import { revealWhenReady } from '../utils/quickActions'
 import { refreshNotifications } from '../utils/notifyRefresh'
@@ -19,6 +20,7 @@ import { fetchShareRequests } from '../utils/photoShare'
 import PhotoShareCard from '../components/PhotoShareCard'
 import { fetchMessageWindow, refreshSize, growSize, hasOlderMessages } from '../utils/messageThread'
 import { dayStamp, relativeTime } from '../utils/relativeTime'
+import './coach.css'
 
 // The client's ONE coach surface.
 //
@@ -67,33 +69,37 @@ function ThreadReport({ report, onOpen }) {
   return (
     <button
       type="button"
-      className="coach-msg coach-report ds-control"
+      className="ct-report ds-control"
       onClick={() => onOpen(report.id)}
     >
-      <span className="coach-report-body">
+      <span className="ct-report-body">
         {/* The head uses the card's WIDTH: eyebrow and state at the left, date
             at the right. Stacked, these were three short lines in a wide
             column, which is a phone card wearing a desktop's space. */}
-        <span className="coach-report-head">
-          <span className="coach-report-kind">Weekly report</span>
+        <span className="ct-report-head">
+          <span className="ct-report-kind">Weekly report</span>
           {/* C1 plain text. Green per B3's "routine, it piles up", NOT grey:
               grey shared --color-muted with the eyebrow beside it, so it read
-              as part of the label rather than as a state. See
-              .coach-report-unread in index.css. */}
-          {!report.read_at && <span className="coach-report-unread">Unread</span>}
+              as part of the label rather than as a state. */}
+          {!report.read_at && <span className="ct-report-unread">Unread</span>}
         </span>
         {/* The subject, when there is one. A report written before subjects
             existed does NOT fall back to its date here: the card already ends
             with that date, and "Report Sep 10" above "Sep 10" is the same fact
             twice. The archive's row needs the fallback because a row has no
             other lead element; this card has the eyebrow and the lead. */}
-        {report.subject && <span className="coach-report-title">{report.subject}</span>}
-        {lead && <span className="coach-report-lead">{lead}</span>}
+        {report.subject && <span className="ct-report-title">{report.subject}</span>}
+        {lead && <span className="ct-report-lead">{lead}</span>}
       </span>
-      <Icon name="right" size={16} style={{ color: 'var(--color-faint)' }} />
+      <Icon name="right" size={16} className="ct-report-chev" />
     </button>
   )
 }
+
+// The message box's height limits (one line to its cap; it scrolls inside
+// past that). 44 = 22px line + 10 + 10 padding + the 1px edges.
+const FIELD_MIN = 44
+const FIELD_MAX = 140
 
 export default function Coach({ profile, archiveOpen = false }) {
   const navigate = useNavigate()
@@ -317,31 +323,150 @@ export default function Coach({ profile, archiveOpen = false }) {
     fetchThread(refreshSize(messageCount))
   }, [sheetReportId]) // eslint-disable-line react-hooks/exhaustive-deps
 
+  // ---- The page's own layout signals (Coach redesign) ---------------------
+  // On a phone the header floats over the thread and the message box is
+  // pinned over it, so the thread pads itself by their MEASURED heights
+  // (--ct-head-h, --ct-composer-h on .coach-main): a three-line name, the
+  // stacked paused line or a draft growing to its cap never hides a message.
+  // Also measured: whether the coach's name wraps, which top-aligns the
+  // avatar and the bell to it (.is-long) instead of centring them.
+  const mainRef = useRef(null)
+  const headRef = useRef(null)
+  const nameRef = useRef(null)
+  const composerRef = useRef(null)
+  const composerH = useRef(0)
+  const [nameWraps, setNameWraps] = useState(false)
+  const railedNow = wide && reportCount >= RAIL_MIN_REPORTS
+  useLayoutEffect(() => {
+    const main = mainRef.current
+    if (!main || typeof ResizeObserver === 'undefined') return undefined
+    const atNewest = () => {
+      const el = msgsRef.current
+      return !el || el.scrollHeight - el.scrollTop - el.clientHeight < 48
+    }
+    const measure = () => {
+      const head = headRef.current
+      const comp = composerRef.current
+      const name = nameRef.current
+      if (head) main.style.setProperty('--ct-head-h', `${head.offsetHeight}px`)
+      if (comp && comp.offsetHeight) {
+        const h = comp.offsetHeight
+        const grew = composerH.current && h !== composerH.current
+        const pinned = atNewest()
+        composerH.current = h
+        main.style.setProperty('--ct-composer-h', `${h}px`)
+        // The box grew (or shrank) under a reader who was at the newest
+        // message: keep them there.
+        if (grew && pinned) requestAnimationFrame(toNewest)
+      }
+      // One line of the 28px name is ~32px; two are ~64.
+      if (name) setNameWraps(name.offsetHeight > 44)
+    }
+    const ro = new ResizeObserver(measure)
+    ;[headRef, composerRef, nameRef].forEach(r => { if (r.current) ro.observe(r.current) })
+    measure()
+    return () => ro.disconnect()
+  }, [threadLoaded, noCoach, railedNow, reportId, toNewest])
+
+  // The message box grows with what is typed, one 22px line at a time, from
+  // 44 to its 140 cap, then scrolls inside. Measured rather than
+  // `field-sizing: content`, which older iOS WebKit ignores (architecture F1).
+  useLayoutEffect(() => {
+    const el = composeRef.current
+    if (!el) return
+    el.style.height = 'auto'
+    const full = el.scrollHeight + 2
+    el.style.height = `${Math.max(FIELD_MIN, Math.min(FIELD_MAX, full))}px`
+    el.style.overflowY = full > FIELD_MAX ? 'auto' : 'hidden'
+  }, [draft, threadLoaded, noCoach])
+
+  // Typing on a phone: lift the box onto the keyboard (--kb-inset, the Add
+  // food sheet's proven inset) and keep the newest message in view as the
+  // visible area changes. The island is fixed to the layout viewport, so the
+  // keyboard covers it, as iOS does.
+  const [typing, setTyping] = useState(false)
+  useKeyboardInset(phone && typing)
+  useEffect(() => {
+    const vv = typeof window !== 'undefined' ? window.visualViewport : null
+    if (!phone || !typing || !vv) return undefined
+    vv.addEventListener('resize', toNewest)
+    return () => vv.removeEventListener('resize', toNewest)
+  }, [phone, typing, toNewest])
+
+  // A sheet over this page (the bell, a report on a tablet-width sheet): on a
+  // phone the pinned box steps out, hidden and inert, so it never reads
+  // through the .90 sheet (design-review 12). Sheets portal to <body>, so
+  // their layer appearing there is the signal.
+  const [covered, setCovered] = useState(false)
+  useEffect(() => {
+    if (!phone || !tabActive || typeof MutationObserver === 'undefined') return undefined
+    const check = () => setCovered(Boolean(document.querySelector('body > .sheet-layer')))
+    check()
+    const mo = new MutationObserver(check)
+    mo.observe(document.body, { childList: true })
+    return () => mo.disconnect()
+  }, [phone, tabActive])
+  const sheetUp = phone && tabActive && covered
+
+  const coachFirstName = coach?.full_name?.split(' ')[0]
+  // The bell lives in this title row on a phone (no top bar on this tab,
+  // utils/pageChrome). Mounted only while this tab is on screen:
+  // NotificationCenter fetches on mount, and a copy in the hidden kept tab
+  // would double the requests (as Progress does).
+  const bell = phone && tabActive ? (
+    <div className="ct-head-utils">
+      <NotificationCenter profile={profile} />
+    </div>
+  ) : null
+
   if (noCoach) {
     return (
-      <div className="page-fade-in">
-        <h1>Coach</h1>
-        <EmptyState
-          title="No coach connected"
-          description="Messages and reports from your coach will appear here."
-        />
+      <div className="coach-shell">
+        <div className="coach-main" ref={mainRef}>
+          <div className="page-fade-in ct-page is-plain">
+            <header className="ct-plain-head">
+              <h1 className="ct-plain-title">Coach</h1>
+              {bell}
+            </header>
+            <div className="ct-card">
+              <EmptyState
+                title="No coach connected"
+                description="Messages and reports from your coach will appear here."
+              />
+            </div>
+          </div>
+        </div>
       </div>
     )
   }
 
   // The shape of the page to come: the coach's header, a few messages on
-  // alternating sides, and the composer.
+  // alternating sides, and the message box.
   if (!threadLoaded) {
     return (
-      <div className="page-fade-in" style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-16)' }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-12)' }}>
-          <Skeleton width="44px" height="44px" borderRadius="50%" />
-          <Skeleton width="160px" height="22px" />
+      <div className="coach-shell">
+        <div className="coach-main" ref={mainRef}>
+          <div className="page-fade-in ct-page">
+            <header className="ct-head" ref={headRef}>
+              <span className="ct-head-avatar"><Skeleton width="44px" height="44px" borderRadius="50%" /></span>
+              <span className="ct-head-skel">
+                <Skeleton width="160px" height="22px" />
+                <Skeleton width="96px" height="13px" />
+              </span>
+              {bell}
+            </header>
+            <div className="ct-thread">
+              <div className="ct-msgs is-skeleton" aria-hidden="true">
+                {['70%', '55%', '80%', '45%'].map((w, i) => (
+                  <Skeleton key={i} width={w} height="56px" />
+                ))}
+              </div>
+              <div className="ct-compose" ref={composerRef}>
+                <Skeleton height="44px" borderRadius="999px" />
+              </div>
+            </div>
+          </div>
         </div>
-        {['70%', '55%', '80%', '45%'].map((w, i) => (
-          <Skeleton key={i} width={w} height="56px" style={{ alignSelf: i % 2 ? 'flex-end' : 'flex-start' }} />
-        ))}
-        <Skeleton height="44px" />
       </div>
     )
   }
@@ -356,7 +481,7 @@ export default function Coach({ profile, archiveOpen = false }) {
   // this cannot be a count alone: the element still mounts, and a phone was
   // both running the archive's query behind a hidden sidebar AND suppressing
   // the modal that was its only way to reach the same list.
-  const railed = wide && reportCount >= RAIL_MIN_REPORTS
+  const railed = railedNow
   // On a phone every report is pushed: its card and its list row both carry
   // a chevron. A link straight to /reports/:id lands the same way.
   const pushedReport = phone && Boolean(sheetReportId || reportId)
@@ -376,6 +501,19 @@ export default function Coach({ profile, archiveOpen = false }) {
   const lastMineRead = [...items].reverse()
     .find(it => it.message && it.message.sender_id === profile?.id && it.message.read_at)?.key
 
+  // Paused by the coach, or the coach's plan lapsed a while ago: said under
+  // their name, where the client looks for who their coach is and what is
+  // going on. Messages still send and wait for them; the client's own logging
+  // is untouched. Same line as "Your coach", because it answers the same
+  // question: why isn't my coach answering? The longer lines stack the header
+  // (.is-stack: avatar and bell top-aligned), from the data, not :has().
+  const status = coachAway
+    ? "Your coach's Gardnr account is paused. Messages will wait for them, and your logging carries on as normal."
+    : pausedUntil
+    ? `Coaching paused until ${new Date(pausedUntil + 'T00:00:00').toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}`
+    : 'Your coach'
+  const stacked = coachAway || Boolean(pausedUntil)
+
   return (
     <div className={`coach-shell${railed ? ' coach-shell--railed' : ''}`}>
       {railed && (
@@ -387,124 +525,131 @@ export default function Coach({ profile, archiveOpen = false }) {
           <ReportArchive profile={profile} activeId={reportId} />
         </aside>
       )}
-      <div className="coach-main">
+      <div className="coach-main" ref={mainRef}>
         {reportId && railed ? (
           <ReportReader inPane />
         ) : (
-        <div className="page-fade-in coach-page">
-          <div className="coach-head">
-            <Avatar url={coach?.avatar_url} name={coach?.full_name || 'Coach'} size={44} />
-            <div>
-              <h1 style={{ margin: 0 }}>{coach?.full_name || 'Your coach'}</h1>
-              {/* Paused by the coach: said under their name, where the client
-                  looks for who their coach is and what is going on. */}
-              <p style={{ margin: 0, fontSize: 'var(--text-sm)', color: 'var(--color-muted)' }}>
-                {/* The coach's plan lapsed a while ago. Messages still send
-                    and wait for them; the client's own logging is untouched.
-                    Same muted line as the pause, because it answers the same
-                    question: why isn't my coach answering? */}
-                {coachAway
-                  ? "Your coach's Gardnr account is paused. Messages will wait for them, and your logging carries on as normal."
-                  : pausedUntil
-                  ? `Coaching paused until ${new Date(pausedUntil + 'T00:00:00').toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}`
-                  : 'Your coach'}
-              </p>
-            </div>
-            {/* The archive is a destination, not a channel. Same shape as the
-                "Show older reports" control it leads to: label, muted count, the
-                one forward glyph. Rendered whenever there is a report to find, so
-                the only route to that page is never conditional on a threshold. */}
+        <div className="page-fade-in ct-page">
+          <header ref={headRef} className={`ct-head${stacked ? ' is-stack' : ''}${nameWraps ? ' is-long' : ''}`}>
+            <span className="ct-head-avatar">
+              <Avatar url={coach?.avatar_url} name={coach?.full_name || 'Coach'} size={44} />
+            </span>
+            <h1 ref={nameRef} className="ct-head-name">{coach?.full_name || 'Your coach'}</h1>
+            <p className="ct-head-status">{status}</p>
+            {bell}
+            {/* The archive is a destination, not a channel: label, muted count,
+                the one forward glyph. Rendered whenever there is a report to
+                find, so the only route to that page is never conditional on a
+                threshold (the rail hides it at 1024 and up, in CSS). */}
             {reportCount > 0 && (
-              <Link to="/coach?sheet=reports" className="ds-disclosure ds-control coach-head-link">
+              <Link to="/coach?sheet=reports" className="ct-chip ct-head-chip ds-control">
                 <span>All reports</span>
-                <span className="tnum" style={{ color: 'var(--color-muted)', fontWeight: 'var(--weight-normal)' }}>
-                  {reportCount}
-                </span>
+                <span className="tnum ct-chip-count">{reportCount}</span>
                 <Icon name="right" size={14} />
               </Link>
             )}
-          </div>
+          </header>
 
-          <div className="coach-thread">
-            {items.length === 0 ? (
-              <p style={{ fontSize: 'var(--text-base)', color: 'var(--color-muted)', margin: 0 }}>
-                No messages yet. Say hello.
-              </p>
-            ) : (
-              <div className="coach-msgs" ref={msgsRef}>
-                {hasOlderMessages(messageTotal, messageCount) && (
-                  <button
-                    type="button"
-                    className="ds-disclosure ds-control"
-                    style={{ width: 'auto' }}
-                    onClick={loadOlder}
-                    disabled={loadingOlder}
-                  >
-                    <Icon name="up" size={14} />
-                    <span>{loadingOlder ? 'Loading…' : 'Show older messages'}</span>
-                  </button>
-                )}
-                {rows.map(row => {
-                  if (row.kind === 'day') {
-                    return <p key={row.key} className="coach-day">{dayStamp(row.at)}</p>
-                  }
-                  if (row.kind === 'photoShare') {
+          <div className="ct-thread">
+            <div className="ct-msgs" ref={msgsRef}>
+              {items.length === 0 ? (
+                <p className="ct-empty">No messages yet. Say hello.</p>
+              ) : (
+                <>
+                  {hasOlderMessages(messageTotal, messageCount) && (
+                    <button
+                      type="button"
+                      className="ct-chip ct-older ds-control"
+                      onClick={loadOlder}
+                      disabled={loadingOlder}
+                    >
+                      <Icon name="up" size={14} />
+                      <span>{loadingOlder ? 'Loading…' : 'Show older messages'}</span>
+                    </button>
+                  )}
+                  {rows.map(row => {
+                    if (row.kind === 'day') {
+                      return <p key={row.key} className="ct-day">{dayStamp(row.at)}</p>
+                    }
+                    if (row.kind === 'photoShare') {
+                      return (
+                        <PhotoShareCard
+                          key={row.key}
+                          request={row.share}
+                          coachFirstName={coachFirstName || 'Your coach'}
+                          onChange={(next) => {
+                            setItems(its => its.map(it => (it.key === row.key ? { ...it, share: next } : it)))
+                            refreshNotifications()
+                          }}
+                        />
+                      )
+                    }
+                    if (row.kind === 'report') {
+                      return (
+                        <ThreadReport
+                          key={row.key}
+                          report={row.report}
+                          onOpen={openReport}
+                        />
+                      )
+                    }
+                    const mine = row.message.sender_id === profile?.id
+                    // Run corners from the data (utils/coachThread), never
+                    // from selectors: a receipt can sit inside a run.
+                    const cls = `ct-bubble${mine ? ' is-mine' : ''}${row.cont ? ' bubble-join-prev' : ''}${row.joinsNext ? ' bubble-join-next' : ''}`
                     return (
-                      <PhotoShareCard
-                        key={row.key}
-                        request={row.share}
-                        coachFirstName={coach?.full_name?.split(' ')[0] || 'Your coach'}
-                        onChange={(next) => {
-                          setItems(its => its.map(it => (it.key === row.key ? { ...it, share: next } : it)))
-                          refreshNotifications()
-                        }}
-                      />
+                      <Fragment key={row.key}>
+                        <div className={cls}>
+                          <p className="ct-bubble-body">{row.message.content}</p>
+                        </div>
+                        {/* OUTSIDE the bubble: the receipt is the system
+                            speaking, not the sender, and inside it the line
+                            rendered as part of what you wrote. It sits on the
+                            LAST thing you sent and nowhere else, which is where
+                            it answers the only question it can: did that land.
+                            Absent when unread, rather than a "Delivered" we do
+                            not actually track. */}
+                        {row.key === lastMineRead && (
+                          <p className="ct-receipt">Read {relativeTime(row.message.read_at)}</p>
+                        )}
+                      </Fragment>
                     )
-                  }
-                  if (row.kind === 'report') {
-                    return (
-                      <ThreadReport
-                        key={row.key}
-                        report={row.report}
-                        onOpen={openReport}
-                      />
-                    )
-                  }
-                  const mine = row.message.sender_id === profile?.id
-                  return (
-                    <Fragment key={row.key}>
-                      <div className={`coach-msg${mine ? ' coach-msg-mine' : ''}${row.cont ? ' coach-msg-cont' : ''}`}>
-                        <p className="coach-msg-body">{row.message.content}</p>
-                      </div>
-                      {/* OUTSIDE the bubble: the receipt is the system
-                          speaking, not the sender, and inside it the line
-                          rendered as part of what you wrote. It sits on the
-                          LAST thing you sent and nowhere else, which is where
-                          it answers the only question it can: did that land.
-                          Absent when unread, rather than a "Delivered" we do
-                          not actually track. */}
-                      {row.key === lastMineRead && (
-                        <p className="coach-receipt">Read {relativeTime(row.message.read_at)}</p>
-                      )}
-                    </Fragment>
-                  )
-                })}
-                <div ref={endRef} />
-              </div>
-            )}
-            <div className="coach-compose">
-              <Textarea
+                  })}
+                </>
+              )}
+              <div ref={endRef} />
+            </div>
+            <div
+              ref={composerRef}
+              className={`ct-compose${sheetUp ? ' is-covered' : ''}`}
+              inert={sheetUp ? true : undefined}
+            >
+              <textarea
                 ref={composeRef}
+                className="ct-field"
                 value={draft}
                 onChange={(e) => setDraft(e.target.value)}
                 onKeyDown={(e) => { if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) { e.preventDefault(); send() } }}
+                onFocus={() => setTyping(true)}
+                onBlur={() => setTyping(false)}
                 rows={1}
-                placeholder={`Message ${coach?.full_name?.split(' ')[0] || 'your coach'}…`}
+                placeholder={`Message ${coachFirstName || 'your coach'}…`}
                 aria-label="Message your coach"
               />
-              <Button onClick={send} variant="primary" loading={sending} disabled={!draft.trim()} style={{ flex: '0 0 auto', minHeight: 44 }}>
+              {/* Not ui/Button: its disabled and loading states fade to 0.6,
+                  and on a phone the thread scrolls under this box, so its
+                  text would ghost through Send. Opaque muted when empty; the
+                  green with a spinner while sending (A9). */}
+              <button
+                type="button"
+                className={`ct-send ds-control${sending ? ' is-sending' : ''}`}
+                onClick={send}
+                disabled={sending || !draft.trim()}
+                aria-busy={sending || undefined}
+              >
+                {sending && <span className="ct-spinner" aria-hidden="true" />}
                 Send
-              </Button>
+              </button>
             </div>
           </div>
         </div>
