@@ -504,17 +504,22 @@
     backdrop-filter: blur(20px) saturate(180%);
   }
 
-  /* The header's soft scroll edge (round 5). Two layers, exactly as tall as
-     the header from the top of the screen to 8 below it:
+  /* The header's soft scroll edge (round 5). Two layers, from the top of the
+     screen to 16 below the header (the thread's own top padding, so the
+     first message at rest is never dimmed):
        ::before blurs (12px, no saturate: saturating the ambient left a
-                bright band where the fade thins), its own 16px mask at the
-                foot;
+                bright band where the fade thins), kept to its last 6px so
+                what fades in is already soft;
        ::after  repaints the ambient itself (same paint, same origin) as
-                the fade: 100% down to the header's top, 85% at the chip
-                row, 0 at the foot.
-     Where nothing is under the header both are invisible, so the first
-     message at rest is never dimmed. Solid (A14): the page colour, opaque,
-     down to the header's foot, no blur. */
+                the fade: 100% down to the header's top, 95% at the header's
+                foot, 0 at the edge's foot.
+     Build fix (coordinator, 2026-12-14): the template's 85%-to-0 fade ran
+     across the chip row, so on a long thread the client's solid green bubble
+     straddling the header's foot showed through as a dark band with a sharp
+     bottom edge under "All reports". The fade now happens below the header:
+     under the name and the chip content is only a blurred hint, and it
+     comes into view over the 16 under the chip. Solid (A14): the page colour,
+     opaque, down to the header's foot, no blur. */
   .ct-head::before, .ct-head::after {
     content: ''; position: absolute; z-index: -1; pointer-events: none;
     top: calc(-1 * (env(safe-area-inset-top, 0px) + var(--space-16)));
@@ -523,19 +528,19 @@
   }
   .ct-head::after { background-color: var(--color-bg); }
   :root[data-material="glass"] .ct-head::before {
-    bottom: calc(-1 * var(--space-8));
+    bottom: calc(-1 * var(--space-16));
     -webkit-backdrop-filter: blur(12px);
     backdrop-filter: blur(12px);
-    -webkit-mask-image: linear-gradient(black calc(100% - var(--space-16)), transparent);
-    mask-image: linear-gradient(black calc(100% - var(--space-16)), transparent);
+    -webkit-mask-image: linear-gradient(black calc(100% - var(--space-6)), transparent);
+    mask-image: linear-gradient(black calc(100% - var(--space-6)), transparent);
   }
   :root[data-material="glass"] .ct-head::after {
-    bottom: calc(-1 * var(--space-8));
+    bottom: calc(-1 * var(--space-16));
     background-color: var(--ambient-bg);
     background-image: var(--ambient-paint);
     background-size: 100vw 100dvh; background-position: 0 0; background-repeat: no-repeat;
-    -webkit-mask-image: linear-gradient(to bottom, black 0, black calc(env(safe-area-inset-top, 0px) + var(--space-16)), rgba(0, 0, 0, 0.85) calc(100% - 52px), transparent 100%);
-    mask-image: linear-gradient(to bottom, black 0, black calc(env(safe-area-inset-top, 0px) + var(--space-16)), rgba(0, 0, 0, 0.85) calc(100% - 52px), transparent 100%);
+    -webkit-mask-image: linear-gradient(to bottom, black 0, black calc(env(safe-area-inset-top, 0px) + var(--space-16)), rgba(0, 0, 0, 0.95) calc(100% - var(--space-16)), transparent 100%);
+    mask-image: linear-gradient(to bottom, black 0, black calc(env(safe-area-inset-top, 0px) + var(--space-16)), rgba(0, 0, 0, 0.95) calc(100% - var(--space-16)), transparent 100%);
   }
 
   /* A pushed page's frame on this no-top-bar tab: pages/reports.css. */
