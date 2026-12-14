@@ -202,8 +202,7 @@
 .screen .d-back {
   align-self: flex-start; display: inline-flex; align-items: center; gap: var(--space-8);
   min-height: 32px; padding: 0 12px 0 8px; border-radius: 999px;
-  background-color: var(--glass-card-bg);
-  border: 1px solid var(--glass-card-border); border-top-color: var(--glass-card-border-top);
+  /* fill, edge, blur, shadow: the kit's Liquid Glass control rule (round 2) */
   font-size: var(--text-sm); font-weight: var(--weight-medium); color: var(--color-text);
 }
 .d-back .icon { color: var(--color-muted); }

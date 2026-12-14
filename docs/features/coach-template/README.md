@@ -12,6 +12,14 @@ Drawn 2026-12-14 as a Claude Design canvas because Figma's Starter-plan MCP limi
 Sections: A page states (A1–A9) · B photo request card (B1–B6) · C reports list + report reader (C1–C8) ·
 D bell sheet + tablet/desktop (D1–D6).
 
+## Round 2 (2026-12-14, founder)
+- More space between the bell/avatar and the "All reports" chip (12px, was 4px).
+- Glass audit (`glass-audit.md`, liquid-glass + apple-design skills): glass only on controls that float over
+  content (bell, All reports chip, composer field + Send, island, sheets). Message bubbles, report card and photo
+  card are content: no blur. Coach bubble = plain translucent fill; client bubble = solid green, white text,
+  like a sent iMessage. Bubbles 18px corners, 6px on the joined side inside a run, no tails.
+- Bubble radii 18/6px and the field's 22px are outside the design system's three radii: founder to OK.
+
 ## Decisions to flag in review
 - Bell + the client's avatar move into the Coach title row (the phone top bar is gone on Today/Progress);
   the coach's avatar + name stay as the heading; "All reports N ›" sits beside "Your coach", or on its own line
