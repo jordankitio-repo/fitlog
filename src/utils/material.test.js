@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { readFileSync } from 'node:fs'
 import { describe, it, expect, vi, afterEach } from 'vitest'
 import { act, createElement } from 'react'
 import { createRoot } from 'react-dom/client'
@@ -193,10 +194,16 @@ describe('initTransparencyWatcher', () => {
     }
   }
 
-  it('writes the attribute at once, before any render', () => {
+  it('writes the attribute at once, synchronously on init', () => {
     const root = document.createElement('html')
     initTransparencyWatcher({ win: fakeWin(new Set(['(prefers-contrast: more)'])), root })
     expect(root.getAttribute(TRANSPARENCY_ATTR)).toBe('reduced')
+  })
+
+  it('main.jsx calls it before the first render', () => {
+    const main = readFileSync('src/main.jsx', 'utf8')
+    expect(main.indexOf('initTransparencyWatcher(')).toBeGreaterThan(-1)
+    expect(main.indexOf('initTransparencyWatcher(')).toBeLessThan(main.indexOf('createRoot('))
   })
 
   it('leaves it off with no preference, even without backdrop-filter support', () => {
