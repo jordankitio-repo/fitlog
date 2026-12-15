@@ -46,3 +46,62 @@ export function nextSelector(prev, { lens, index, launching = false }) {
 // does not replay it (island-glass C-2).
 export const stretchPlayed = (s, n) => (s ? { ...s, played: Math.max(s.played ?? 0, n) } : s)
 export const isStretching = (s) => Boolean(s) && s.stretch > (s.played ?? 0)
+
+// ---- Touch: iOS 26's tab bar (docs/features/island-touch) -----------------
+// While a finger is on the bar the lens turns to clear glass and swells; a
+// finger that slides more than DRAG_THRESHOLD px sideways drags it, centred
+// under the finger and clamped to the bar; on release it settles on the
+// nearest tab. NavBar measures and renders; the geometry lives here.
+
+// Sideways travel, in px, before a press becomes a drag. Below it a press is
+// a tap and the tab link navigates on its own.
+export const DRAG_THRESHOLD = 8
+export const isDrag = (dx, threshold = DRAG_THRESHOLD) => Math.abs(dx) > threshold
+
+// The held lens grows by the same px on every side, a droplet rather than a
+// zoom, so a wide lens (a coach's two tabs) does not balloon past the screen.
+// 42 + 2 x 5 = 52 tall: the lens sits LENS_INSET + 1 border = 4px in from the
+// bar's outer edge, so it ends 1px past the 50px bar, top, bottom and at the
+// end tabs, never clipped (the bar does not clip its children). Returned as
+// the two `scale` factors (y 52 / 42 = 1.238).
+export const LENS_SWELL = 5
+export function lensSwell(w, h, grow = LENS_SWELL) {
+  if (!(w > 0) || !(h > 0)) return { x: 1, y: 1 }
+  const r = (n) => Math.round(n * 1e6) / 1e6
+  return { x: r((w + grow * 2) / w), y: r((h + grow * 2) / h) }
+}
+
+// The dragged lens's x (padding-box px, like measureLens): centred under the
+// finger, clamped between the first and the last tab's resting lens.
+//   pointerX    the finger's clientX
+//   barLeft     the bar's getBoundingClientRect().left
+//   clientLeft  the bar's border (absolute children place from the padding box)
+//   innerWidth  the bar's clientWidth (padding box)
+//   w           the lens width
+export function dragLensX(pointerX, { barLeft, clientLeft = 0, innerWidth, w, inset = LENS_INSET }) {
+  const x = pointerX - barLeft - clientLeft - w / 2
+  const min = inset
+  const max = Math.max(min, innerWidth - inset - w)
+  return Math.min(max, Math.max(min, x))
+}
+
+// The tab whose centre is nearest the lens centre (both padding-box px). On an
+// exact tie the left tab wins. -1 when there are no tabs.
+export function nearestTab(centre, centres) {
+  let best = -1
+  let gap = Infinity
+  centres.forEach((c, i) => {
+    const d = Math.abs(c - centre)
+    if (d < gap) { gap = d; best = i }
+  })
+  return best
+}
+
+// A drag released over the tab it started from settles back with the glide
+// AND the stretch, like any travel; a release that barely moved the lens
+// (an end tab dragged outward is clamped in place) only glides, so it does
+// not wobble. A tab change gets its stretch from nextSelector instead.
+export function settleInPlace(s, dragX, minTravel = 4) {
+  if (!s || s.hidden || !Number.isFinite(dragX) || Math.abs(dragX - s.x) <= minTravel) return s
+  return { ...s, glide: true, stretch: s.stretch + 1 }
+}
