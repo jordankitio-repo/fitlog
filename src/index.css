@@ -2096,22 +2096,43 @@ nav a:where(:not(.gnav-tab)):hover {
    lift and the stretch scale it without touching the tabs (they paint above,
    z-index 1). */
 .gnav-selector-fill {
+  position: relative;
   display: block;
   width: 100%;
   height: 100%;
-  box-sizing: border-box;
   border-radius: 999px;   /* 42px tall: 21, concentric with the 25 bar (C6) */
+  transform-origin: 50% 50%;
+  /* Release: settle back on the glide curve. The swell is on `scale`, its
+     own property, so it composes with the stretch's transform (C-3). */
+  transition: scale 260ms var(--ease-glide);
+}
+/* Two layers on the fill, crossfaded by OPACITY only (island-touch glitch
+   fix, 2026-12-15): ::before is the tinted lens at rest, ::after the clear
+   glass while a finger is on the bar. Fading colours, borders and shadows on
+   one element repainted the lens on every frame inside the blurred bar,
+   which stuttered in the iPhone's web view; opacity and scale stay on the
+   compositor. */
+.gnav-selector-fill::before,
+.gnav-selector-fill::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  box-sizing: border-box;
+  border-radius: inherit;
+  transition: opacity 260ms var(--ease-glide);
+}
+.gnav-selector-fill::before {
   background-color: var(--island-lens-bg);
   border: 1px solid var(--island-lens-rim);
   border-top-color: var(--island-lens-rim-top);
   box-shadow: var(--island-lens-highlight), var(--island-lens-shadow);
-  transform-origin: 50% 50%;
-  /* Release: settle back on the glide curve. The lift is on `scale`, its
-     own property, so it composes with the stretch's transform (C-3). */
-  transition: scale 260ms var(--ease-glide),
-              background-color 260ms var(--ease-glide),
-              border-color 260ms var(--ease-glide),
-              box-shadow 260ms var(--ease-glide);
+}
+.gnav-selector-fill::after {
+  background-color: var(--island-lens-clear-bg);
+  border: 1px solid var(--island-lens-clear-rim);
+  border-top-color: var(--island-lens-clear-rim-top);
+  box-shadow: var(--island-lens-clear-shadow);
+  opacity: 0;
 }
 /* A finger on the bar (island-touch, iOS 26's tab bar): the lens turns to
    clear glass and swells, wherever on the bar the press is. NavBar sets
@@ -2123,13 +2144,11 @@ nav a:where(:not(.gnav-tab)):hover {
    Transparency swaps the clear tokens for the opaque lens (:root block). */
 .gnav-bottom.is-pressed .gnav-selector-fill {
   scale: var(--lens-swell-x, 1) var(--lens-swell-y, 1);
-  background-color: var(--island-lens-clear-bg);
-  border-color: var(--island-lens-clear-rim);
-  border-top-color: var(--island-lens-clear-rim-top);
-  box-shadow: var(--island-lens-clear-shadow);
   transition-duration: 150ms;
   transition-timing-function: ease-out;
 }
+.gnav-bottom.is-pressed .gnav-selector-fill::before { opacity: 0; transition-duration: 150ms; transition-timing-function: ease-out; }
+.gnav-bottom.is-pressed .gnav-selector-fill::after { opacity: 1; transition-duration: 150ms; transition-timing-function: ease-out; }
 /* The glyph under the lens holds still rather than shrinking against it, and
    once the press is a drag the tab it began on lets go of its press too. */
 .gnav-tab.active:active .gnav-tab-pill { transform: none; }
@@ -2144,8 +2163,11 @@ nav a:where(:not(.gnav-tab)):hover {
    jump to under the finger when the drag starts reads as a catch rather than
    a teleport; short enough that it never trails. The ink moves with it. */
 .gnav-bottom.is-dragging .gnav-selector {
-  transition: transform 120ms ease-out, width 380ms var(--ease-glide), opacity 180ms ease;
+  transition: none;
 }
+/* No transition while dragged: the lens moves by the finger's travel from
+   where it rested (NavBar), so there is no jump to smooth, and a transition
+   restarted on every move made it trail and jitter. */
 .gnav-bottom.is-dragging .gnav-tab { transition: color 120ms ease; }
 /* The liquid stretch (founder Q2, 2026-12-13): the lens widens along its
    travel and settles, over the same 380ms as the glide: peaks at 18%
@@ -2153,7 +2175,8 @@ nav a:where(:not(.gnav-tab)):hover {
    lands (QA Q6: a 40% peak landed first and read as a wobble). The
    web stand-in for iOS's morph. 10% on a ~81px lens is ~8px, and the 21px
    corners go to ~23 by 21 at the peak, which still reads round. NavBar
-   remounts the fill on each tab change to replay it; never on first paint,
+   adds .is-stretching on each tab change and drops it when it ends (no
+   remount: that snapped a held swell back); never on first paint,
    under the launch splash, or again when the bar remounts (C-2). Off under
    reduced motion (below). */
 .gnav-selector-fill.is-stretching {
@@ -2230,17 +2253,23 @@ nav a:where(:not(.gnav-tab)):hover {
   }
   .gnav-tab { color: CanvasText; }
   .gnav-tab.active { color: Highlight; }
-  .gnav-selector-fill {
+  .gnav-selector-fill { forced-color-adjust: none; }
+  .gnav-selector-fill::before {
     forced-color-adjust: none;
     background: Canvas;
     border: 0;
     box-shadow: inset 0 0 0 2px Highlight;
   }
-  .gnav-bottom.is-pressed .gnav-selector-fill { background: Canvas; border: 0; box-shadow: inset 0 0 0 2px Highlight; scale: none; }
+  .gnav-selector-fill::after { display: none; }
+  .gnav-bottom.is-pressed .gnav-selector-fill { scale: none; }
+  .gnav-bottom.is-pressed .gnav-selector-fill::before { opacity: 1; }
 }
 /* The bar is the selector's frame; the tabs paint over it. */
 .gnav-bottom { isolation: isolate; }
 .gnav-tab { position: relative; z-index: 1; }
+/* The focus ring sits inside the bar, as a capsule: the bar no longer clips
+   (island-touch), and a square ring stuck out past its rounded ends. */
+.gnav-tab:focus-visible { outline-offset: -2px; border-radius: 999px; }
 .gnav-tab-label {
   /* Held at the ramp's floor however large the reader sets text, the way iOS
      holds its own tab bars: four labels in a fixed bar cannot grow without

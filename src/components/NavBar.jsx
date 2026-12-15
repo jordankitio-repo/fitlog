@@ -8,9 +8,13 @@ import Avatar from './Avatar'
 import { useMediaQuery } from '../hooks/useMediaQuery'
 import { useCoachUnread } from '../hooks/useCoachUnread'
 import { CountBadge } from './ui'
-import { dragLensX, isDrag, isStretching, lensSwell, measureLens, nearestTab, nextSelector, settleInPlace, stretchPlayed } from '../utils/islandSelector'
+import { dragLensBy, isDrag, isStretching, lensSwell, measureLens, nearestTab, nextSelector, settleInPlace, stretchPlayed } from '../utils/islandSelector'
 import { hapticSelectionChanged, hapticSelectionEnd, hapticSelectionStart } from '../utils/haptics'
 import { hidesTopBar } from '../utils/pageChrome'
+
+// Event handlers' clock (the drag's stray-click window), kept out of the
+// component so the render-purity lint sees it is never read while rendering.
+const clock = () => performance.now()
 
 function NavIcon({ label, size = 19 }) {
   const p = { width: size, height: size, viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', strokeWidth: 2, strokeLinecap: 'round', strokeLinejoin: 'round', 'aria-hidden': true, className: 'gnav-mitem-icon' }
@@ -104,6 +108,7 @@ function NavBar({ profile }) {
   const barRef = useRef(null)
   const activeIndex = links.findIndex(l => isActive(l.to, location.pathname))
   const [selector, setSelector] = useState(null)
+  const droppedAt = useRef(null)
   useLayoutEffect(() => {
     const bar = barRef.current
     if (!isMobile || !bar) return undefined
@@ -115,7 +120,15 @@ function NavBar({ profile }) {
       const lens = tab
         ? measureLens(tab.getBoundingClientRect(), bar.getBoundingClientRect(), bar.clientLeft, bar.clientTop)
         : null
-      setSelector(s => nextSelector(s, { lens, index: activeIndex, launching }))
+      // A drag dropped on another tab: the lens is already under the finger,
+      // so it only glides the last bit onto the tab, with no stretch (a
+      // stretch there read as a wobble after the drop).
+      const dropped = droppedAt.current
+      droppedAt.current = null
+      setSelector(s => {
+        const n = nextSelector(s, { lens, index: activeIndex, launching })
+        return dropped != null && s && n ? { ...n, stretch: s.stretch } : n
+      })
     }
     place()
     const ro = new ResizeObserver(place)
@@ -161,11 +174,14 @@ function NavBar({ profile }) {
           return tr.left - r.left - bar.clientLeft + tr.width / 2
         }),
         x: selector.x,
+        restX: selector.x,
       }
       try { bar.setPointerCapture(e.pointerId) } catch { /* the pointer is already gone */ }
       hapticSelectionStart()
     }
-    const x = dragLensX(e.clientX, g.drag.geo)
+    // The lens moves by the finger's travel from where it rested, so it never
+    // jumps when the drag starts.
+    const x = dragLensBy(g.drag.restX, e.clientX - g.startX, g.drag.geo)
     const hover = nearestTab(x + g.drag.geo.w / 2, g.drag.centres)
     if (hover !== g.hover) {
       g.hover = hover
@@ -185,10 +201,18 @@ function NavBar({ profile }) {
     setPress(null)
     if (!g.drag) return
     hapticSelectionEnd()
-    swallowClickUntil.current = e.timeStamp + 600
+    // performance.now(), not e.timeStamp: WebKit stamps pointer events and a
+    // keyboard's click on different clocks, so a timestamp window swallowed
+    // Enter on a tab long after a drag (designer review).
+    swallowClickUntil.current = clock() + 600
     const target = cancelled ? activeIndex : g.hover
-    if (target >= 0 && target !== activeIndex) navigate(links[target].to)
-    else setSelector((s) => settleInPlace(s, g.drag.x))
+    if (target >= 0 && target !== activeIndex) {
+      // Hold the lens where the finger left it, so the glide to the new tab
+      // starts there instead of jumping back to the old tab first.
+      droppedAt.current = g.drag.x
+      setSelector((s) => (s ? { ...s, x: g.drag.x, glide: true } : s))
+      navigate(links[target].to)
+    } else setSelector((s) => settleInPlace(s, g.drag.x))
   }
 
   // A mouse has no implicit capture, so a press released off the bar never
@@ -213,7 +237,9 @@ function NavBar({ profile }) {
   }, [pressed])
 
   function onClickCapture(e) {
-    if (e.timeStamp < swallowClickUntil.current) {
+    if (clock() < swallowClickUntil.current) {
+      // One stray click at most: the next one is the person's.
+      swallowClickUntil.current = 0
       e.preventDefault()
       e.stopPropagation()
     }
@@ -292,12 +318,12 @@ function NavBar({ profile }) {
               }}
             >
               {/* The fill is its own element so the stretch scales the fill,
-                  never the tabs' icon or label (they paint above it). Keyed
-                  on the stretch count: a new key remounts it and replays the
-                  keyframe on every tab change. Once played, the class goes,
-                  so a remount of the bar does not replay it. */}
+                  never the tabs' icon or label (they paint above it). It is
+                  never remounted (a remount snapped a held swell back): each
+                  tab change adds .is-stretching, which plays the keyframe;
+                  once played the class goes, so the next change replays it
+                  and a remount of the bar does not. */}
               <span
-                key={selector.stretch}
                 className={`gnav-selector-fill${isStretching(selector) ? ' is-stretching' : ''}`}
                 onAnimationEnd={(e) => {
                   if (e.animationName === 'gnav-lens-stretch') setSelector(s => stretchPlayed(s, selector.stretch))

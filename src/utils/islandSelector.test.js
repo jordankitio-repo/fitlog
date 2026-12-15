@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { DRAG_THRESHOLD, LENS_INSET, LENS_SWELL, dragLensX, isDrag, isStretching, lensSwell, measureLens, nearestTab, nextSelector, settleInPlace, stretchPlayed } from './islandSelector'
+import { DRAG_THRESHOLD, LENS_INSET, LENS_SWELL, dragLensBy, dragLensX, isDrag, isStretching, lensSwell, measureLens, nearestTab, nextSelector, settleInPlace, stretchPlayed } from './islandSelector'
 
 const rect = (left, top, width, height) => ({ left, top, width, height })
 
@@ -178,5 +178,18 @@ describe('touch: settling after a drag (island-touch)', () => {
     expect(settleInPlace(null, 200)).toBe(null)
     const s = nextSelector(null, { lens, index: 0 })
     expect(settleInPlace(s, NaN)).toBe(s)
+  })
+})
+
+
+describe('dragLensBy (island-touch: the lens moves by the finger, no jump)', () => {
+  const geo = { innerWidth: 340, w: 81 }
+  it('moves by the travel from rest', () => {
+    expect(dragLensBy(100, 25, geo)).toBe(125)
+    expect(dragLensBy(100, -40, geo)).toBe(60)
+  })
+  it('clamps to the end tabs', () => {
+    expect(dragLensBy(10, -50, geo)).toBe(3)
+    expect(dragLensBy(250, 100, geo)).toBe(340 - 3 - 81)
   })
 })

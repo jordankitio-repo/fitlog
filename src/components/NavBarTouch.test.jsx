@@ -134,10 +134,25 @@ describe('island touch (iOS 26 tab bar)', () => {
     expect(ticks.at(-1)).toBe('end')
     expect(bar().className).not.toMatch(/\bis-pressed\b/)
     // The click the release may still fire on the link it began on is swallowed.
-    const click = new MouseEvent('click', { bubbles: true, cancelable: true })
-    Object.defineProperty(click, 'timeStamp', { value: up.timeStamp + 10 })
-    act(() => { tabs()[1].dispatchEvent(click) })
+    expect(up).toBeTruthy()
+    const click = () => act(() => { tabs()[1].dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true })) })
+    click()
     expect(path).toBe('/profile')
+    // Only that one: the next click (a keyboard Enter, a VoiceOver double-tap)
+    // opens its tab.
+    click()
+    expect(path).toBe('/log')
+  })
+
+  it('a keyboard click after the swallow window opens its tab', () => {
+    pointer('pointerdown', tabs()[1], tabX(1))
+    pointer('pointermove', bar(), tabX(3))
+    pointer('pointerup', bar(), tabX(3))
+    expect(path).toBe('/profile')
+    const now = performance.now()
+    vi.spyOn(performance, 'now').mockReturnValue(now + 2000)
+    act(() => { tabs()[2].dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true })) })
+    expect(path).toBe('/coach')
   })
 
   it('clamps the dragged lens to the bar', () => {

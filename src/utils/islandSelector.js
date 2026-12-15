@@ -85,6 +85,15 @@ export function dragLensX(pointerX, { barLeft, clientLeft = 0, innerWidth, w, in
   return Math.min(max, Math.max(min, x))
 }
 
+// The dragged lens's x when it moves BY the finger's travel from where it
+// rested (no jump to under the finger, which needed a catch animation and
+// snapped when it ended): rest x + dx, clamped like dragLensX.
+export function dragLensBy(restX, dx, { innerWidth, w, inset = LENS_INSET }) {
+  const min = inset
+  const max = Math.max(min, innerWidth - inset - w)
+  return Math.min(max, Math.max(min, restX + dx))
+}
+
 // The tab whose centre is nearest the lens centre (both padding-box px). On an
 // exact tie the left tab wins. -1 when there are no tabs.
 export function nearestTab(centre, centres) {

@@ -181,7 +181,9 @@ describe('the island (docs/features/island-glass)', () => {
       if (/\.gnav-selector/.test(sel)) expect(body, sel).not.toMatch(/backdrop-filter|url\(#/)
       if (/\.gnav-selector/.test(sel)) expect(body, sel).not.toMatch(/gradient\(/)
     }
-    const fill = bodiesFor(s => s === '.gnav-selector-fill')[0].body
+    // The tint is the fill's ::before layer (crossfaded with the clear glass
+    // ::after by opacity, island-touch).
+    const fill = bodiesFor(s => s === '.gnav-selector-fill::before')[0].body
     expect(fill).toMatch(/background-color:\s*var\(--island-lens-bg\)/)
     expect(fill).toMatch(/border-top-color:\s*var\(--island-lens-rim-top\)/)
     expect(fill).toMatch(/box-shadow:\s*var\(--island-lens-highlight\), var\(--island-lens-shadow\)/)
@@ -218,9 +220,13 @@ describe('the island (docs/features/island-glass)', () => {
     // Its own property, so it composes with the stretch's transform (C-3).
     expect(held[0].body).toMatch(/(^|[\s;])scale: var\(--lens-swell-x, 1\) var\(--lens-swell-y, 1\);/)
     expect(held[0].body).not.toMatch(/transform/)
-    expect(held[0].body).toMatch(/background-color: var\(--island-lens-clear-bg\)/)
-    expect(held[0].body).toMatch(/box-shadow: var\(--island-lens-clear-shadow\)/)
     expect(held[0].body).toMatch(/transition-duration: 150ms/)
+    // Clear glass by crossfade (opacity only, on the compositor): the tint
+    // ::before fades out, the clear ::after fades in.
+    expect(bodiesFor(s => s === '.gnav-selector-fill::after')[0].body).toMatch(/background-color: var\(--island-lens-clear-bg\)/)
+    expect(bodiesFor(s => s === '.gnav-selector-fill::after')[0].body).toMatch(/box-shadow: var\(--island-lens-clear-shadow\)/)
+    expect(bodiesFor(s => s === '.gnav-bottom.is-pressed .gnav-selector-fill::before')[0].body).toMatch(/opacity: 0;/)
+    expect(bodiesFor(s => s === '.gnav-bottom.is-pressed .gnav-selector-fill::after')[0].body).toMatch(/opacity: 1;/)
     expect(bodiesFor(s => s === '.gnav-selector-fill')[0].body).toMatch(/transition: scale 260ms var\(--ease-glide\)/)
     // No swell under reduced motion, from the OS or the app setting.
     expect(index).toMatch(/:root\[data-motion="reduced"\] \.gnav-bottom\.is-pressed \.gnav-selector-fill \{ scale: none; \}/)
@@ -266,7 +272,8 @@ describe('the island (docs/features/island-glass)', () => {
     const fc = index.match(/@media \(forced-colors: active\) \{([\s\S]*?)\n\}/)[1]
     // The keyframes carry no colour, so nothing paints the lens green mid-glide.
     expect(index.match(/@keyframes gnav-lens-stretch \{([\s\S]*?)\n\}/)[1]).not.toMatch(/background|border|color/)
-    expect(fc).toMatch(/\.gnav-selector-fill \{[^}]*forced-color-adjust: none;[^}]*background: Canvas;/)
+    expect(fc).toMatch(/\.gnav-selector-fill::before \{[^}]*forced-color-adjust: none;[^}]*background: Canvas;/)
+    expect(fc).toMatch(/\.gnav-selector-fill::after \{ display: none; \}/)
     // data-transparency is always "reduced" under forced colours: (0,3,0), later in source.
     expect(fc).toMatch(/\.gnav-bottom,\s*:root\[data-transparency="reduced"\] \.gnav-bottom \{/)
     expect(index.indexOf('@media (forced-colors: active) {')).toBeGreaterThan(index.indexOf(':root[data-transparency="reduced"] .gnav-bottom {'))
