@@ -45,21 +45,8 @@
 /* B4: no muted text directly on the ambient layer. */
 :root[data-material="glass"] .progress-date { color: var(--color-text-dim); }
 
-/* Phone: a frosted 36 bell and a 44 avatar, 12 apart, centred on the block.
-   Both keep a 44 press area. */
-.progress-head .page-head-utils { gap: var(--space-12); margin-right: 0; }
-.progress-head .page-head-utils .gnav-util--icon {
-  width: 36px; height: 36px; border-radius: 50%;
-  background-color: var(--color-surface); color: var(--color-text);
-  border: 1px solid var(--color-border);
-}
-.progress-head .page-head-utils .gnav-util--icon::after { content: ''; position: absolute; inset: -4px; }
-.progress-head .page-head-utils .gnav-util--icon:hover { background-color: var(--color-surface-2); color: var(--color-text); }
-:root[data-material="glass"] .progress-head .page-head-utils .gnav-util--icon {
-  background-color: var(--glass-card-bg);
-  border-color: var(--glass-card-border); border-top-color: var(--glass-card-border-top);
-}
-.progress-head .page-head-avatar > * { box-shadow: 0 0 0 1px var(--glass-card-border-top, var(--color-border)); }
+/* Phone: the bell and avatar are Today's exactly (glass.css .page-head-utils):
+   a bare bell glyph and a 32 avatar, each in a 44 press area. */
 
 /* ---- Cards ---------------------------------------------------------------- */
 /* Solid values are cardStyle's exactly (surface, border, radius, shadow). */

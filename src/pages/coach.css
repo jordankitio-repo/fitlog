@@ -113,7 +113,7 @@
    .is-long). "All reports" takes its own line, right-aligned, 12 down. */
 .ct-head {
   display: grid;
-  grid-template-columns: 44px minmax(0, 1fr) auto;
+  grid-template-columns: 32px minmax(0, 1fr) auto;
   grid-template-rows: auto auto auto;
   column-gap: var(--space-12);
   row-gap: 0;
@@ -163,17 +163,17 @@
   .coach-shell--railed .ct-head-chip { display: none; }
 }
 
-/* The bell: a 36 circle in a 44 hit area (the Progress bell's geometry). */
-.ct-head .ct-head-utils .gnav-util--icon {
-  position: relative;
-  width: 36px; height: 36px; border-radius: 50%;
-  background-color: var(--ct-ctl-bg); color: var(--color-text);
-  border: 1px solid var(--ct-ctl-edge); border-top-color: var(--ct-ctl-edge-top);
-  box-shadow: var(--ct-ctl-shadow);
+/* The bell: Today's bare glyph in a 44 press area (glass.css .page-head-utils),
+   pulled 6 into the page margin as Today's is, so all three tabs match. */
+.ct-head-utils { margin-right: calc(-1 * var(--space-6)); }
+.ct-head .ct-head-utils .gnav-util--icon,
+.ct-plain-head .gnav-util--icon {
+  width: 44px; height: 44px; background-color: transparent; color: var(--color-text);
 }
-.ct-head .ct-head-utils .gnav-util--icon::after { content: ''; position: absolute; inset: -4px; border-radius: 50%; }
-.ct-head .ct-head-utils .gnav-util--icon:hover { background-color: var(--ct-ctl-bg); color: var(--color-text-dim); }
-.ct-head .ct-head-utils .gnav-util--icon:focus-visible { outline: 2px solid var(--color-primary); outline-offset: 2px; }
+.ct-head .ct-head-utils .gnav-util--icon:hover,
+.ct-plain-head .gnav-util--icon:hover { background-color: transparent; color: var(--color-text-dim); }
+.ct-head .ct-head-utils .gnav-util--icon:focus-visible,
+.ct-plain-head .gnav-util--icon:focus-visible { outline: 2px solid var(--color-primary); outline-offset: -4px; }
 
 /* ---- Chips ------------------------------------------------------------------
    One shape, two materials: "Show older messages" scrolls with the content,
@@ -420,14 +420,6 @@
   border-color: var(--glass-card-border); border-top-color: var(--glass-card-border-top);
   box-shadow: none;
 }
-.ct-plain-head .gnav-util--icon {
-  position: relative;
-  width: 36px; height: 36px; border-radius: 50%;
-  background-color: var(--ct-ctl-bg); color: var(--color-text);
-  border: 1px solid var(--ct-ctl-edge); border-top-color: var(--ct-ctl-edge-top);
-  box-shadow: var(--ct-ctl-shadow);
-}
-.ct-plain-head .gnav-util--icon::after { content: ''; position: absolute; inset: -4px; border-radius: 50%; }
 
 /* ---- Loading (A1) --------------------------------------------------------- */
 .ct-msgs.is-skeleton { gap: var(--space-16); }
@@ -498,7 +490,6 @@
   .ct-compose.is-covered { visibility: hidden; }
 
   /* Floating over content, the header controls are real glass. */
-  :root[data-material="glass"] .ct-head .ct-head-utils .gnav-util--icon,
   :root[data-material="glass"] .ct-head-chip {
     -webkit-backdrop-filter: blur(20px) saturate(180%);
     backdrop-filter: blur(20px) saturate(180%);

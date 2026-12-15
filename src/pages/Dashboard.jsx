@@ -1102,7 +1102,7 @@ function Dashboard({ profile, hasSoloPremium = true }) {
             <div className="page-head-utils">
               <NotificationCenter profile={profile} />
               <Link to="/profile" aria-label="Your profile" className="page-head-avatar">
-                <Avatar url={profile?.avatar_url} name={profile?.full_name} size={44} />
+                <Avatar url={profile?.avatar_url} name={profile?.full_name} size={32} />
               </Link>
             </div>
           )}
