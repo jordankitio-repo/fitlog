@@ -212,22 +212,47 @@ describe('the island (docs/features/island-glass)', () => {
     expect(ink.every(b => /var\(--island-lens-ink\)|Highlight/.test(b.body))).toBe(true)
   })
 
-  it('C9: the lens lifts only for the held ACTIVE tab, on `scale`, and not under reduced motion', () => {
-    const lift = bodiesFor(s => s === '.gnav-bottom:has(.gnav-tab.active:active) .gnav-selector-fill')
+  it('island-touch: a finger anywhere on the bar turns the lens to clear glass and swells it, on `scale`', () => {
+    const held = bodiesFor(s => s === '.gnav-bottom.is-pressed .gnav-selector-fill')
+    expect(held).toHaveLength(2) // the rule, and its forced-colours twin
     // Its own property, so it composes with the stretch's transform (C-3).
-    expect(lift[0].body).toMatch(/(^|[\s;])scale: 1\.05 1\.07;/)
-    expect(lift[0].body).not.toMatch(/transform/)
-    expect(lift[0].body).toMatch(/var\(--island-lens-bg-lift\)/)
-    expect(lift[0].body).toMatch(/transition-duration: 120ms/)
+    expect(held[0].body).toMatch(/(^|[\s;])scale: var\(--lens-swell-x, 1\) var\(--lens-swell-y, 1\);/)
+    expect(held[0].body).not.toMatch(/transform/)
+    expect(held[0].body).toMatch(/background-color: var\(--island-lens-clear-bg\)/)
+    expect(held[0].body).toMatch(/box-shadow: var\(--island-lens-clear-shadow\)/)
+    expect(held[0].body).toMatch(/transition-duration: 150ms/)
     expect(bodiesFor(s => s === '.gnav-selector-fill')[0].body).toMatch(/transition: scale 260ms var\(--ease-glide\)/)
-    expect(index).toMatch(/:root\[data-motion="reduced"\] \.gnav-bottom:has\(\.gnav-tab\.active:active\) \.gnav-selector-fill \{ scale: none; \}/)
-    expect(index).toMatch(/:root:not\(\[data-motion="full"\]\) \.gnav-bottom:has\(\.gnav-tab\.active:active\) \.gnav-selector-fill \{ scale: none; \}/)
+    // No swell under reduced motion, from the OS or the app setting.
+    expect(index).toMatch(/:root\[data-motion="reduced"\] \.gnav-bottom\.is-pressed \.gnav-selector-fill \{ scale: none; \}/)
+    expect(index).toMatch(/:root:not\(\[data-motion="full"\]\) \.gnav-bottom\.is-pressed \.gnav-selector-fill \{ scale: none; \}/)
   })
 
-  it('without :has() the active tab keeps its press: lift and no-press sit behind one @supports (C-7)', () => {
-    expect(index).toMatch(/@supports selector\(:has\(\*\)\) \{\s*\.gnav-bottom:has\(\.gnav-tab\.active:active\) \.gnav-selector-fill \{[^}]*\}[\s\S]*?\.gnav-tab\.active:active \.gnav-tab-pill \{ transform: none; \}\s*\}/)
-    // and nowhere outside it
+  it('island-touch: clear-glass tokens per theme, opaque under Reduce Transparency', () => {
+    const names = ['clear-bg', 'clear-rim', 'clear-rim-top', 'clear-shadow']
+    for (const sel of [':root', ':root[data-theme="light"]', ':root[data-transparency="reduced"]']) {
+      const body = bodiesFor(s => s === sel).map(b => b.body).join('\n')
+      for (const n of names) expect(body, `${sel} --island-lens-${n}`).toMatch(new RegExp(`--island-lens-${n}:`))
+    }
+    const op = bodiesFor(s => s === ':root[data-transparency="reduced"]')[0].body
+    expect(op).toMatch(/--island-lens-clear-bg: #173b24/)
+    expect(op).toMatch(/--island-lens-clear-shadow: 0 0 #0000/)
+    expect(bodiesFor(s => s === ':root[data-transparency="reduced"][data-theme="light"]')[0].body).toMatch(/--island-lens-clear-bg: #d0f1dc/)
+  })
+
+  it('island-touch: the bar takes the drag and does not clip the swell; the page keeps its scroll', () => {
+    const bar = bodiesFor(s => s === '.gnav-bottom').map(b => b.body).join('\n')
+    expect(bar).toMatch(/touch-action: none/)
+    expect(bar).not.toMatch(/overflow:\s*hidden/)
+    // touch-action: none on the bar only
+    for (const { sel, body } of blocks) {
+      if (/touch-action:\s*none/.test(body) && /gnav/.test(sel)) expect(sel).toBe('.gnav-bottom')
+    }
+  })
+
+  it('island-touch: the held glyph holds still, with no :has() anywhere on the island (iOS 15)', () => {
     expect(index.match(/\.gnav-tab\.active:active \.gnav-tab-pill \{ transform: none; \}/g)).toHaveLength(1)
+    expect(index).toMatch(/\.gnav-bottom\.is-dragging \.gnav-tab:active \.gnav-tab-pill \{ transform: none; \}/)
+    for (const { sel } of blocks) if (/gnav/.test(sel)) expect(sel).not.toMatch(/:has\(/)
   })
 
   it('the stretch is shape only: 18% peak, settled by 60%, no colour in travel (Q7, C-4)', () => {

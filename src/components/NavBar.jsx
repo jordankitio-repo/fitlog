@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
-import { Link, useLocation } from 'react-router-dom'
+import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { supabase } from '../supabase'
 import Logo from './Logo'
 import FeedbackButton from './FeedbackButton'
@@ -8,7 +8,8 @@ import Avatar from './Avatar'
 import { useMediaQuery } from '../hooks/useMediaQuery'
 import { useCoachUnread } from '../hooks/useCoachUnread'
 import { CountBadge } from './ui'
-import { isStretching, measureLens, nextSelector, stretchPlayed } from '../utils/islandSelector'
+import { dragLensX, isDrag, isStretching, lensSwell, measureLens, nearestTab, nextSelector, settleInPlace, stretchPlayed } from '../utils/islandSelector'
+import { hapticSelectionChanged, hapticSelectionEnd, hapticSelectionStart } from '../utils/haptics'
 import { hidesTopBar } from '../utils/pageChrome'
 
 function NavIcon({ label, size = 19 }) {
@@ -42,6 +43,7 @@ function isActive(to, path) {
 
 function NavBar({ profile }) {
   const location = useLocation()
+  const navigate = useNavigate()
   const isMobile = useMediaQuery('(max-width: 600px)')
 
   // Flag the body while the fixed bottom tab bar is on screen so the app shell
@@ -121,6 +123,105 @@ function NavBar({ profile }) {
     return () => ro.disconnect()
   }, [isMobile, activeIndex, links.length])
 
+  // Touch, iOS 26's tab bar (docs/features/island-touch). While a finger is
+  // on the bar the lens turns to clear glass and swells (.is-pressed, CSS).
+  // A press that slides past DRAG_THRESHOLD sideways becomes a drag: the lens
+  // follows the finger, the tab under it takes the selected ink, and release
+  // settles it on that tab and goes there. A press that does not slide is a
+  // tap and stays the tab link's own click, so keyboard, screen readers and
+  // re-tapping the current tab behave exactly as before. The bar captures the
+  // pointer only once a drag starts, and then swallows the click that the
+  // release may still produce, so the link under the finger cannot fire too.
+  // `press` is what renders; `gesture` is the live pointer, out of state so
+  // a move never waits on a render.
+  const [press, setPress] = useState(null) // null | { x: number | null, hover: number }
+  const gesture = useRef(null)
+  const swallowClickUntil = useRef(0)
+  const dragging = press?.x != null
+
+  function onPointerDown(e) {
+    if (!selector || !e.isPrimary || gesture.current) return
+    if (e.pointerType === 'mouse' && e.button !== 0) return
+    swallowClickUntil.current = 0
+    gesture.current = { id: e.pointerId, startX: e.clientX, drag: null, hover: activeIndex }
+    setPress({ x: null, hover: activeIndex })
+  }
+
+  function onPointerMove(e) {
+    const g = gesture.current
+    const bar = barRef.current
+    if (!g || e.pointerId !== g.id || !bar) return
+    if (!g.drag) {
+      if (!isDrag(e.clientX - g.startX)) return
+      const r = bar.getBoundingClientRect()
+      g.drag = {
+        geo: { barLeft: r.left, clientLeft: bar.clientLeft, innerWidth: bar.clientWidth, w: selector.w },
+        centres: Array.from(bar.querySelectorAll('.gnav-tab'), (t) => {
+          const tr = t.getBoundingClientRect()
+          return tr.left - r.left - bar.clientLeft + tr.width / 2
+        }),
+        x: selector.x,
+      }
+      try { bar.setPointerCapture(e.pointerId) } catch { /* the pointer is already gone */ }
+      hapticSelectionStart()
+    }
+    const x = dragLensX(e.clientX, g.drag.geo)
+    const hover = nearestTab(x + g.drag.geo.w / 2, g.drag.centres)
+    if (hover !== g.hover) {
+      g.hover = hover
+      hapticSelectionChanged()
+    }
+    g.drag.x = x
+    setPress({ x, hover })
+  }
+
+  // Release settles the lens on the tab under it (the glide and stretch come
+  // from the route change, or from settleInPlace when it is the same tab).
+  // Cancel (the system took the touch) settles back, and goes nowhere.
+  function endPress(e, cancelled) {
+    const g = gesture.current
+    if (!g || e.pointerId !== g.id) return
+    gesture.current = null
+    setPress(null)
+    if (!g.drag) return
+    hapticSelectionEnd()
+    swallowClickUntil.current = e.timeStamp + 600
+    const target = cancelled ? activeIndex : g.hover
+    if (target >= 0 && target !== activeIndex) navigate(links[target].to)
+    else setSelector((s) => settleInPlace(s, g.drag.x))
+  }
+
+  // A mouse has no implicit capture, so a press released off the bar never
+  // reaches it: clear the press from the window instead (a drag is captured
+  // by the bar and ends there).
+  const pressed = press !== null
+  useEffect(() => {
+    if (!pressed) return undefined
+    const offBar = (e) => {
+      const g = gesture.current
+      if (!g || e.pointerId !== g.id || barRef.current?.contains(e.target)) return
+      gesture.current = null
+      setPress(null)
+      if (g.drag) hapticSelectionEnd()
+    }
+    window.addEventListener('pointerup', offBar)
+    window.addEventListener('pointercancel', offBar)
+    return () => {
+      window.removeEventListener('pointerup', offBar)
+      window.removeEventListener('pointercancel', offBar)
+    }
+  }, [pressed])
+
+  function onClickCapture(e) {
+    if (e.timeStamp < swallowClickUntil.current) {
+      e.preventDefault()
+      e.stopPropagation()
+    }
+  }
+
+  const inkIndex = dragging ? press.hover : activeIndex
+  const swell = selector ? lensSwell(selector.w, selector.h) : null
+
   // Desktop pill links: everything except Profile, which lives in the avatar menu.
   const navLinks = links.filter((l) => l.to !== '/profile')
 
@@ -167,15 +268,27 @@ function NavBar({ profile }) {
         )}
         {/* .is-live once the lens has glided: only then does the bar fade
             its material with it (a cold load lands under the splash). */}
-        <nav ref={barRef} className={`gnav-bottom${selector?.glide ? ' is-live' : ''}`} aria-label="Primary">
+        <nav
+          ref={barRef}
+          className={`gnav-bottom${selector?.glide ? ' is-live' : ''}${press ? ' is-pressed' : ''}${dragging ? ' is-dragging' : ''}`}
+          aria-label="Primary"
+          onPointerDown={onPointerDown}
+          onPointerMove={onPointerMove}
+          onPointerUp={(e) => endPress(e, false)}
+          onPointerCancel={(e) => endPress(e, true)}
+          onClickCapture={onClickCapture}
+          onDragStart={(e) => e.preventDefault()}
+        >
           {selector && (
             <span
               aria-hidden="true"
               className={`gnav-selector${selector.glide ? ' is-gliding' : ''}`}
               style={{
                 width: selector.w, height: selector.h,
-                transform: `translate(${selector.x}px, ${selector.y}px)`,
-                opacity: selector.hidden ? 0 : 1,
+                transform: `translate(${dragging ? press.x : selector.x}px, ${selector.y}px)`,
+                opacity: selector.hidden && !dragging ? 0 : 1,
+                '--lens-swell-x': swell.x,
+                '--lens-swell-y': swell.y,
               }}
             >
               {/* The fill is its own element so the stretch scales the fill,
@@ -192,13 +305,15 @@ function NavBar({ profile }) {
               />
             </span>
           )}
-          {links.map((l) => {
+          {links.map((l, i) => {
             const active = isActive(l.to, location.pathname)
+            // The ink follows the lens during a drag; aria-current stays on
+            // the page that is actually open.
             return (
               <Link
                 key={l.to + l.label}
                 to={l.to}
-                className={`gnav-tab${active ? ' active' : ''}`}
+                className={`gnav-tab${i === inkIndex ? ' active' : ''}`}
                 aria-current={active ? 'page' : undefined}
                 aria-label={l.to === '/coach' && coachUnread > 0
                   ? `${l.label}, ${coachUnread} unread`
