@@ -1,8 +1,7 @@
-// The droplet's --seg-lens-* tokens live with the segmented control.
-import './segmented.css'
 import './switch.css'
 
-// The app's one on/off switch: 44x24 track, 20px knob, green on, grey off.
+// The app's one on/off switch: iOS 26's 58x28 track and 36x24 pill knob,
+// green on, grey off.
 //
 // Every switch renders this. There were three: Toggle's, a hand-rolled copy
 // for "Hide calories from client" (identical only by luck), and the charts'
@@ -10,8 +9,8 @@ import './switch.css'
 // it the one odd switch out. One size everywhere, like the chips; if a switch
 // looks heavy beside a heading, the fix is in the heading or the spacing.
 //
-// The knob glides on the island's curve and, while held, becomes iOS 26's
-// glass droplet (glass-toggles spec §4). That needs `:active`, so the look
+// The knob glides on the island's curve and, while held, turns into clear
+// Liquid Glass that swells past the track (switch.css). That needs `:active`, so the look
 // lives in switch.css (.ds-switch); `style` still overrides the track.
 //
 // `onChange` receives no argument (callers flip their own state). Clicks stop

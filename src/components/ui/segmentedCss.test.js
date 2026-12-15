@@ -11,7 +11,15 @@ const index = readFileSync('src/index.css', 'utf8')
 describe('segmented.css', () => {
   it('no :has() (iOS 15) and no backdrop-filter (the track sits in a card)', () => {
     expect(seg + sw).not.toMatch(/:has\(/)
-    expect(seg + sw).not.toMatch(/backdrop-filter/)
+    expect(seg).not.toMatch(/backdrop-filter/)
+  })
+
+  it('the switch knob is glass only while held (Apple: the knob turns glass during interaction)', () => {
+    const held = sw.match(/\.ds-switch:active:not\(:disabled\) \.ds-switch-knob \{([^}]*)\}/)[1]
+    expect(held).toMatch(/backdrop-filter: blur/)
+    // Every other backdrop-filter in the file switches it off.
+    const rest = sw.replace(held, '')
+    for (const m of rest.matchAll(/backdrop-filter: ([^;]+);/g)) expect(m[1]).toBe('none')
   })
 
   it('reuses the island stretch keyframe, which still exists, and never redefines it', () => {
@@ -33,7 +41,7 @@ describe('segmented.css', () => {
     for (const root of [':root:not\\(\\[data-motion="full"\\]\\)', ':root\\[data-motion="reduced"\\]']) {
       expect(seg).toMatch(new RegExp(`${root} \\.seg-lens-fill\\.is-stretching \\{ animation: none; \\}`))
       expect(seg).toMatch(new RegExp(`${root} \\.seg-btn\\[aria-checked="true"\\]:active ~ \\.seg-lens \\.seg-lens-fill \\{ scale: none; \\}`))
-      expect(sw).toMatch(new RegExp(`${root} \\.ds-switch:active \\.ds-switch-knob \\{ width: 20px; scale: none;`))
+      expect(sw).toMatch(new RegExp(`${root} \\.ds-switch:active \\.ds-switch-knob \\{ scale: none; \\}`))
     }
   })
 
