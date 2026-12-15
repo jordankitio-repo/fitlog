@@ -20,6 +20,8 @@
   -webkit-tap-highlight-color: transparent;
   -webkit-touch-callout: none;
 }
+/* 44 tall press area around the 24px track (review: touch minimum). */
+.ds-switch::before { content: ''; position: absolute; inset: -10px 0; }
 .ds-switch[aria-checked="true"] { background-color: var(--color-primary); }
 .ds-switch:disabled { cursor: default; opacity: 0.5; }
 .ds-switch:focus-visible { outline: 2px solid var(--color-primary); outline-offset: 2px; }

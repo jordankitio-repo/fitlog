@@ -43,8 +43,10 @@
   --seg-bg: color-mix(in srgb, var(--color-text) 6%, var(--color-surface));
   --seg-lens-bg: #353535;
   --seg-lens-bg-lift: #353535;
-  --seg-lens-rim: var(--color-border-strong);
-  --seg-lens-rim-top: var(--color-border-strong);
+  /* Muted, not border-strong: in dark, border-strong is darker than the
+     #353535 lens and the edge vanished (review: 3:1 against the track). */
+  --seg-lens-rim: var(--color-muted);
+  --seg-lens-rim-top: var(--color-muted);
   --seg-lens-highlight: 0 0 #0000;
   --seg-lens-shadow: 0 0 #0000;
 }

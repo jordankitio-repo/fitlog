@@ -37,10 +37,10 @@ describe('segmented.css', () => {
     }
   })
 
-  it('Reduce Transparency: opaque lens, strong rims, no highlight or shadow, a bordered track', () => {
+  it('Reduce Transparency: opaque lens, muted rims, no highlight or shadow, a bordered track', () => {
     const block = seg.match(/:root\[data-transparency="reduced"\],\s*:root\[data-transparency="reduced"\]\[data-material\] \{([^}]*)\}/)[1]
     expect(block).toMatch(/--seg-lens-bg: #353535/)
-    expect(block).toMatch(/--seg-lens-rim: var\(--color-border-strong\)/)
+    expect(block).toMatch(/--seg-lens-rim: var\(--color-muted\)/)
     expect(block).toMatch(/--seg-lens-highlight: 0 0 #0000/)
     expect(block).toMatch(/--seg-lens-shadow: 0 0 #0000/)
     expect(block).not.toMatch(/rgba/)
