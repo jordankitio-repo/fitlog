@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
-import { Pill, Icon } from './ui'
+import { Icon, Segmented } from './ui'
 import Button from './Button'
 import PhotoDatePicker from './PhotoDatePicker'
 import Skeleton from './Skeleton'
@@ -329,6 +329,21 @@ export function PhotoSetGrid({ before, after, urls, weightText }) {
 // exact image ({ clientFirstName }); see utils/photoShare. `emptyAction`: a
 // control under "No photos yet". `data`: a usePhotos result the caller already
 // holds (Progress), so the list is not fetched twice.
+// Side by side / slider: how the two dates are shown. Two glyphs as an icon
+// segmented control (glass-toggles spec), each named for a screen reader.
+const VIEW_OPTIONS = [
+  {
+    value: 'side',
+    name: 'Side by side',
+    icon: <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" aria-hidden="true"><rect x="3" y="4" width="7.5" height="16" rx="1.5" /><rect x="13.5" y="4" width="7.5" height="16" rx="1.5" /></svg>,
+  },
+  {
+    value: 'slider',
+    name: 'Slider',
+    icon: <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" strokeLinecap="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="1.5" /><line x1="12" y1="2" x2="12" y2="22" /><path d="M9.5 12h5" /></svg>,
+  },
+]
+
 export function PhotoCompare({ userId, data = null, emptyText, emptyAction = null, unit = 'lbs', canExport = false, share = null, onToast }) {
   const own = usePhotos(data ? null : userId)
   const { photos, urls, error, retry } = data || own
@@ -453,14 +468,20 @@ export function PhotoCompare({ userId, data = null, emptyText, emptyAction = nul
   // were 600px tall each, and the toggle sat a screen-width away from them.
   return (
     // `pp-compare`: a two-column page (Progress from 1024) lifts the cap
-    // inside its column. `pp-pills`: a glass page frosts the pose filter.
+    // inside its column. `pp-pills` is layout only now: the pose filter is
+    // the app's segmented control (glass-toggles spec), choose one view,
+    // always one selected. A single pose still shows, inert, with its lens.
     <div className="pp-compare" style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-12)', maxWidth: 640 }}>
       <div className="pp-pills" style={{ display: 'flex', flexWrap: 'wrap', gap: 'var(--space-8)', alignItems: 'center' }}>
-        {sets.length > 1 && <Pill active={allMode} aria-pressed={allMode} onClick={() => setPose('all')}>All</Pill>}
-        {posesWithPhotos.map(p => (
-          <Pill key={p.key} active={!allMode && p.key === activePose} aria-pressed={!allMode && p.key === activePose} onClick={() => setPose(p.key)}>{p.label}</Pill>
-        ))}
-
+        <Segmented
+          ariaLabel="Pose"
+          options={[
+            ...(sets.length > 1 ? [{ value: 'all', label: 'All' }] : []),
+            ...posesWithPhotos.map(p => ({ value: p.key, label: p.label })),
+          ]}
+          value={allMode ? 'all' : activePose}
+          onChange={setPose}
+        />
       </div>
 
       {allMode && b ? (
@@ -515,14 +536,12 @@ export function PhotoCompare({ userId, data = null, emptyText, emptyAction = nul
         <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-12)' }}>
           <p className="tnum" style={{ flex: 1, margin: 0, fontSize: 'var(--text-sm)', color: 'var(--color-muted)' }}>{summary}</p>
           {!allMode && (
-            <span className="pp-view-switch" role="group" aria-label="Show as">
-              <button type="button" className="ds-control" aria-pressed={mode === 'side'} aria-label="Side by side" title="Side by side" onClick={() => setMode('side')}>
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" aria-hidden="true"><rect x="3" y="4" width="7.5" height="16" rx="1.5" /><rect x="13.5" y="4" width="7.5" height="16" rx="1.5" /></svg>
-              </button>
-              <button type="button" className="ds-control" aria-pressed={mode === 'slider'} aria-label="Slider" title="Slider" onClick={() => setMode('slider')}>
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" strokeLinecap="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="1.5" /><line x1="12" y1="2" x2="12" y2="22" /><path d="M9.5 12h5" /></svg>
-              </button>
-            </span>
+            <Segmented
+              ariaLabel="Show as"
+              value={mode}
+              onChange={setMode}
+              options={VIEW_OPTIONS}
+            />
           )}
         </div>
       )}

@@ -1,6 +1,6 @@
 import { energyBalanceRead, WINDOW_OPTIONS } from '../utils/energyBalanceRead'
 import InfoTip from './InfoTip'
-import { Icon, Pill } from './ui'
+import { Icon, Segmented } from './ui'
 
 // Coach-only instrument. We state only what we measured — maintenance (derived
 // transparently from the two rows below it), the weight trend, and compliance
@@ -138,30 +138,22 @@ export default function EnergyBalanceRead({ calorieSeries, weightSeries, calorie
   )
 }
 
-// Window picker — trade recency for confidence. Compact week pills; the read
-// recomputes over the chosen span (the util is window-agnostic). No label: the
-// pills say "2w 3w 4w 6w" themselves, and the group keeps its accessible name.
+// Window picker — trade recency for confidence. The read recomputes over the
+// chosen span (the util is window-agnostic). No label: the segments say
+// "2w 3w 4w 6w" themselves, each named in full for a screen reader, and the
+// group keeps its accessible name. The app's segmented control, like the
+// Trends W/M/Y above it on the same page (glass-toggles spec): two looks for
+// one kind of control on one page was a defect.
+const WINDOW_SEGMENTS = WINDOW_OPTIONS.map((d) => ({ value: d, label: `${d / 7}w`, name: `${d / 7} weeks` }))
+
 function WindowSelector({ windowDays, onWindowChange }) {
   return (
-    <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
-      <span role="group" aria-label="Energy balance window" style={{ display: 'inline-flex', gap: 4 }}>
-        {/* These are filter chips, so they are the app's filter chip — ui/Pill,
-            the same control as the roster's View lenses. The hand-rolled pair
-            they replace marked "selected" as a tinted outline, which is the
-            one thing every other chip in the app does NOT do: selected is a
-            filled green. Two conventions for one idea, one component apart. */}
-        {WINDOW_OPTIONS.map((d) => (
-          <Pill
-            key={d}
-            active={d === windowDays}
-            onClick={() => onWindowChange(d)}
-            aria-pressed={d === windowDays}
-          >
-            {d / 7}w
-          </Pill>
-        ))}
-      </span>
-    </span>
+    <Segmented
+      ariaLabel="Energy balance window"
+      options={WINDOW_SEGMENTS}
+      value={windowDays}
+      onChange={onWindowChange}
+    />
   )
 }
 

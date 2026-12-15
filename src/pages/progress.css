@@ -168,44 +168,9 @@
   margin-bottom: var(--space-8);
 }
 
-/* ---- Frosted segmented controls (founder round 2 item 3; design.md 5.7) -- */
-/* W/M/Y: one frosted track, three equal segments. Pose pills: content-width
-   frosted pills. The view switch: a frosted track. No stroke anywhere; the
-   selected one is brighter and its label semibold. Glass only: the solid page
-   keeps the shipped Pill. */
-:root[data-material="glass"] .progress-page {
-  --seg-bg: rgba(255, 255, 255, 0.05);
-  --seg-on: rgba(255, 255, 255, 0.16);
-  --seg-on-shadow: none;
-}
-:root[data-material="glass"][data-theme="light"] .progress-page {
-  --seg-bg: rgba(255, 255, 255, 0.40);
-  --seg-on: rgba(255, 255, 255, 0.92);
-  --seg-on-shadow: 0 0 0 0.5px rgba(16, 24, 40, 0.08), 0 1px 2px rgba(16, 24, 40, 0.08);
-}
-:root[data-material="glass"] .progress-page .trend-ranges {
-  display: inline-grid; grid-template-columns: repeat(3, 32px); gap: 0;
-  padding: 2px; border-radius: 999px; background-color: var(--seg-bg);
-}
-:root[data-material="glass"] .progress-page .trend-ranges button,
-:root[data-material="glass"] .progress-page .pp-pills button {
-  background-color: transparent !important; background-image: none !important;
-  border: 0 !important; box-shadow: none !important;
-  color: var(--color-text-dim) !important; font-weight: var(--weight-medium) !important;
-  filter: none !important;
-}
-:root[data-material="glass"] .progress-page .trend-ranges button { width: 100% !important; height: 26px !important; min-height: 26px !important; padding: 0 !important; border-radius: 999px !important; }
-:root[data-material="glass"] .progress-page .pp-pills button { background-color: var(--seg-bg) !important; }
-:root[data-material="glass"] .progress-page .trend-ranges button[aria-pressed="true"],
-:root[data-material="glass"] .progress-page .pp-pills button[aria-pressed="true"] {
-  background-color: var(--seg-on) !important; box-shadow: var(--seg-on-shadow) !important;
-  color: var(--color-text) !important; font-weight: var(--weight-semibold) !important;
-}
-:root[data-material="glass"] .progress-page .pp-view-switch { border: 0; background: var(--seg-bg); border-radius: 999px; }
-:root[data-material="glass"] .progress-page .pp-view-switch button { border-radius: 999px; color: var(--color-text-dim); }
-:root[data-material="glass"] .progress-page .pp-view-switch button[aria-pressed="true"] {
-  background: var(--seg-on); box-shadow: var(--seg-on-shadow); color: var(--color-text);
-}
+/* ---- Segmented controls ------------------------------------------------- */
+/* W/M/Y, the pose filter and the view switch are ui/Segmented now, styled in
+   components/ui/segmented.css for every page (glass-toggles spec). */
 
 /* ---- Photos, consistency: glass text (design.md 7a) ---------------------- */
 /* Inline faint in the shared components, so the glass ink needs !important. */

@@ -1,0 +1,70 @@
+/* ==========================================================================
+   ui/Switch (glass-toggles spec §4). Track colours as shipped: green on,
+   --color-border off. The knob moves by transform on the island's glide
+   curve, and while held becomes the glass droplet: 26px wide, growing toward
+   the side it is about to travel to, the lens's top rim and inner highlight,
+   scale 1.05. It settles on release.
+   ========================================================================== */
+.ds-switch {
+  position: relative;
+  display: block;
+  flex-shrink: 0;
+  width: 44px;
+  height: 24px;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  background-color: var(--color-border);
+  cursor: pointer;
+  transition: background-color 200ms ease;
+  -webkit-tap-highlight-color: transparent;
+  -webkit-touch-callout: none;
+}
+.ds-switch[aria-checked="true"] { background-color: var(--color-primary); }
+.ds-switch:disabled { cursor: default; opacity: 0.5; }
+.ds-switch:focus-visible { outline: 2px solid var(--color-primary); outline-offset: 2px; }
+
+.ds-switch-knob {
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 20px;
+  height: 20px;
+  border-radius: 999px;
+  background-color: var(--color-on-accent);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.3);
+  transform: translateX(0);
+  transition: transform 260ms var(--ease-glide),
+              width 260ms var(--ease-glide),
+              scale 260ms var(--ease-glide),
+              box-shadow 260ms var(--ease-glide);
+}
+.ds-switch[aria-checked="true"] .ds-switch-knob { transform: translateX(20px); }
+
+/* The droplet. Off, the knob sits left and grows right, toward on; on, it
+   sits right and grows left (22 - 6 = 16 from the left: translateX 14). */
+.ds-switch:active:not(:disabled) .ds-switch-knob {
+  width: 26px;
+  scale: 1.05;
+  box-shadow: inset 0 1px 0 var(--seg-lens-rim-top), var(--seg-lens-highlight), 0 1px 2px rgba(0, 0, 0, 0.3);
+  transition-duration: 120ms;
+  transition-timing-function: ease-out;
+}
+.ds-switch[aria-checked="true"]:active:not(:disabled) .ds-switch-knob { transform: translateX(14px); }
+
+/* Reduce Motion: instant (the global rule), and no droplet. */
+@media (prefers-reduced-motion: reduce) {
+  :root:not([data-motion="full"]) .ds-switch:active .ds-switch-knob { width: 20px; scale: none; box-shadow: 0 1px 2px rgba(0, 0, 0, 0.3); }
+  :root:not([data-motion="full"]) .ds-switch[aria-checked="true"]:active .ds-switch-knob { transform: translateX(20px); }
+}
+:root[data-motion="reduced"] .ds-switch:active .ds-switch-knob { width: 20px; scale: none; box-shadow: 0 1px 2px rgba(0, 0, 0, 0.3); }
+:root[data-motion="reduced"] .ds-switch[aria-checked="true"]:active .ds-switch-knob { transform: translateX(20px); }
+
+/* Forced colours: a CanvasText knob on a Canvas track with a CanvasText
+   border. The border takes 1px, so the knob sits 1px in to keep its travel. */
+@media (forced-colors: active) {
+  .ds-switch,
+  .ds-switch[aria-checked="true"] { background: Canvas; border: 1px solid CanvasText; }
+  .ds-switch-knob { forced-color-adjust: none; top: 1px; left: 1px; background: CanvasText; box-shadow: none; }
+  .ds-switch:active .ds-switch-knob { box-shadow: none; }
+}

@@ -3200,22 +3200,7 @@ button.trend-rowbtn:hover { background-color: var(--color-surface-2); }
 }
 .trend-chart { padding: var(--space-4) 0 var(--space-16); }
 
-/* W / M / Y, in the panel header. The chips cluster at 8px because stepping
-   between ranges is one control. The window's written name ("Last 30 days")
-   used to sit beside them and is gone: in the header the chips are inches from
-   the title's own tooltip, which names the window in a full sentence, and
-   every row underneath states it too. Three copies of one fact is not
-   redundancy a reader benefits from. */
-.trend-ranges { display: flex; align-items: center; gap: var(--space-8); }
-/* The chip is 29x20 because a one-letter label in Button `sm`'s padding comes
-   out a 32x30 circle that outweighs the heading it sits beside. A 20px-tall
-   target is small for a finger, though, and on a phone these ARE the control
-   for the whole card — so the hit area is grown back past the paint. 16px of
-   vertical reach puts it at 36px; the horizontal 3px stops short of the 8px
-   gap, so neighbouring targets never overlap and a near-miss hits nothing
-   rather than the wrong range. */
-.trend-ranges button { position: relative; }
-.trend-ranges button::after { content: ''; position: absolute; inset: -8px -3px; }
+/* W / M / Y in the panel header is ui/Segmented (components/ui/segmented.css). */
 
 @media (max-width: 600px) {
   /* The average is the row's primary fact on a narrow screen, so it keeps its
@@ -4175,22 +4160,7 @@ html[data-text-grown] .log-macro-line { white-space: normal; overflow: visible; 
 .log-photo-row { display: flex !important; flex-direction: row !important; align-items: center; gap: var(--space-12); width: 100%; border: 0; font: inherit; cursor: pointer; text-align: left; }
 @media (hover: hover) { .log-photo-row:hover { background-color: color-mix(in srgb, var(--color-text) 4%, var(--color-surface)) !important; } }
 
-/* Progress photos: the side-by-side / slider switch, two glyphs in one small
-   group (a view control, not a filter chip). */
-.pp-view-switch {
-  display: inline-flex; padding: 2px; gap: 2px; flex-shrink: 0;
-  border: 1px solid var(--color-border); border-radius: 10px; background: var(--color-surface);
-}
-.pp-view-switch button {
-  display: inline-flex; align-items: center; justify-content: center;
-  width: 36px; height: 30px; border: 0; border-radius: 8px; cursor: pointer;
-  background: transparent; color: var(--color-muted); transition: background-color 140ms ease, color 140ms ease;
-}
-.pp-view-switch button[aria-pressed="true"] {
-  background: color-mix(in srgb, var(--color-text) 8%, var(--color-surface)); color: var(--color-text);
-}
-@media (hover: hover) { .pp-view-switch button:hover { color: var(--color-text); } }
-.pp-view-switch button:focus-visible { outline: 2px solid var(--color-primary); outline-offset: 1px; }
+/* Progress photos: the side-by-side / slider switch is ui/Segmented. */
 
 /* Photo date picker (components/PhotoDatePicker). */
 .pdp-field {
