@@ -97,6 +97,9 @@ Not on the ordered list. Each one comes in when its trigger fires.
 - Bug: tapping a chart legend item hides that dataset; the legend should be static (Q5).
 - Heatmap tooltip on touch (desktop-only today, Q7).
 
+**iPhone app**
+- **Native iOS tab bar** (founder 2026-12-15, after designer + architect verdicts). The island stays on every platform for now. The idea: a real UITabBar on iPhone only (iOS 26+), with the island everywhere else. How: a tab bar pinned to the Capacitor web view's screen plus a small in-app plugin (like HealthPlugin); React Router stays in charge, the bar only reports taps and shows the lit tab and the Coach unread count. Tabs map to SF Symbols (trend line, pencil, speech bubble, two people, person). Costs: no hide-on-scroll (the page scrolls inside the web view), every sheet, dialog, scanner and toast must hide the bar, landscape past 600px shows the desktop nav, pages that own no tab need a rule, bottom spacing needs a second value. Do a half-day look test first. Size: medium, 4-6 days. Trigger: Apple rejects the app as a website in a wrapper, or after version 1 ships, if the founder asks for it.
+
 **Not now**
 - Branded app and own domain: a coach asks.
 - Menstrual cycle: a coach asks (sensitive health data).
