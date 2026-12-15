@@ -6,7 +6,7 @@ import PhotoDatePicker from './PhotoDatePicker'
 import Skeleton from './Skeleton'
 import ActionSheet from './ActionSheet'
 import ConfirmDialog from './ConfirmDialog'
-import { POSES, listPhotos, savePhoto, deletePhoto, signPhotos, datesFor, weightNear, weightsAround, photoSets } from '../utils/progressPhotos'
+import { POSES, savePhoto, deletePhoto, datesFor, weightNear, weightsAround, photoSets } from '../utils/progressPhotos'
 import { saveBlob } from '../utils/beforeAfterImage'
 import { askBlock, fetchShareRequests, requestFor, requestShare, shareErrorMessage, pairPhotos, shareImage, stampDate } from '../utils/photoShare'
 import { supabase } from '../supabase'
@@ -17,7 +17,7 @@ import { useSourceZoom } from '../hooks/useSourceZoom'
 import { isGlassOn } from '../utils/material'
 import { parseLocalDateString, toLocalDateString, addDays } from '../utils/dateHelpers'
 import Reveal from './Reveal'
-import { useTabReturn } from '../hooks/useTabReturn'
+import { usePhotos } from '../hooks/usePhotos'
 
 // Progress photos, in the two places they are used:
 //   PhotoSlots   — taking them: the day's front / side / back, on Today.
@@ -28,28 +28,6 @@ import { useTabReturn } from '../hooks/useTabReturn'
 
 const shortLabel = (iso) => parseLocalDateString(iso).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })
 const dayLabel = (iso) => parseLocalDateString(iso).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })
-
-// Loads a user's photos and their signed URLs. `version` reloads.
-function usePhotos(userId, version = 0) {
-  const [state, setState] = useState({ photos: null, urls: {}, error: false })
-  const [tick, setTick] = useState(0)
-  // Today and Progress are kept-alive tabs: a photo added on one has to show
-  // on the other when you go back to it. The old photos stay up until the new
-  // list arrives, so the refresh is silent.
-  useTabReturn(() => setTick(t => t + 1))
-  useEffect(() => {
-    if (!userId) return undefined
-    let live = true
-    listPhotos(userId)
-      .then(async (photos) => {
-        const urls = photos.length ? await signPhotos(photos.map(p => p.path)) : {}
-        if (live) setState({ photos, urls, error: false })
-      })
-      .catch((e) => { console.error(e); if (live) setState({ photos: [], urls: {}, error: true }) })
-    return () => { live = false }
-  }, [userId, version, tick])
-  return { ...state, retry: () => setTick(t => t + 1) }
-}
 
 const tileStyle = {
   position: 'relative', aspectRatio: '3 / 4', width: '100%', borderRadius: 'var(--radius)', overflow: 'hidden',
@@ -349,9 +327,11 @@ export function PhotoSetGrid({ before, after, urls, weightText }) {
 // `canExport`: the client, saving a before/after of their own photos.
 // `share`: the coach, who saves one only when the client has allowed that
 // exact image ({ clientFirstName }); see utils/photoShare. `emptyAction`: a
-// control under "No photos yet".
-export function PhotoCompare({ userId, emptyText, emptyAction = null, unit = 'lbs', canExport = false, share = null, onToast }) {
-  const { photos, urls, error, retry } = usePhotos(userId)
+// control under "No photos yet". `data`: a usePhotos result the caller already
+// holds (Progress), so the list is not fetched twice.
+export function PhotoCompare({ userId, data = null, emptyText, emptyAction = null, unit = 'lbs', canExport = false, share = null, onToast }) {
+  const own = usePhotos(data ? null : userId)
+  const { photos, urls, error, retry } = data || own
   const [requests, setRequests] = useState(null)
   const [asking, setAsking] = useState(null) // { before, after } awaiting confirm
   const sharing = Boolean(share)

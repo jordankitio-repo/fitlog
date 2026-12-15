@@ -9,6 +9,7 @@ import Button from '../components/Button'
 import Skeleton from '../components/Skeleton'
 import SectionHeader from '../components/SectionHeader'
 import { PhotoCompare, PhotoSlots } from '../components/ProgressPhotos'
+import { usePhotos } from '../hooks/usePhotos'
 import SoloUpgrade from '../components/SoloUpgrade'
 import ComplianceHeatmap from '../components/ComplianceHeatmap'
 import ComplianceSummary from '../components/ComplianceSummary'
@@ -212,6 +213,13 @@ function Dashboard({ profile, hasSoloPremium = true }) {
     if (error) console.error(error)
   }
   const [pageLoading, setPageLoading] = useState(true)
+  // The photos, fetched here so the Progress photos card shows only once
+  // there is a photo (founder 2026-12-15: an empty card's "Add photos" only
+  // hopped to Today). Adding one is Today's Measurements row, or the check-in.
+  // A failed load still shows the card, with Try again, so an error never
+  // reads as "no photos". The page waits on the list so the card never pops.
+  const photoData = usePhotos(profile?.id)
+  const showPhotos = photoData.error || (photoData.photos?.length ?? 0) > 0
   const [lockInfo, setLockInfo] = useState({ locked: false, days: 0, reason: 'active' })
   const [hideCalories, setHideCalories] = useState(false)
   const [showOffboardNotice, setShowOffboardNotice] = useState(false)
@@ -1236,7 +1244,7 @@ function Dashboard({ profile, hasSoloPremium = true }) {
         )}
       </header>
 
-      {pageLoading ? (
+      {pageLoading || photoData.photos === null ? (
         // The shapes of the sections to come (design.md Q4): check-in
         // (client), then Trends and photos, paired from 1024 as the page is.
         <>
@@ -1434,7 +1442,7 @@ function Dashboard({ profile, hasSoloPremium = true }) {
         </div>
       )}
 
-      <div className={`progress-cards${trendsShown ? ' is-paired' : ''}`}>
+      <div className={`progress-cards${trendsShown && showPhotos ? ' is-paired' : ''}`}>
       <Reorderable order={cardOrder} onReorder={saveCardOrder} enabled={profile?.role === 'solo' && hasSoloPremium}>
 
       {/* Trends — the question this page never answered: which way am I going?
@@ -1462,18 +1470,19 @@ function Dashboard({ profile, hasSoloPremium = true }) {
         </div>
       )}
 
-      {/* Progress photos, compared: the change a scale and a tape miss. */}
-      <div key="photos" className="progress-card">
-        <SectionHeader title="Progress photos">
-          {/* No standing consent switch here any more: a coach asks per image,
-              in the Coach thread, and what was allowed is listed in Profile ›
-              Data (utils/photoShare). The empty state is an action, not
-              directions to another tab. */}
-          <PhotoCompare userId={profile?.id} unit={weightDisplayUnit}
-            emptyAction={<Button variant="muted" size="sm" onClick={() => navigate('/log?action=photos')}>Add photos</Button>}
-            canExport onToast={(m) => setNotice(m)} />
-        </SectionHeader>
-      </div>
+      {/* Progress photos, compared: the change a scale and a tape miss. Only
+          once there is one (see photoData above). */}
+      {showPhotos && (
+        <div key="photos" className="progress-card">
+          <SectionHeader title="Progress photos">
+            {/* No standing consent switch here any more: a coach asks per image,
+                in the Coach thread, and what was allowed is listed in Profile ›
+                Data (utils/photoShare). */}
+            <PhotoCompare userId={profile?.id} data={photoData} unit={weightDisplayUnit}
+              canExport onToast={(m) => setNotice(m)} />
+          </SectionHeader>
+        </div>
+      )}
 
       {/* Logging consistency — Solo Premium self-analytics. Descriptive only:
           best week, weekday/weekend split, and a 90-day heatmap. Reports the
