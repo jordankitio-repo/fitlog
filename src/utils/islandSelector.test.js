@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { DRAG_THRESHOLD, LENS_INSET, LENS_SWELL, dragLensBy, dragLensX, isDrag, isStretching, lensSwell, measureLens, nearestTab, nextSelector, settleInPlace, stretchPlayed } from './islandSelector'
+import { DRAG_THRESHOLD, LENS_INSET, LENS_SWELL, dragLensBy, dragLensX, isDrag, isStretching, lensSwell, measureLens, nearestTab, nextSelector, settleInPlace, stretchPlayed, tabLinks, tabSlideDir } from './islandSelector'
 
 const rect = (left, top, width, height) => ({ left, top, width, height })
 
@@ -192,5 +192,27 @@ describe('dragLensBy (island-touch: the lens moves by the finger, no jump)', () 
   it('clamps to the end tabs', () => {
     expect(dragLensBy(10, -50, geo)).toBe(3)
     expect(dragLensBy(250, 100, geo)).toBe(340 - 3 - 81)
+  })
+})
+
+describe('tab slide direction (tab-slide)', () => {
+  it('follows the lens: right is 1, left is -1', () => {
+    expect(tabSlideDir('/log', '/coach', 'client')).toBe(1)
+    expect(tabSlideDir('/log', '/', 'client')).toBe(-1)
+    expect(tabSlideDir('/', '/coach', 'client')).toBe(1)
+    expect(tabSlideDir('/', '/log', 'solo')).toBe(1)
+  })
+  it('the report reader lights Coach, so leaving it for Today slides left', () => {
+    expect(tabSlideDir('/reports/abc', '/log', 'client')).toBe(-1)
+    expect(tabSlideDir('/coach', '/coach/reports', 'client')).toBe(0)
+  })
+  it('does not slide without a lit tab on both ends, or for a coach', () => {
+    expect(tabSlideDir('/profile', '/log', 'client')).toBe(0)
+    expect(tabSlideDir('/log', '/profile', 'client')).toBe(0)
+    expect(tabSlideDir('/', '/client/x', 'coach')).toBe(0)
+    expect(tabSlideDir('/log', '/coach', 'solo')).toBe(0)
+  })
+  it('lists Profile on no role', () => {
+    for (const r of ['client', 'solo', 'coach']) expect(tabLinks(r).some(l => l.to === '/profile')).toBe(false)
   })
 })

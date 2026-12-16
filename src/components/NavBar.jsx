@@ -8,7 +8,7 @@ import Avatar from './Avatar'
 import { useMediaQuery } from '../hooks/useMediaQuery'
 import { useCoachUnread } from '../hooks/useCoachUnread'
 import { CountBadge } from './ui'
-import { dragLensBy, isDrag, isStretching, lensSwell, measureLens, nearestTab, nextSelector, settleInPlace, stretchPlayed } from '../utils/islandSelector'
+import { dragLensBy, isDrag, isTabActive as isActive, tabLinks, isStretching, lensSwell, measureLens, nearestTab, nextSelector, settleInPlace, stretchPlayed } from '../utils/islandSelector'
 import { hapticSelectionChanged, hapticSelectionEnd, hapticSelectionStart } from '../utils/haptics'
 import { hidesTopBar } from '../utils/pageChrome'
 
@@ -36,15 +36,6 @@ function NavIcon({ label, size = 19 }) {
   }
 }
 
-// Which tab owns a route. /reports/:id is the coach surface's detail pane —
-// the same page with the rail still on it — so it lights Coach rather than
-// leaving the bar with nothing marked while the reader is open.
-function isActive(to, path) {
-  if (to === '/') return path === '/'
-  if (to === '/coach') return path.startsWith('/coach') || path.startsWith('/reports')
-  return path === to || path.startsWith(to + '/')
-}
-
 function NavBar({ profile }) {
   const location = useLocation()
   const navigate = useNavigate()
@@ -57,17 +48,7 @@ function NavBar({ profile }) {
   // the way in, as on desktop and in Apple's own apps, so the bar is only
   // the pages themselves. A coach is left with Clients alone, and one tab is
   // not navigation: no bar for a coach, the same rule as desktop's links.
-  const links = profile?.role === 'coach'
-    ? [{ to: '/', label: 'Clients' }]
-    : [
-        // Today is the day against its targets and everything logged in it;
-        // Progress is how it is going over weeks. Named for that split: "My
-        // Progress" and "Log" left a reader unsure which one held today.
-        { to: '/', label: 'Progress' },
-        { to: '/log', label: 'Today' },
-        // Everything from the coach, in one place. See pages/Coach.jsx.
-        ...(profile?.role === 'client' ? [{ to: '/coach', label: 'Coach' }] : []),
-      ]
+  const links = tabLinks(profile?.role)
   const showBar = isMobile && links.length > 1
   const onProfile = location.pathname === '/profile' || location.pathname.startsWith('/profile/')
 

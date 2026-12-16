@@ -1089,7 +1089,7 @@ function Dashboard({ profile, hasSoloPremium = true }) {
 
   return (
     <PullToRefresh onRefresh={pullRefresh}>
-    <div className="page-fade-in progress-page">
+    <div className="page-fade-in progress-page" data-tab-surface>
       {/* THE LEAD CLUSTER: title block, the notices, the streak card, 12
           apart (design.md 5.1-5.2). The title block is the iOS Fitness
           "Summary" header (founder 2026-12-13, design.md 6a): "Progress" with

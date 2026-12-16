@@ -117,3 +117,41 @@ export function settleInPlace(s, dragX, minTravel = 4) {
   if (!s || s.hidden || !Number.isFinite(dragX) || Math.abs(dragX - s.x) <= minTravel) return s
   return { ...s, glide: true, stretch: s.stretch + 1 }
 }
+
+// The phone tab bar's tabs, by role. Profile is not a tab (the avatar in the
+// page head is the way in), and a coach's lone Clients is not navigation, so
+// the bar hides for a coach (NavBar).
+export function tabLinks(role) {
+  if (role === 'coach') return [{ to: '/', label: 'Clients' }]
+  return [
+    // Today is the day against its targets and everything logged in it;
+    // Progress is how it is going over weeks. Named for that split: "My
+    // Progress" and "Log" left a reader unsure which one held today.
+    { to: '/', label: 'Progress' },
+    { to: '/log', label: 'Today' },
+    // Everything from the coach, in one place. See pages/Coach.jsx.
+    ...(role === 'client' ? [{ to: '/coach', label: 'Coach' }] : []),
+  ]
+}
+
+// Which tab owns a route. /reports/:id is the coach surface's detail pane --
+// the same page with the rail still on it -- so it lights Coach rather than
+// leaving the bar with nothing marked while the reader is open.
+export function isTabActive(to, path) {
+  if (to === '/') return path === '/'
+  if (to === '/coach') return path.startsWith('/coach') || path.startsWith('/reports')
+  return path === to || path.startsWith(to + '/')
+}
+
+export const tabIndex = (path, role) => tabLinks(role).findIndex((l) => isTabActive(l.to, path))
+
+// The page slide's direction on a route change (tab-slide): 1 when the lens
+// travels right (the new page comes in from the right), -1 left, 0 when it
+// does not travel from one tab to another (no tab lit on either end, or the
+// same tab, or a coach's single tab).
+export function tabSlideDir(fromPath, toPath, role) {
+  const a = tabIndex(fromPath, role)
+  const b = tabIndex(toPath, role)
+  if (a < 0 || b < 0 || a === b) return 0
+  return b > a ? 1 : -1
+}
