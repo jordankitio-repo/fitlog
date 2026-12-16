@@ -2439,7 +2439,7 @@ function Log({ session, profile, hasSoloPremium = true }) {
 
   return (
     <PullToRefresh onRefresh={pullRefresh}>
-    <div className={`page-fade-in today-page${isWide ? ' is-wide' : ''}`}>
+    <div className={`page-fade-in today-page${isWide ? ' is-wide' : ''}`} data-tab-surface>
 
       {/* Header: the day's name, the bell and the avatar on a phone (the phone
           top bar is gone on Today, founder round 3), then the week strip and
@@ -2633,7 +2633,7 @@ function Log({ session, profile, hasSoloPremium = true }) {
       {/* Portalled to body: inside .page-fade-in its backdrop-filter could
           only sample the page wrapper, never the content scrolling behind. */}
       {showPinnedBar && createPortal(
-        <div className={`today-bar${keyboardOpen ? ' is-hidden' : ''}`} aria-hidden={keyboardOpen || undefined}>
+        <div className={`today-bar${keyboardOpen ? ' is-hidden' : ''}`} aria-hidden={keyboardOpen || undefined} data-tab-follow>
           {savedBtn}{logFoodBtn}
         </div>,
         document.body,

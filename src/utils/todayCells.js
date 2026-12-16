@@ -61,7 +61,8 @@ export function todayCells({ totals, targets, hideCalories, cardioMinutes, steps
     {
       key: 'steps', label: 'Steps', color: 'var(--color-steps)',
       value: steps != null ? num(steps) : '—',
-      sub: of(targets?.steps), pct: steps != null ? pctOf(steps, targets?.steps) : null,
+      // With a target and nothing logged, 0: the ring shows its empty track.
+      sub: of(targets?.steps), pct: pctOf(steps ?? 0, targets?.steps),
     },
     {
       key: 'weight', label: 'Weight', color: 'var(--color-weight)',

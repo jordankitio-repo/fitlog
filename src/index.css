@@ -60,6 +60,14 @@
   --island-lens-shadow: 0 1px 4px rgba(0, 0, 0, 0.35);
   /* Active icon and label, both materials (the one active ink, C9). */
   --island-lens-ink: #4ade80;
+  /* The lens while a finger is on the bar (island-touch): CLEAR glass, the
+     switch knob's material (ui/switch.css) at the island's size. A white
+     wash, a white rim lit from the top, an inner top highlight and a lower
+     glow, a soft drop shadow. Still no backdrop-filter (C9). */
+  --island-lens-clear-bg: rgba(255, 255, 255, 0.16);
+  --island-lens-clear-rim: rgba(255, 255, 255, 0.45);
+  --island-lens-clear-rim-top: rgba(255, 255, 255, 0.85);
+  --island-lens-clear-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.35), inset 0 -2px 4px rgba(255, 255, 255, 0.12), 0 4px 12px rgba(0, 0, 0, 0.35);
   /* ── Raised control surfaces ──────────────────────────────────────────
      The recipe both Vercel's and Cloudflare's dashboards use, and the thing
      that separates a control that feels pressable from a flat outline: a
@@ -335,6 +343,12 @@
   --island-lens-highlight: inset 0 6px 10px -6px rgba(255, 255, 255, 0.55);
   --island-lens-shadow: 0 1px 4px rgba(20, 83, 45, 0.20);
   --island-lens-ink: #14532d;
+  /* Clear glass on a near-white bar: a white wash alone is invisible, so a
+     hairline and the drop shadow carry the edge (island-touch). */
+  --island-lens-clear-bg: rgba(255, 255, 255, 0.35);
+  --island-lens-clear-rim: rgba(255, 255, 255, 0.90);
+  --island-lens-clear-rim-top: rgba(255, 255, 255, 1);
+  --island-lens-clear-shadow: inset 0 -2px 4px rgba(255, 255, 255, 0.40), 0 0 0 0.5px rgba(16, 24, 40, 0.10), 0 4px 12px rgba(16, 24, 40, 0.18);
   --control-sheen: linear-gradient(180deg, rgba(255, 255, 255, 0.3) 0%, rgba(255, 255, 255, 0) 100%);
   --control-bg: #ffffff;
   --control-bg-hover: #f4f6f4;
@@ -377,10 +391,16 @@
   --island-lens-rim-top-lift: var(--color-border-strong);
   --island-lens-highlight: 0 0 #0000;
   --island-lens-shadow: 0 0 #0000;
+  /* Held (island-touch): no clear glass, the same opaque lens. */
+  --island-lens-clear-bg: #173b24;
+  --island-lens-clear-rim: var(--color-border-strong);
+  --island-lens-clear-rim-top: var(--color-border-strong);
+  --island-lens-clear-shadow: 0 0 #0000;
 }
 :root[data-transparency="reduced"][data-theme="light"] {
   --island-lens-bg: #d0f1dc;
   --island-lens-bg-lift: #d0f1dc;
+  --island-lens-clear-bg: #d0f1dc;
 }
 
 /* ---- Glass material (design-system B4, Liquid Glass, 2026-12-11) ---------
@@ -1953,6 +1973,12 @@ nav a:where(:not(.gnav-tab)):hover {
   position: fixed;
   left: var(--space-12);
   right: var(--space-12);
+  /* At most 120px a tab (+ the 1px edges), centred between the insets: two
+     tabs (solo) full width made a 168px lens that read as a slab. Three tabs
+     at 375 are under the cap and fill as before. --gnav-tabs comes from
+     NavBar. Fixed with both insets set, so the auto margins centre it. */
+  max-width: calc(var(--gnav-tabs, 4) * 120px + 2px);
+  margin-inline: auto;
   bottom: calc(max(0px, calc(env(safe-area-inset-bottom, 0px) - 10px)) + var(--space-8));
   z-index: 100;
   display: flex;
@@ -1975,8 +2001,14 @@ nav a:where(:not(.gnav-tab)):hover {
      float ambiguously in it. Tokenized per theme: the old literal was tuned
      for light and vanished on dark (island-glass C5). */
   box-shadow: var(--shadow-island);
-  /* So an active tab's pill cannot paint outside the rounded container. */
-  overflow: hidden;
+  /* The bar does not clip (island-touch): the held lens swells 1px past it,
+     as iOS 26's does, and must not be clipped. Nothing else reaches the edge:
+     the lens rests 4px in, the pills are transparent and the badge sits
+     inside the bar. */
+  /* The bar takes every gesture on it (island-touch): a sideways slide drags
+     the lens instead of panning, and a hold never scrolls. On the bar only:
+     the page scrolls as before everywhere else. */
+  touch-action: none;
   /* A hold on the bar shows the lens lift, not a link preview or a text
      selection (D-1, C-5): the WKWebView (Capacitor leaves allowsLinkPreview
      on) and Safari open the tab link's preview or callout after ~0.5s, which
@@ -2070,52 +2102,87 @@ nav a:where(:not(.gnav-tab)):hover {
    lift and the stretch scale it without touching the tabs (they paint above,
    z-index 1). */
 .gnav-selector-fill {
+  position: relative;
   display: block;
   width: 100%;
   height: 100%;
-  box-sizing: border-box;
   border-radius: 999px;   /* 42px tall: 21, concentric with the 25 bar (C6) */
+  transform-origin: 50% 50%;
+  /* Release: settle back on the glide curve. The swell is on `scale`, its
+     own property, so it composes with the stretch's transform (C-3). */
+  transition: scale 260ms var(--ease-glide);
+}
+/* Two layers on the fill, crossfaded by OPACITY only (island-touch glitch
+   fix, 2026-12-15): ::before is the tinted lens at rest, ::after the clear
+   glass while a finger is on the bar. Fading colours, borders and shadows on
+   one element repainted the lens on every frame inside the blurred bar,
+   which stuttered in the iPhone's web view; opacity and scale stay on the
+   compositor. */
+.gnav-selector-fill::before,
+.gnav-selector-fill::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  box-sizing: border-box;
+  border-radius: inherit;
+  transition: opacity 260ms var(--ease-glide);
+}
+.gnav-selector-fill::before {
   background-color: var(--island-lens-bg);
   border: 1px solid var(--island-lens-rim);
   border-top-color: var(--island-lens-rim-top);
   box-shadow: var(--island-lens-highlight), var(--island-lens-shadow);
-  transform-origin: 50% 50%;
-  /* Release: settle back on the glide curve. The lift is on `scale`, its
-     own property, so it composes with the stretch's transform (C-3). */
-  transition: scale 260ms var(--ease-glide),
-              background-color 260ms var(--ease-glide),
-              border-top-color 260ms var(--ease-glide);
 }
-/* The droplet lifts while the ACTIVE tab is held: larger, brighter, a
-   stronger rim. Pressing another tab keeps its own .94 pill press (C7) and
-   the lens answers by gliding on release. :has() is iOS 15.4+ / Chrome 105+;
-   below that the active tab keeps the plain .94 press instead (C-7), so
-   both rules sit behind the same @supports. */
-@supports selector(:has(*)) {
-  .gnav-bottom:has(.gnav-tab.active:active) .gnav-selector-fill {
-    scale: 1.05 1.07;
-    background-color: var(--island-lens-bg-lift);
-    border-top-color: var(--island-lens-rim-top-lift);
-    transition-duration: 120ms;
-    transition-timing-function: ease-out;
-  }
-  /* The glyph under the droplet holds still rather than shrinking against a
-     growing lens. */
-  .gnav-tab.active:active .gnav-tab-pill { transform: none; }
+.gnav-selector-fill::after {
+  background-color: var(--island-lens-clear-bg);
+  border: 1px solid var(--island-lens-clear-rim);
+  border-top-color: var(--island-lens-clear-rim-top);
+  box-shadow: var(--island-lens-clear-shadow);
+  opacity: 0;
 }
+/* A finger on the bar (island-touch, iOS 26's tab bar): the lens turns to
+   clear glass and swells, wherever on the bar the press is. NavBar sets
+   .is-pressed from pointer events, so no :has() (iOS 15) and it works on
+   every tab. The swell grows the lens 5px on every side (52 tall on a 50px
+   bar; utils/islandSelector.js lensSwell gives the two factors). `scale`, its
+   own property, so it composes with the stretch's transform (C-3). 150ms in,
+   ease-out; the release settles on the fill's 260ms glide. Reduce
+   Transparency swaps the clear tokens for the opaque lens (:root block). */
+.gnav-bottom.is-pressed .gnav-selector-fill {
+  scale: var(--lens-swell-x, 1) var(--lens-swell-y, 1);
+  transition-duration: 150ms;
+  transition-timing-function: ease-out;
+}
+.gnav-bottom.is-pressed .gnav-selector-fill::before { opacity: 0; transition-duration: 150ms; transition-timing-function: ease-out; }
+.gnav-bottom.is-pressed .gnav-selector-fill::after { opacity: 1; transition-duration: 150ms; transition-timing-function: ease-out; }
+/* The glyph under the lens holds still rather than shrinking against it, and
+   once the press is a drag the tab it began on lets go of its press too. */
+.gnav-tab.active:active .gnav-tab-pill { transform: none; }
+.gnav-bottom.is-dragging .gnav-tab:active .gnav-tab-pill { transform: none; }
 /* Gliding, on the curve the sheets and pushed pages use. A touch over a
    third of a second: long enough to read as travel from one tab to the
    next, short enough that a quick second tap never waits on it. */
 .gnav-selector.is-gliding {
   transition: transform 380ms var(--ease-glide), width 380ms var(--ease-glide), opacity 180ms ease;
 }
+/* Dragged: the lens follows the finger. A short ease-out, not none, so its
+   jump to under the finger when the drag starts reads as a catch rather than
+   a teleport; short enough that it never trails. The ink moves with it. */
+.gnav-bottom.is-dragging .gnav-selector {
+  transition: none;
+}
+/* No transition while dragged: the lens moves by the finger's travel from
+   where it rested (NavBar), so there is no jump to smooth, and a transition
+   restarted on every move made it trail and jitter. */
+.gnav-bottom.is-dragging .gnav-tab { transition: color 120ms ease; }
 /* The liquid stretch (founder Q2, 2026-12-13): the lens widens along its
    travel and settles, over the same 380ms as the glide: peaks at 18%
    (mid-travel on --ease-glide) and is back to 1 by 60%, before the lens
    lands (QA Q6: a 40% peak landed first and read as a wobble). The
    web stand-in for iOS's morph. 10% on a ~81px lens is ~8px, and the 21px
    corners go to ~23 by 21 at the peak, which still reads round. NavBar
-   remounts the fill on each tab change to replay it; never on first paint,
+   adds .is-stretching on each tab change and drops it when it ends (no
+   remount: that snapped a held swell back); never on first paint,
    under the launch splash, or again when the bar remounts (C-2). Off under
    reduced motion (below). */
 .gnav-selector-fill.is-stretching {
@@ -2137,12 +2204,13 @@ nav a:where(:not(.gnav-tab)):hover {
 @media (prefers-reduced-motion: reduce) {
   :root:not([data-motion="full"]) .gnav-selector-fill.is-stretching { animation: none; }
   :root:not([data-motion="full"]) .gnav-tab:active .gnav-tab-pill { transform: none; }
-  :root:not([data-motion="full"]) .gnav-bottom:has(.gnav-tab.active:active) .gnav-selector-fill { scale: none; }
+  :root:not([data-motion="full"]) .gnav-bottom.is-pressed .gnav-selector-fill { scale: none; }
 }
 :root[data-motion="reduced"] .gnav-selector-fill.is-stretching { animation: none; }
 :root[data-motion="reduced"] .gnav-tab:active .gnav-tab-pill { transform: none; }
-/* The colour lift on press stays (instant): a colour change is not motion. */
-:root[data-motion="reduced"] .gnav-bottom:has(.gnav-tab.active:active) .gnav-selector-fill { scale: none; }
+/* The glass on press stays (instant): a material change is not motion. The
+   lens still follows a dragging finger (direct manipulation) and snaps. */
+:root[data-motion="reduced"] .gnav-bottom.is-pressed .gnav-selector-fill { scale: none; }
 :root[data-theme="light"] .gnav-bottom {
   background-color: rgba(251, 252, 251, 0.82);
   background-color: color-mix(in srgb, var(--color-surface) 82%, transparent);
@@ -2191,17 +2259,23 @@ nav a:where(:not(.gnav-tab)):hover {
   }
   .gnav-tab { color: CanvasText; }
   .gnav-tab.active { color: Highlight; }
-  .gnav-selector-fill {
+  .gnav-selector-fill { forced-color-adjust: none; }
+  .gnav-selector-fill::before {
     forced-color-adjust: none;
     background: Canvas;
     border: 0;
     box-shadow: inset 0 0 0 2px Highlight;
   }
-  .gnav-bottom:has(.gnav-tab.active:active) .gnav-selector-fill { background: Canvas; scale: none; }
+  .gnav-selector-fill::after { display: none; }
+  .gnav-bottom.is-pressed .gnav-selector-fill { scale: none; }
+  .gnav-bottom.is-pressed .gnav-selector-fill::before { opacity: 1; }
 }
 /* The bar is the selector's frame; the tabs paint over it. */
 .gnav-bottom { isolation: isolate; }
 .gnav-tab { position: relative; z-index: 1; }
+/* The focus ring sits inside the bar, as a capsule: the bar no longer clips
+   (island-touch), and a square ring stuck out past its rounded ends. */
+.gnav-tab:focus-visible { outline-offset: -2px; border-radius: 999px; }
 .gnav-tab-label {
   /* Held at the ramp's floor however large the reader sets text, the way iOS
      holds its own tab bars: four labels in a fixed bar cannot grow without
@@ -2220,12 +2294,9 @@ nav a:where(:not(.gnav-tab)):hover {
 /* Pad trailing content clear of the fixed bottom bar (and lift the client
    chat FAB above it) whenever the bar is on screen. */
 @media (max-width: 600px) {
-  /* The content-column way back, OFF — the tab bar below carries a "Clients"
-     tab from here down, and two of them in one view is one too many. Above
-     600 it is the only exit until the rail appears at 1024, which is the gap
-     it exists to cover. Kept beside the tab bar deliberately: the two are one
-     decision, and splitting them is how the gap opened in the first place. */
-  .cv-backbar { display: none !important; }
+  /* The content-column way back (.cv-backbar) shows at every width now: a
+     coach has no tab bar on a phone (one tab, Clients, is not navigation),
+     so it is the way back to the roster there too. */
 
   body.has-bottom-nav main {
     /* Tracks the floating bar: 49px of content, its bottom offset, and room
@@ -3099,20 +3170,14 @@ html[data-text-grown] .tp-tiles { grid-template-columns: minmax(0, 1fr); }
 @media (hover: hover) { .tp-tile:hover { background-color: color-mix(in srgb, var(--color-text) 3%, var(--color-surface)); } }
 .tp-tile:active, .tp-tile[aria-expanded="true"] { background-color: color-mix(in srgb, var(--color-text) 6%, var(--color-surface)); }
 .tp-tile > * { pointer-events: none; }
-.tp-tile-head { display: flex; align-items: center; justify-content: space-between; gap: var(--space-4); min-width: 0; }
+.tp-tile-head { display: flex; align-items: center; justify-content: space-between; gap: var(--space-4); min-width: 0; min-height: 24px; }
 .tp-tile-title {
   font-size: var(--text-md); font-weight: var(--weight-semibold); color: var(--color-text);
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
 }
-/* Apple's circled chevron. It turns down while the tile's records are open. */
-.tp-tile-chev {
-  flex-shrink: 0; width: 22px; height: 22px; border-radius: 50%;
-  display: inline-flex; align-items: center; justify-content: center;
-  background-color: color-mix(in srgb, var(--color-text) 8%, transparent);
-  color: var(--color-muted);
-  transition: transform 180ms ease;
-}
-.tp-tile[aria-expanded="true"] .tp-tile-chev { transform: rotate(90deg); }
+/* The completion ring (TodayPanel MiniRing), where the chevron was. Its track
+   and notch colours are the calorie ring's (today.css .cal-ring-*). */
+.tp-tile-ring { flex-shrink: 0; display: block; width: 24px; height: 24px; }
 .tp-tile .tp-value { margin-top: var(--space-4); }
 .tp-tile-foot { display: flex; flex-direction: column; gap: var(--space-6); margin-top: auto; min-height: calc(var(--text-xs) * 1.5); }
 /* The link row under the tiles (reel polish): what a coached client's Today
@@ -3200,22 +3265,7 @@ button.trend-rowbtn:hover { background-color: var(--color-surface-2); }
 }
 .trend-chart { padding: var(--space-4) 0 var(--space-16); }
 
-/* W / M / Y, in the panel header. The chips cluster at 8px because stepping
-   between ranges is one control. The window's written name ("Last 30 days")
-   used to sit beside them and is gone: in the header the chips are inches from
-   the title's own tooltip, which names the window in a full sentence, and
-   every row underneath states it too. Three copies of one fact is not
-   redundancy a reader benefits from. */
-.trend-ranges { display: flex; align-items: center; gap: var(--space-8); }
-/* The chip is 29x20 because a one-letter label in Button `sm`'s padding comes
-   out a 32x30 circle that outweighs the heading it sits beside. A 20px-tall
-   target is small for a finger, though, and on a phone these ARE the control
-   for the whole card — so the hit area is grown back past the paint. 16px of
-   vertical reach puts it at 36px; the horizontal 3px stops short of the 8px
-   gap, so neighbouring targets never overlap and a near-miss hits nothing
-   rather than the wrong range. */
-.trend-ranges button { position: relative; }
-.trend-ranges button::after { content: ''; position: absolute; inset: -8px -3px; }
+/* W / M / Y in the panel header is ui/Segmented (components/ui/segmented.css). */
 
 @media (max-width: 600px) {
   /* The average is the row's primary fact on a narrow screen, so it keeps its
@@ -4175,22 +4225,7 @@ html[data-text-grown] .log-macro-line { white-space: normal; overflow: visible; 
 .log-photo-row { display: flex !important; flex-direction: row !important; align-items: center; gap: var(--space-12); width: 100%; border: 0; font: inherit; cursor: pointer; text-align: left; }
 @media (hover: hover) { .log-photo-row:hover { background-color: color-mix(in srgb, var(--color-text) 4%, var(--color-surface)) !important; } }
 
-/* Progress photos: the side-by-side / slider switch, two glyphs in one small
-   group (a view control, not a filter chip). */
-.pp-view-switch {
-  display: inline-flex; padding: 2px; gap: 2px; flex-shrink: 0;
-  border: 1px solid var(--color-border); border-radius: 10px; background: var(--color-surface);
-}
-.pp-view-switch button {
-  display: inline-flex; align-items: center; justify-content: center;
-  width: 36px; height: 30px; border: 0; border-radius: 8px; cursor: pointer;
-  background: transparent; color: var(--color-muted); transition: background-color 140ms ease, color 140ms ease;
-}
-.pp-view-switch button[aria-pressed="true"] {
-  background: color-mix(in srgb, var(--color-text) 8%, var(--color-surface)); color: var(--color-text);
-}
-@media (hover: hover) { .pp-view-switch button:hover { color: var(--color-text); } }
-.pp-view-switch button:focus-visible { outline: 2px solid var(--color-primary); outline-offset: 1px; }
+/* Progress photos: the side-by-side / slider switch is ui/Segmented. */
 
 /* Photo date picker (components/PhotoDatePicker). */
 .pdp-field {

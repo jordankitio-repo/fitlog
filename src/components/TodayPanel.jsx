@@ -1,5 +1,4 @@
 import TargetBar from './TargetBar'
-import { Icon } from './ui'
 import { useCountUp } from '../hooks/useCountUp'
 import { ringArcs } from '../utils/targetScale'
 
@@ -119,6 +118,43 @@ export function NutritionCard({ macros = [], rollKey }) {
   )
 }
 
+// A tile's completion ring (founder 2026-12-15: in place of the chevron, which
+// did nothing the tile itself does not, and of the bar under the number).
+// The calorie ring's semantics at 24px: target at the notch (80% of the
+// circle), past it the same hue at 0.4 up to the full circle, never red.
+// Decorative: the tile's button already reads "Cardio 25 min of 30 min", so
+// no role="img" (it would read the figures twice).
+const MINI = 24
+const MINI_STROKE = 3
+const MINI_R = (MINI - MINI_STROKE) / 2
+const MINI_C = 2 * Math.PI * MINI_R
+function MiniRing({ pct, color }) {
+  const arcs = ringArcs(pct, MINI_C)
+  if (!arcs) return null
+  const arc = (a, opacity) => a.len > 0 && (
+    <circle
+      cx={MINI / 2} cy={MINI / 2} r={MINI_R} fill="none"
+      stroke="currentColor" strokeWidth={MINI_STROKE} strokeLinecap="butt"
+      strokeDasharray={`${a.len} ${MINI_C}`} strokeDashoffset={-a.start}
+      opacity={opacity}
+    />
+  )
+  const rad = ((arcs.notchDeg - 90) * Math.PI) / 180
+  const at = (r) => [MINI / 2 + r * Math.cos(rad), MINI / 2 + r * Math.sin(rad)]
+  const [x1, y1] = at(MINI_R - MINI_STROKE / 2 - 0.5)
+  const [x2, y2] = at(MINI_R + MINI_STROKE / 2 + 0.5)
+  return (
+    <svg className="tp-tile-ring" viewBox={`0 0 ${MINI} ${MINI}`} aria-hidden="true" focusable="false" style={{ color }}>
+      <g transform={`rotate(-90 ${MINI / 2} ${MINI / 2})`}>
+        <circle cx={MINI / 2} cy={MINI / 2} r={MINI_R} fill="none" className="cal-ring-track" strokeWidth={MINI_STROKE} />
+        {arc(arcs.fill, 1)}
+        {arc(arcs.past, 0.4)}
+      </g>
+      <line x1={x1} y1={y1} x2={x2} y2={y2} className="cal-ring-notch" strokeWidth={1.5} />
+    </svg>
+  )
+}
+
 // The Weight figure rolls to a new weigh-in, one decimal, neutral like the
 // macros. In between it shows tenths; at rest it shows the value as logged.
 function RollWeight({ num, value, rollKey }) {
@@ -126,16 +162,17 @@ function RollWeight({ num, value, rollKey }) {
   return <>{shown === num ? value : shown.toFixed(1)}</>
 }
 
-// One reading as a tile of its own: a titled box with a chevron, the number
-// large beneath, the target and its bar at the foot. The number stays neutral
-// (B2: a metric hue fails as text); the hue is the bar's. The tile opens its
+// One reading as a tile of its own: a titled box with its completion ring
+// (none without a target, and none on Weight), the number large beneath, the
+// target line at the foot. The number stays neutral (B2: a metric hue fails
+// as text); the hue is the ring's. The tile opens its
 // editor in a sheet, so it says so (aria-haspopup), not aria-expanded.
 function Tile({ label, color, value, num, rollKey, denom, sub, srSub, subTone, pct, ...rest }) {
   return (
     <button {...rest} className="tp-tile ds-control">
       <span className="tp-tile-head">
         <span className="tp-tile-title">{label}</span>
-        <span className="tp-tile-chev" aria-hidden="true"><Icon name="right" size={14} strokeWidth={2.5} /></span>
+        {pct != null && <MiniRing pct={pct} color={color} />}
       </span>
       <span className="tnum tp-value" style={{ fontWeight: 'var(--weight-semibold)', color: 'var(--color-text)', lineHeight: 1.1 }}>
         {num != null ? <RollWeight num={num} value={value} rollKey={rollKey} /> : value}
@@ -151,7 +188,6 @@ function Tile({ label, color, value, num, rollKey, denom, sub, srSub, subTone, p
             : { color: 'var(--color-muted)' }),
         }}>{sub}</span>
         {srSub && <span className="sr-only">{srSub}</span>}
-        {pct != null && <TargetBar pct={pct} color={color} />}
       </span>
     </button>
   )

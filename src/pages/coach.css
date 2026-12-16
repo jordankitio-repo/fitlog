@@ -107,19 +107,19 @@
    [avatar 44] Jordan Reyes                      [bell 36 in 44]
                Your coach
                                          [All reports 12 >]
-   Round 4: the status sits 2px under the name, left-aligned with it; the
-   avatar and the bell centre on that two-line block (top-aligned when the
-   status is the long paused / away line, .is-stack, or the name wraps,
-   .is-long). "All reports" takes its own line, right-aligned, 12 down. */
+   Round 4: the status sits 2px under the name, left-aligned with it. The
+   32 avatar and the bell centre on the NAME line, as Today's bell and avatar
+   do on its title (top-aligned when the name wraps, .is-long, or the status
+   is the long paused / away line, .is-stack). "All reports" takes its own line, right-aligned, 12 down. */
 .ct-head {
   display: grid;
-  grid-template-columns: 44px minmax(0, 1fr) auto;
+  grid-template-columns: 32px minmax(0, 1fr) auto;
   grid-template-rows: auto auto auto;
   column-gap: var(--space-12);
   row-gap: 0;
   align-items: center;
 }
-.ct-head-avatar { grid-column: 1; grid-row: 1 / 3; align-self: center; display: inline-flex; }
+.ct-head-avatar { grid-column: 1; grid-row: 1; align-self: center; display: inline-flex; }
 /* B4: a tint ON the frost, so the initials sit on a known surface. Avatar
    sets its fill inline, hence the !important. An uploaded photo is an <img>
    and ignores it. */
@@ -127,7 +127,7 @@
   background: linear-gradient(var(--color-primary-dim), var(--color-primary-dim)), var(--ct-avatar-ground) !important;
 }
 .ct-head-name {
-  grid-column: 2; grid-row: 1; align-self: end; min-width: 0;
+  grid-column: 2; grid-row: 1; align-self: center; min-width: 0;
   margin: 0;
   font-size: var(--text-xl); font-weight: var(--weight-semibold);
   letter-spacing: -0.02em; line-height: 1.15; color: var(--color-text);
@@ -140,7 +140,7 @@
   margin: var(--space-2) 0 0;
   font-size: var(--text-sm); line-height: 1.45; color: var(--color-text-dim);
 }
-.ct-head-utils { grid-column: 3; grid-row: 1 / 3; align-self: center; display: flex; align-items: center; }
+.ct-head-utils { grid-column: 3; grid-row: 1; align-self: center; display: flex; align-items: center; }
 .ct-head.is-stack .ct-head-avatar, .ct-head.is-long .ct-head-avatar,
 .ct-head.is-stack .ct-head-utils, .ct-head.is-long .ct-head-utils { align-self: start; }
 .ct-head-chip { grid-column: 1 / -1; grid-row: 3; justify-self: end; align-self: start; margin-top: var(--space-12); }
@@ -163,17 +163,17 @@
   .coach-shell--railed .ct-head-chip { display: none; }
 }
 
-/* The bell: a 36 circle in a 44 hit area (the Progress bell's geometry). */
-.ct-head .ct-head-utils .gnav-util--icon {
-  position: relative;
-  width: 36px; height: 36px; border-radius: 50%;
-  background-color: var(--ct-ctl-bg); color: var(--color-text);
-  border: 1px solid var(--ct-ctl-edge); border-top-color: var(--ct-ctl-edge-top);
-  box-shadow: var(--ct-ctl-shadow);
+/* The bell: Today's bare glyph in a 44 press area (glass.css .page-head-utils),
+   pulled 6 into the page margin as Today's is, so all three tabs match. */
+.ct-head-utils { margin-right: calc(-1 * var(--space-6)); }
+.ct-head .ct-head-utils .gnav-util--icon,
+.ct-plain-head .gnav-util--icon {
+  width: 44px; height: 44px; background-color: transparent; color: var(--color-text);
 }
-.ct-head .ct-head-utils .gnav-util--icon::after { content: ''; position: absolute; inset: -4px; border-radius: 50%; }
-.ct-head .ct-head-utils .gnav-util--icon:hover { background-color: var(--ct-ctl-bg); color: var(--color-text-dim); }
-.ct-head .ct-head-utils .gnav-util--icon:focus-visible { outline: 2px solid var(--color-primary); outline-offset: 2px; }
+.ct-head .ct-head-utils .gnav-util--icon:hover,
+.ct-plain-head .gnav-util--icon:hover { background-color: transparent; color: var(--color-text-dim); }
+.ct-head .ct-head-utils .gnav-util--icon:focus-visible,
+.ct-plain-head .gnav-util--icon:focus-visible { outline: 2px solid var(--color-primary); outline-offset: -4px; }
 
 /* ---- Chips ------------------------------------------------------------------
    One shape, two materials: "Show older messages" scrolls with the content,
@@ -420,14 +420,6 @@
   border-color: var(--glass-card-border); border-top-color: var(--glass-card-border-top);
   box-shadow: none;
 }
-.ct-plain-head .gnav-util--icon {
-  position: relative;
-  width: 36px; height: 36px; border-radius: 50%;
-  background-color: var(--ct-ctl-bg); color: var(--color-text);
-  border: 1px solid var(--ct-ctl-edge); border-top-color: var(--ct-ctl-edge-top);
-  box-shadow: var(--ct-ctl-shadow);
-}
-.ct-plain-head .gnav-util--icon::after { content: ''; position: absolute; inset: -4px; border-radius: 50%; }
 
 /* ---- Loading (A1) --------------------------------------------------------- */
 .ct-msgs.is-skeleton { gap: var(--space-16); }
@@ -498,7 +490,6 @@
   .ct-compose.is-covered { visibility: hidden; }
 
   /* Floating over content, the header controls are real glass. */
-  :root[data-material="glass"] .ct-head .ct-head-utils .gnav-util--icon,
   :root[data-material="glass"] .ct-head-chip {
     -webkit-backdrop-filter: blur(20px) saturate(180%);
     backdrop-filter: blur(20px) saturate(180%);

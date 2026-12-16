@@ -13,6 +13,7 @@ import { isNativeApp, isCoachOnNative } from './utils/platform'
 import { syncAppleHealth } from './utils/healthSync'
 import { resolveLockState } from './utils/lockState'
 import { TabActiveContext } from './hooks/useTabReturn'
+import { useTabSlide } from './hooks/useTabSlide'
 import MfaChallenge from './components/MfaChallenge'
 import { mfaPending } from './utils/mfa'
 import { QUICK_ACTION_EVENT, quickActionRoute, takeLaunchQuickAction } from './utils/quickActions'
@@ -209,6 +210,8 @@ function AppRoutes({ session, profile, subscription, soloSubscription, hasSoloPr
   // client record opened from a roster scrolled 700px down opened 700px down,
   // somewhere in the middle of that client's stats.
   const navType = useNavigationType()
+  // A tab change on a phone slides the new page in (hooks/useTabSlide).
+  useTabSlide({ path, navType, role: profile?.role })
   useLayoutEffect(() => {
     scrollPath.current = path
     if (!KEPT_TABS.includes(path) && navType !== 'POP') scrollTops.current[path] = 0

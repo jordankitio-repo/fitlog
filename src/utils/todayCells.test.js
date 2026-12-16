@@ -23,11 +23,14 @@ describe('todayCells', () => {
     expect(activity.find(a => a.key === 'cardio').sub).toBe('No target')
   })
 
-  it('shows a missing reading as a dash, and no bar for it', () => {
+  it('shows a missing reading as a dash; with a target its ring shows the empty track (pct 0)', () => {
     const { activity } = todayCells({ totals, targets, cardioMinutes: 0, steps: null, weight: null })
     const steps = activity.find(a => a.key === 'steps')
     const weight = activity.find(a => a.key === 'weight')
-    expect(steps).toMatchObject({ value: '—', pct: null })
+    expect(steps).toMatchObject({ value: '—', pct: 0 })
+    // no target: no ring at all
+    const none = todayCells({ totals, targets: { ...targets, steps: null }, cardioMinutes: 0, steps: null, weight: null })
+    expect(none.activity.find(a => a.key === 'steps').pct).toBe(null)
     expect(weight).toMatchObject({ value: '—', sub: 'Not logged' })
   })
 

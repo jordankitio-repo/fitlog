@@ -1081,3 +1081,17 @@ share_progress_photos, client-only; no note shown to the coach without it).
 Data export includes progress photos (7-day links) and coaches' notes.
 Open: a real camera screen with a live ghost overlay (needs native work);
 timelapse.
+
+### 10.21 Tab bar, tab slide and iPhone charts (Dec 15 2026)
+
+Branch feat/head-utils-match: Profile left the tab bar (the head avatar is the
+way in; no bar for a coach on a phone), the tab bar and toggles got iOS 26
+press glass, tabs slide the new page in, the Today tiles got completion rings,
+and the iOS app's four Progress charts follow Apple's chart conventions
+(docs/features/ios-charts/build-notes.md). Needs a real phone:
+- Tab bar and toggles: press-glass and drag feel, and the haptic ticks.
+- Tab slide: smoothness on a real device (the simulator stalls ~40ms when a
+  page comes back; the slide waits for it).
+- Charts: a sideways drag to scrub, the haptic tick per day, and "hold, then
+  drift vertically" (the page must scroll, the chart must not grab it).
+- Charts: VoiceOver reads each chart's figures; dark mode on the device.

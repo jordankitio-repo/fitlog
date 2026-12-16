@@ -1,12 +1,12 @@
 import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
-import { Pill, Icon } from './ui'
+import { Icon, Segmented } from './ui'
 import Button from './Button'
 import PhotoDatePicker from './PhotoDatePicker'
 import Skeleton from './Skeleton'
 import ActionSheet from './ActionSheet'
 import ConfirmDialog from './ConfirmDialog'
-import { POSES, listPhotos, savePhoto, deletePhoto, signPhotos, datesFor, weightNear, weightsAround, photoSets } from '../utils/progressPhotos'
+import { POSES, savePhoto, deletePhoto, datesFor, weightNear, weightsAround, photoSets } from '../utils/progressPhotos'
 import { saveBlob } from '../utils/beforeAfterImage'
 import { askBlock, fetchShareRequests, requestFor, requestShare, shareErrorMessage, pairPhotos, shareImage, stampDate } from '../utils/photoShare'
 import { supabase } from '../supabase'
@@ -17,7 +17,7 @@ import { useSourceZoom } from '../hooks/useSourceZoom'
 import { isGlassOn } from '../utils/material'
 import { parseLocalDateString, toLocalDateString, addDays } from '../utils/dateHelpers'
 import Reveal from './Reveal'
-import { useTabReturn } from '../hooks/useTabReturn'
+import { usePhotos } from '../hooks/usePhotos'
 
 // Progress photos, in the two places they are used:
 //   PhotoSlots   — taking them: the day's front / side / back, on Today.
@@ -28,28 +28,6 @@ import { useTabReturn } from '../hooks/useTabReturn'
 
 const shortLabel = (iso) => parseLocalDateString(iso).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })
 const dayLabel = (iso) => parseLocalDateString(iso).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })
-
-// Loads a user's photos and their signed URLs. `version` reloads.
-function usePhotos(userId, version = 0) {
-  const [state, setState] = useState({ photos: null, urls: {}, error: false })
-  const [tick, setTick] = useState(0)
-  // Today and Progress are kept-alive tabs: a photo added on one has to show
-  // on the other when you go back to it. The old photos stay up until the new
-  // list arrives, so the refresh is silent.
-  useTabReturn(() => setTick(t => t + 1))
-  useEffect(() => {
-    if (!userId) return undefined
-    let live = true
-    listPhotos(userId)
-      .then(async (photos) => {
-        const urls = photos.length ? await signPhotos(photos.map(p => p.path)) : {}
-        if (live) setState({ photos, urls, error: false })
-      })
-      .catch((e) => { console.error(e); if (live) setState({ photos: [], urls: {}, error: true }) })
-    return () => { live = false }
-  }, [userId, version, tick])
-  return { ...state, retry: () => setTick(t => t + 1) }
-}
 
 const tileStyle = {
   position: 'relative', aspectRatio: '3 / 4', width: '100%', borderRadius: 'var(--radius)', overflow: 'hidden',
@@ -349,9 +327,26 @@ export function PhotoSetGrid({ before, after, urls, weightText }) {
 // `canExport`: the client, saving a before/after of their own photos.
 // `share`: the coach, who saves one only when the client has allowed that
 // exact image ({ clientFirstName }); see utils/photoShare. `emptyAction`: a
-// control under "No photos yet".
-export function PhotoCompare({ userId, emptyText, emptyAction = null, unit = 'lbs', canExport = false, share = null, onToast }) {
-  const { photos, urls, error, retry } = usePhotos(userId)
+// control under "No photos yet". `data`: a usePhotos result the caller already
+// holds (Progress), so the list is not fetched twice.
+// Side by side / slider: how the two dates are shown. Two glyphs as an icon
+// segmented control (glass-toggles spec), each named for a screen reader.
+const VIEW_OPTIONS = [
+  {
+    value: 'side',
+    name: 'Side by side',
+    icon: <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" aria-hidden="true"><rect x="3" y="4" width="7.5" height="16" rx="1.5" /><rect x="13.5" y="4" width="7.5" height="16" rx="1.5" /></svg>,
+  },
+  {
+    value: 'slider',
+    name: 'Slider',
+    icon: <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" strokeLinecap="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="1.5" /><line x1="12" y1="2" x2="12" y2="22" /><path d="M9.5 12h5" /></svg>,
+  },
+]
+
+export function PhotoCompare({ userId, data = null, emptyText, emptyAction = null, unit = 'lbs', canExport = false, share = null, onToast }) {
+  const own = usePhotos(data ? null : userId)
+  const { photos, urls, error, retry } = data || own
   const [requests, setRequests] = useState(null)
   const [asking, setAsking] = useState(null) // { before, after } awaiting confirm
   const sharing = Boolean(share)
@@ -473,14 +468,20 @@ export function PhotoCompare({ userId, emptyText, emptyAction = null, unit = 'lb
   // were 600px tall each, and the toggle sat a screen-width away from them.
   return (
     // `pp-compare`: a two-column page (Progress from 1024) lifts the cap
-    // inside its column. `pp-pills`: a glass page frosts the pose filter.
+    // inside its column. `pp-pills` is layout only now: the pose filter is
+    // the app's segmented control (glass-toggles spec), choose one view,
+    // always one selected. A single pose still shows, inert, with its lens.
     <div className="pp-compare" style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-12)', maxWidth: 640 }}>
       <div className="pp-pills" style={{ display: 'flex', flexWrap: 'wrap', gap: 'var(--space-8)', alignItems: 'center' }}>
-        {sets.length > 1 && <Pill active={allMode} aria-pressed={allMode} onClick={() => setPose('all')}>All</Pill>}
-        {posesWithPhotos.map(p => (
-          <Pill key={p.key} active={!allMode && p.key === activePose} aria-pressed={!allMode && p.key === activePose} onClick={() => setPose(p.key)}>{p.label}</Pill>
-        ))}
-
+        <Segmented
+          ariaLabel="Pose"
+          options={[
+            ...(sets.length > 1 ? [{ value: 'all', label: 'All' }] : []),
+            ...posesWithPhotos.map(p => ({ value: p.key, label: p.label })),
+          ]}
+          value={allMode ? 'all' : activePose}
+          onChange={setPose}
+        />
       </div>
 
       {allMode && b ? (
@@ -535,14 +536,12 @@ export function PhotoCompare({ userId, emptyText, emptyAction = null, unit = 'lb
         <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-12)' }}>
           <p className="tnum" style={{ flex: 1, margin: 0, fontSize: 'var(--text-sm)', color: 'var(--color-muted)' }}>{summary}</p>
           {!allMode && (
-            <span className="pp-view-switch" role="group" aria-label="Show as">
-              <button type="button" className="ds-control" aria-pressed={mode === 'side'} aria-label="Side by side" title="Side by side" onClick={() => setMode('side')}>
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" aria-hidden="true"><rect x="3" y="4" width="7.5" height="16" rx="1.5" /><rect x="13.5" y="4" width="7.5" height="16" rx="1.5" /></svg>
-              </button>
-              <button type="button" className="ds-control" aria-pressed={mode === 'slider'} aria-label="Slider" title="Slider" onClick={() => setMode('slider')}>
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" strokeLinecap="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="1.5" /><line x1="12" y1="2" x2="12" y2="22" /><path d="M9.5 12h5" /></svg>
-              </button>
-            </span>
+            <Segmented
+              ariaLabel="Show as"
+              value={mode}
+              onChange={setMode}
+              options={VIEW_OPTIONS}
+            />
           )}
         </div>
       )}

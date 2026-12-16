@@ -422,7 +422,7 @@ export default function Coach({ profile, archiveOpen = false }) {
   if (noCoach) {
     return (
       <div className="coach-shell">
-        <div className="coach-main" ref={mainRef}>
+        <div className="coach-main" ref={mainRef} data-tab-surface>
           <div className="page-fade-in ct-page is-plain">
             <header className="ct-plain-head">
               <h1 className="ct-plain-title">Coach</h1>
@@ -445,10 +445,10 @@ export default function Coach({ profile, archiveOpen = false }) {
   if (!threadLoaded) {
     return (
       <div className="coach-shell">
-        <div className="coach-main" ref={mainRef}>
+        <div className="coach-main" ref={mainRef} data-tab-surface>
           <div className="page-fade-in ct-page">
             <header className="ct-head" ref={headRef}>
-              <span className="ct-head-avatar"><Skeleton width="44px" height="44px" borderRadius="50%" /></span>
+              <span className="ct-head-avatar"><Skeleton width="32px" height="32px" borderRadius="50%" /></span>
               <span className="ct-head-skel">
                 <Skeleton width="160px" height="22px" />
                 <Skeleton width="96px" height="13px" />
@@ -525,14 +525,14 @@ export default function Coach({ profile, archiveOpen = false }) {
           <ReportArchive profile={profile} activeId={reportId} />
         </aside>
       )}
-      <div className="coach-main" ref={mainRef}>
+      <div className="coach-main" ref={mainRef} data-tab-surface>
         {reportId && railed ? (
           <ReportReader inPane />
         ) : (
         <div className="page-fade-in ct-page">
           <header ref={headRef} className={`ct-head${stacked ? ' is-stack' : ''}${nameWraps ? ' is-long' : ''}`}>
             <span className="ct-head-avatar">
-              <Avatar url={coach?.avatar_url} name={coach?.full_name || 'Coach'} size={44} />
+              <Avatar url={coach?.avatar_url} name={coach?.full_name || 'Coach'} size={32} />
             </span>
             <h1 ref={nameRef} className="ct-head-name">{coach?.full_name || 'Your coach'}</h1>
             <p className="ct-head-status">{status}</p>

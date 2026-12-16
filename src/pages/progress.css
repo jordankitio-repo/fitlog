@@ -45,21 +45,8 @@
 /* B4: no muted text directly on the ambient layer. */
 :root[data-material="glass"] .progress-date { color: var(--color-text-dim); }
 
-/* Phone: a frosted 36 bell and a 44 avatar, 12 apart, centred on the block.
-   Both keep a 44 press area. */
-.progress-head .page-head-utils { gap: var(--space-12); margin-right: 0; }
-.progress-head .page-head-utils .gnav-util--icon {
-  width: 36px; height: 36px; border-radius: 50%;
-  background-color: var(--color-surface); color: var(--color-text);
-  border: 1px solid var(--color-border);
-}
-.progress-head .page-head-utils .gnav-util--icon::after { content: ''; position: absolute; inset: -4px; }
-.progress-head .page-head-utils .gnav-util--icon:hover { background-color: var(--color-surface-2); color: var(--color-text); }
-:root[data-material="glass"] .progress-head .page-head-utils .gnav-util--icon {
-  background-color: var(--glass-card-bg);
-  border-color: var(--glass-card-border); border-top-color: var(--glass-card-border-top);
-}
-.progress-head .page-head-avatar > * { box-shadow: 0 0 0 1px var(--glass-card-border-top, var(--color-border)); }
+/* Phone: the bell and avatar are Today's exactly (glass.css .page-head-utils):
+   a bare bell glyph and a 32 avatar, each in a 44 press area. */
 
 /* ---- Cards ---------------------------------------------------------------- */
 /* Solid values are cardStyle's exactly (surface, border, radius, shadow). */
@@ -181,44 +168,29 @@
   margin-bottom: var(--space-8);
 }
 
-/* ---- Frosted segmented controls (founder round 2 item 3; design.md 5.7) -- */
-/* W/M/Y: one frosted track, three equal segments. Pose pills: content-width
-   frosted pills. The view switch: a frosted track. No stroke anywhere; the
-   selected one is brighter and its label semibold. Glass only: the solid page
-   keeps the shipped Pill. */
-:root[data-material="glass"] .progress-page {
-  --seg-bg: rgba(255, 255, 255, 0.05);
-  --seg-on: rgba(255, 255, 255, 0.16);
-  --seg-on-shadow: none;
+/* ---- iOS app charts (components/ScrubChart, docs/features/ios-charts) ---- */
+/* The readout row: the scrubbed figure and its date on the left, the value
+   axis's unit on the right, over the right-hand axis. One fixed line tall in
+   both states, so choosing a day never moves the plot. */
+.ios-chart-head {
+  display: flex; align-items: baseline; justify-content: space-between; gap: var(--space-8);
+  /* A fixed height, not a minimum: baseline-aligning 14px against 11px
+     text grew a min-height row by 1px while scrubbing and nudged the plot. */
+  height: var(--space-20); line-height: var(--space-20); overflow: visible;
+  margin-bottom: var(--space-4);
 }
-:root[data-material="glass"][data-theme="light"] .progress-page {
-  --seg-bg: rgba(255, 255, 255, 0.40);
-  --seg-on: rgba(255, 255, 255, 0.92);
-  --seg-on-shadow: 0 0 0 0.5px rgba(16, 24, 40, 0.08), 0 1px 2px rgba(16, 24, 40, 0.08);
-}
-:root[data-material="glass"] .progress-page .trend-ranges {
-  display: inline-grid; grid-template-columns: repeat(3, 32px); gap: 0;
-  padding: 2px; border-radius: 999px; background-color: var(--seg-bg);
-}
-:root[data-material="glass"] .progress-page .trend-ranges button,
-:root[data-material="glass"] .progress-page .pp-pills button {
-  background-color: transparent !important; background-image: none !important;
-  border: 0 !important; box-shadow: none !important;
-  color: var(--color-text-dim) !important; font-weight: var(--weight-medium) !important;
-  filter: none !important;
-}
-:root[data-material="glass"] .progress-page .trend-ranges button { width: 100% !important; height: 26px !important; min-height: 26px !important; padding: 0 !important; border-radius: 999px !important; }
-:root[data-material="glass"] .progress-page .pp-pills button { background-color: var(--seg-bg) !important; }
-:root[data-material="glass"] .progress-page .trend-ranges button[aria-pressed="true"],
-:root[data-material="glass"] .progress-page .pp-pills button[aria-pressed="true"] {
-  background-color: var(--seg-on) !important; box-shadow: var(--seg-on-shadow) !important;
-  color: var(--color-text) !important; font-weight: var(--weight-semibold) !important;
-}
-:root[data-material="glass"] .progress-page .pp-view-switch { border: 0; background: var(--seg-bg); border-radius: 999px; }
-:root[data-material="glass"] .progress-page .pp-view-switch button { border-radius: 999px; color: var(--color-text-dim); }
-:root[data-material="glass"] .progress-page .pp-view-switch button[aria-pressed="true"] {
-  background: var(--seg-on); box-shadow: var(--seg-on-shadow); color: var(--color-text);
-}
+.ios-chart-readout { display: flex; align-items: baseline; gap: var(--space-6); min-width: 0; }
+.ios-chart-readout-value { font-size: var(--text-base); font-weight: var(--weight-semibold); color: var(--color-text); }
+.ios-chart-readout-date,
+.ios-chart-unit { font-size: var(--text-xs); color: var(--color-muted); white-space: nowrap; }
+/* Sideways drags scrub, vertical swipes still scroll the page; no text
+   selection or callout on a long press. */
+.ios-chart-plot { touch-action: pan-y; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+.ios-chart-plot canvas { touch-action: pan-y; }
+
+/* ---- Segmented controls ------------------------------------------------- */
+/* W/M/Y, the pose filter and the view switch are ui/Segmented now, styled in
+   components/ui/segmented.css for every page (glass-toggles spec). */
 
 /* ---- Photos, consistency: glass text (design.md 7a) ---------------------- */
 /* Inline faint in the shared components, so the glass ink needs !important. */
