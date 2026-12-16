@@ -174,7 +174,9 @@
    both states, so choosing a day never moves the plot. */
 .ios-chart-head {
   display: flex; align-items: baseline; justify-content: space-between; gap: var(--space-8);
-  min-height: var(--space-20); line-height: var(--space-20);
+  /* A fixed height, not a minimum: baseline-aligning 14px against 11px
+     text grew a min-height row by 1px while scrubbing and nudged the plot. */
+  height: var(--space-20); line-height: var(--space-20); overflow: visible;
   margin-bottom: var(--space-4);
 }
 .ios-chart-readout { display: flex; align-items: baseline; gap: var(--space-6); min-width: 0; }
