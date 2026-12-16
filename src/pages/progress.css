@@ -168,6 +168,24 @@
   margin-bottom: var(--space-8);
 }
 
+/* ---- iOS app charts (components/ScrubChart, docs/features/ios-charts) ---- */
+/* The readout row: the scrubbed figure and its date on the left, the value
+   axis's unit on the right, over the right-hand axis. One fixed line tall in
+   both states, so choosing a day never moves the plot. */
+.ios-chart-head {
+  display: flex; align-items: baseline; justify-content: space-between; gap: var(--space-8);
+  min-height: var(--space-20); line-height: var(--space-20);
+  margin-bottom: var(--space-4);
+}
+.ios-chart-readout { display: flex; align-items: baseline; gap: var(--space-6); min-width: 0; }
+.ios-chart-readout-value { font-size: var(--text-base); font-weight: var(--weight-semibold); color: var(--color-text); }
+.ios-chart-readout-date,
+.ios-chart-unit { font-size: var(--text-xs); color: var(--color-muted); white-space: nowrap; }
+/* Sideways drags scrub, vertical swipes still scroll the page; no text
+   selection or callout on a long press. */
+.ios-chart-plot { touch-action: pan-y; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+.ios-chart-plot canvas { touch-action: pan-y; }
+
 /* ---- Segmented controls ------------------------------------------------- */
 /* W/M/Y, the pose filter and the view switch are ui/Segmented now, styled in
    components/ui/segmented.css for every page (glass-toggles spec). */

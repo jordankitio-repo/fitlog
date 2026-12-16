@@ -5,6 +5,8 @@ import { useTabReturn, TabActiveContext } from '../hooks/useTabReturn'
 import PullToRefresh from '../components/PullToRefresh'
 import { syncAppleHealth } from '../utils/healthSync'
 import TrendsPanel from '../components/TrendsPanel'
+import ScrubChart from '../components/ScrubChart'
+import { isNativeApp } from '../utils/platform'
 import Button from '../components/Button'
 import Skeleton from '../components/Skeleton'
 import SectionHeader from '../components/SectionHeader'
@@ -21,7 +23,7 @@ import { windowTrend, hasTrend } from '../utils/progressTrends'
 import { bucketHistory, padToWindow, rangeByKey, DEFAULT_RANGE, historyWindow, LONGEST_RANGE_DAYS } from '../utils/chartRange'
 import RangePicker from '../components/RangePicker'
 import { usePlainCharts } from '../utils/usePlainCharts'
-import { CHART } from '../utils/chartTheme'
+import { progressChartOptions, progressWeightChartOptions, withYTitle as withYTitleOptions } from '../utils/progressChartOptions'
 import { refreshNotifications } from '../utils/notifyRefresh'
 import Reorderable from '../components/Reorderable'
 import { resolveLockState } from '../utils/lockState'
@@ -798,35 +800,9 @@ function Dashboard({ profile, hasSoloPremium = true }) {
     setShowNudgeNotice(!todayLog)
   }
 
-  const chartOptions = {
-    responsive: true,
-    animation: false,
-    plugins: {
-      legend: {
-        display: true,
-        labels: {
-          color: chartInk,
-          boxWidth: 12,
-          padding: 12,
-          font: { size: 11 },
-        }
-      },
-      tooltip: {
-        backgroundColor: CHART.tooltipBg,
-        borderColor: CHART.tooltipBorder,
-        borderWidth: 1,
-        titleColor: CHART.tooltipTitle,
-        bodyColor: CHART.tooltipBody,
-        padding: 10,
-        cornerRadius: 6,
-        displayColors: false,
-      }
-    },
-    scales: {
-      x: { ticks: { color: chartInk, maxRotation: 0, autoSkip: true, autoSkipPadding: 12 }, grid: { color: CHART.grid } },
-      y: { ticks: { color: chartInk }, grid: { color: CHART.grid } }
-    }
-  }
+  // The web's chart options, frozen (utils/progressChartOptions.js). The iOS
+  // app draws its own Apple-style charts instead (components/ScrubChart).
+  const chartOptions = progressChartOptions(chartInk)
   // Cards are `.progress-card` (pages/progress.css): cardStyle's solid values
   // exactly, padded 16 on a phone and 20 from 601 (design.md 5.2), and frosted
   // under the glass switch. An inline style would beat every glass rule.
@@ -840,28 +816,23 @@ function Dashboard({ profile, hasSoloPremium = true }) {
     ...d,
     weight: Math.round(convertWeight(d.weight, normUnit(d.unit || weightDisplayUnit), weightDisplayUnit) * 10) / 10,
   }))
-  // Weight-trend chart labels its y-axis with the active unit so the scale reads
-  // unambiguously (72 on a kg chart vs a lbs chart mean very different things).
-  const weightChartOptions = {
-    ...chartOptions,
-    plugins: {
-      ...chartOptions.plugins,
-      tooltip: { ...chartOptions.plugins.tooltip, callbacks: { label: (ctx) => `${ctx.dataset.label}: ${ctx.parsed.y} ${unitLabel(weightDisplayUnit)}` } },
-    },
-    scales: {
-      ...chartOptions.scales,
-      y: { ...chartOptions.scales.y, title: { display: true, text: `Weight (${unitLabel(weightDisplayUnit)})`, color: chartInk } },
-    },
-  }
-  // Value-axis title so every chart names its metric + unit (matches the
-  // weight-trend chart). Same base options; only the y-axis title differs.
-  const withYTitle = (base, text) => ({
-    ...base,
-    scales: { ...base.scales, y: { ...base.scales.y, title: { display: true, text, color: chartInk } } },
-  })
+  const weightChartOptions = progressWeightChartOptions(chartOptions, unitLabel(weightDisplayUnit), chartInk)
+  const withYTitle = (base, text) => withYTitleOptions(base, text, chartInk)
   const calorieChartOptions = withYTitle(chartOptions, 'Calories (kcal)')
   const cardioChartOptions = withYTitle(chartOptions, 'Cardio (min)')
   const stepsChartOptions = withYTitle(chartOptions, 'Steps')
+
+  // The iOS app draws these four charts to Apple's conventions (scrub, right
+  // axis, readout above the plot): founder decision, Dec 15. The web, PWA and
+  // mobile web keep the chart.js options above, unchanged. Same data either
+  // way; only the drawing differs.
+  const nativeCharts = isNativeApp()
+  const barChart = (data, webOptions, meta) => (nativeCharts
+    ? <ScrubChart type="bar" data={data} ink={chartInk} {...meta} />
+    : <Bar data={data} options={webOptions} />)
+  const lineChart = (data, rangeKey) => (nativeCharts
+    ? <ScrubChart type="line" data={data} ink={chartInk} rangeKey={rangeKey} metric="Weight" unit={unitLabel(weightDisplayUnit)} digits={1} />
+    : <Line data={data} options={weightChartOptions} />)
 
 
   // ── The Trends panel ───────────────────────────────────────────────────
@@ -969,8 +940,8 @@ function Dashboard({ profile, hasSoloPremium = true }) {
         key: 'calories', label: 'Calories', color: 'var(--color-calories)', trend: t,
         display: t.current != null ? `${Math.round(t.current).toLocaleString()}` : '—',
         sub: trendSub(t, ' cal'),
-        chart: calorieHistory.length > 0 ? rangedChart(calorieHistory, 'calories', (rows) => gradedChart('calorieChart',
-          <Bar data={metricBarData({ history: rows, valueKey: 'calories', label: 'Calories', target: null, fallback: (a) => `rgba(251, 191, 36, ${a})`, bidirectional: true, plain: plainCharts.has('calorieChart') })} options={calorieChartOptions} />
+        chart: calorieHistory.length > 0 ? rangedChart(calorieHistory, 'calories', (rows, rangeKey) => gradedChart('calorieChart',
+          barChart(metricBarData({ history: rows, valueKey: 'calories', label: 'Calories', target: null, fallback: (a) => `rgba(251, 191, 36, ${a})`, bidirectional: true, plain: plainCharts.has('calorieChart') }), calorieChartOptions, { rangeKey, metric: 'Calories', unit: 'kcal' })
         ), 'calories') : null,
       }
     })()]),
@@ -980,8 +951,8 @@ function Dashboard({ profile, hasSoloPremium = true }) {
         key: 'cardio', label: 'Cardio', color: 'var(--color-cardio)', trend: t,
         display: t.current != null ? `${Math.round(t.current)} min` : '—',
         sub: trendSub(t, ' min'),
-        chart: cardioHistory.length > 0 ? rangedChart(cardioHistory, 'minutes', (rows) => gradedChart('cardioChart',
-          <Bar data={metricBarData({ history: rows, valueKey: 'minutes', label: 'Minutes', target: null, fallback: (a) => `rgba(59, 130, 246, ${a})`, plain: plainCharts.has('cardioChart') })} options={cardioChartOptions} />
+        chart: cardioHistory.length > 0 ? rangedChart(cardioHistory, 'minutes', (rows, rangeKey) => gradedChart('cardioChart',
+          barChart(metricBarData({ history: rows, valueKey: 'minutes', label: 'Minutes', target: null, fallback: (a) => `rgba(59, 130, 246, ${a})`, plain: plainCharts.has('cardioChart') }), cardioChartOptions, { rangeKey, metric: 'Cardio', unit: 'min' })
         ), 'cardio_minutes') : null,
       }
     })(),
@@ -991,8 +962,8 @@ function Dashboard({ profile, hasSoloPremium = true }) {
         key: 'steps', label: 'Steps', color: 'var(--color-steps)', trend: t,
         display: t.current != null ? Math.round(t.current).toLocaleString() : '—',
         sub: trendSub(t, ' steps'),
-        chart: stepsHistory.length > 0 ? rangedChart(stepsHistory, 'steps', (rows) => gradedChart('stepsChart',
-          <Bar data={metricBarData({ history: rows, valueKey: 'steps', label: 'Steps', target: null, fallback: (a) => `rgba(167, 139, 250, ${a})`, plain: plainCharts.has('stepsChart') })} options={stepsChartOptions} />
+        chart: stepsHistory.length > 0 ? rangedChart(stepsHistory, 'steps', (rows, rangeKey) => gradedChart('stepsChart',
+          barChart(metricBarData({ history: rows, valueKey: 'steps', label: 'Steps', target: null, fallback: (a) => `rgba(167, 139, 250, ${a})`, plain: plainCharts.has('stepsChart') }), stepsChartOptions, { rangeKey, metric: 'Steps', unit: 'steps' })
         ), 'steps') : null,
       }
     })(),
@@ -1009,8 +980,7 @@ function Dashboard({ profile, hasSoloPremium = true }) {
         sub: trendSub(t, ` ${unitLabel(weightDisplayUnit)}`, 1),
         chart: weightHistory.length > 1 ? rangedChart(weightHistoryDisplay, 'weight', (rows, rangeKey) => (
           <>
-            <Line
-              data={{
+            {lineChart({
                 labels: rows.map(d => d.date),
                 datasets: [
                   {
@@ -1046,9 +1016,7 @@ function Dashboard({ profile, hasSoloPremium = true }) {
                     spanGaps: true,
                   }] : []),
                 ]
-              }}
-              options={weightChartOptions}
-            />
+              }, rangeKey)}
             {!hasSoloPremium && profile?.role !== 'client' && (
               <div style={{ marginTop: 'var(--space-16)' }}>
                 <SoloUpgrade feature="The 7-day weight average" />
