@@ -88,10 +88,13 @@ export function dragLensX(pointerX, { barLeft, clientLeft = 0, innerWidth, w, in
 // The dragged lens's x when it moves BY the finger's travel from where it
 // rested (no jump to under the finger, which needed a catch animation and
 // snapped when it ended): rest x + dx, clamped like dragLensX.
-export function dragLensBy(restX, dx, { innerWidth, w, inset = LENS_INSET }) {
+// The travel past DRAG_THRESHOLD is what moves it, so it starts from rest the
+// moment the drag begins instead of hopping the threshold's 8px at once.
+export function dragLensBy(restX, dx, { innerWidth, w, inset = LENS_INSET }, threshold = DRAG_THRESHOLD) {
   const min = inset
   const max = Math.max(min, innerWidth - inset - w)
-  return Math.min(max, Math.max(min, restX + dx))
+  const travel = Math.sign(dx) * Math.max(0, Math.abs(dx) - threshold)
+  return Math.min(max, Math.max(min, restX + travel))
 }
 
 // The tab whose centre is nearest the lens centre (both padding-box px). On an

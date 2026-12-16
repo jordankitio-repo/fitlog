@@ -21,6 +21,11 @@
   --seg-lens-rim-top: rgba(255, 255, 255, 0.30);
   --seg-lens-highlight: inset 0 6px 10px -6px rgba(255, 255, 255, 0.14);
   --seg-lens-shadow: 0 1px 4px rgba(0, 0, 0, 0.35);
+  /* While a finger is on the track: clear glass, the island's held lens. */
+  --seg-lens-clear-bg: rgba(255, 255, 255, 0.10);
+  --seg-lens-clear-rim: rgba(255, 255, 255, 0.45);
+  --seg-lens-clear-rim-top: rgba(255, 255, 255, 0.85);
+  --seg-lens-clear-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.35), inset 0 -2px 4px rgba(255, 255, 255, 0.12), 0 4px 12px rgba(0, 0, 0, 0.35);
 }
 :root[data-theme="light"] {
   --seg-lens-bg: rgba(255, 255, 255, 0.92);
@@ -29,6 +34,10 @@
   --seg-lens-rim-top: rgba(255, 255, 255, 1);
   --seg-lens-highlight: inset 0 6px 10px -6px rgba(255, 255, 255, 0.55);
   --seg-lens-shadow: 0 1px 3px rgba(16, 24, 40, 0.12);
+  --seg-lens-clear-bg: rgba(255, 255, 255, 0.35);
+  --seg-lens-clear-rim: rgba(255, 255, 255, 0.90);
+  --seg-lens-clear-rim-top: rgba(255, 255, 255, 1);
+  --seg-lens-clear-shadow: inset 0 -2px 4px rgba(255, 255, 255, 0.40), 0 0 0 0.5px rgba(16, 24, 40, 0.12), 0 4px 12px rgba(16, 24, 40, 0.16);
 }
 /* Glass pages: the recessed track is a faint white (moved from progress.css). */
 :root[data-material="glass"] { --seg-bg: rgba(255, 255, 255, 0.05); }
@@ -49,10 +58,16 @@
   --seg-lens-rim-top: var(--color-muted);
   --seg-lens-highlight: 0 0 #0000;
   --seg-lens-shadow: 0 0 #0000;
+  /* Held: no clear glass, the same opaque lens. */
+  --seg-lens-clear-bg: #353535;
+  --seg-lens-clear-rim: var(--color-muted);
+  --seg-lens-clear-rim-top: var(--color-muted);
+  --seg-lens-clear-shadow: 0 0 #0000;
 }
 :root[data-transparency="reduced"][data-theme="light"] {
   --seg-lens-bg: var(--color-surface);
   --seg-lens-bg-lift: var(--color-surface);
+  --seg-lens-clear-bg: var(--color-surface);
 }
 
 /* ---- Track ---------------------------------------------------------------
@@ -75,6 +90,8 @@
   -webkit-touch-callout: none;
   -webkit-user-select: none;
   user-select: none;
+  /* A sideways slide drags the lens; a vertical one still scrolls the page. */
+  touch-action: pan-y;
 }
 :root[data-transparency="reduced"] .seg { border: 1px solid var(--color-border-strong); }
 
@@ -106,6 +123,9 @@
 /* 28 visible, 44 to a finger. Vertical only: neighbours never overlap. */
 .seg-btn::after { content: ''; position: absolute; inset: -8px 0; }
 .seg-btn[aria-checked="true"] { color: var(--color-text); font-weight: var(--weight-semibold); }
+/* Dragged: the ink follows the lens (aria-checked stays on the real value). */
+.seg.is-dragging .seg-btn { color: var(--color-text-dim); transition-duration: 120ms; }
+.seg.is-dragging .seg-btn.is-inked { color: var(--color-text); }
 @media (hover: hover) {
   .seg-btn[aria-checked="false"]:hover { color: var(--color-text); }
 }
@@ -137,33 +157,57 @@
   pointer-events: none;
 }
 .seg-lens-fill {
+  position: relative;
   display: block;
   width: 100%;
   height: 100%;
-  box-sizing: border-box;
   border-radius: 999px;
+  transform-origin: 50% 50%;
+  /* Release: settle back on the glide curve (the island's values). */
+  transition: scale 260ms var(--ease-glide);
+}
+/* Two layers crossfaded by OPACITY only, as on the island: ::before the
+   neutral lens at rest, ::after the clear glass while a finger is on the
+   track. Opacity and scale stay on the compositor (no per-frame repaint). */
+.seg-lens-fill::before,
+.seg-lens-fill::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  box-sizing: border-box;
+  border-radius: inherit;
+  transition: opacity 260ms var(--ease-glide);
+}
+.seg-lens-fill::before {
   background-color: var(--seg-lens-bg);
   border: 1px solid var(--seg-lens-rim);
   border-top-color: var(--seg-lens-rim-top);
   box-shadow: var(--seg-lens-highlight), var(--seg-lens-shadow);
-  transform-origin: 50% 50%;
-  /* Release: settle back on the glide curve (the island's values). */
-  transition: scale 260ms var(--ease-glide), background-color 260ms var(--ease-glide);
 }
-/* Holding the SELECTED segment lifts the droplet. The lens follows the
-   segments in the DOM, so this is a sibling selector, not :has() (iOS 15).
-   Holding another segment: no lift; the lens glides on release. */
-.seg-btn[aria-checked="true"]:active ~ .seg-lens .seg-lens-fill {
-  scale: 1.05 1.07;
-  background-color: var(--seg-lens-bg-lift);
-  transition-duration: 120ms;
+.seg-lens-fill::after {
+  background-color: var(--seg-lens-clear-bg);
+  border: 1px solid var(--seg-lens-clear-rim);
+  border-top-color: var(--seg-lens-clear-rim-top);
+  box-shadow: var(--seg-lens-clear-shadow);
+  opacity: 0;
+}
+/* A finger on the track (Segmented sets .is-pressed from pointer events, so
+   no :has(), iOS 15): the lens swells 3px on every side and turns clear. */
+.seg.is-pressed .seg-lens-fill {
+  scale: var(--seg-swell-x, 1) var(--seg-swell-y, 1);
+  transition-duration: 150ms;
   transition-timing-function: ease-out;
 }
+.seg.is-pressed .seg-lens-fill::before { opacity: 0; transition-duration: 150ms; transition-timing-function: ease-out; }
+.seg.is-pressed .seg-lens-fill::after { opacity: 1; transition-duration: 150ms; transition-timing-function: ease-out; }
 /* Gliding: the island's 380ms on the house curve. First paint, and a track
    that was zero-width (a collapsed disclosure), snap: no .is-gliding. */
 .seg-lens.is-gliding {
   transition: transform 380ms var(--ease-glide), width 380ms var(--ease-glide), opacity 180ms ease;
 }
+/* Dragged: the lens moves by the finger's travel, with no transition (one
+   restarted on every move trails and jitters). */
+.seg.is-dragging .seg-lens { transition: none; }
 /* The liquid stretch, shape only, colour held: the island's keyframe. */
 .seg-lens-fill.is-stretching { animation: gnav-lens-stretch 380ms ease-in-out; }
 
@@ -172,11 +216,11 @@
 @media (prefers-reduced-motion: reduce) {
   :root:not([data-motion="full"]) .seg-lens.is-gliding { transition: none; }
   :root:not([data-motion="full"]) .seg-lens-fill.is-stretching { animation: none; }
-  :root:not([data-motion="full"]) .seg-btn[aria-checked="true"]:active ~ .seg-lens .seg-lens-fill { scale: none; }
+  :root:not([data-motion="full"]) .seg.is-pressed .seg-lens-fill { scale: none; }
 }
 :root[data-motion="reduced"] .seg-lens.is-gliding { transition: none; }
 :root[data-motion="reduced"] .seg-lens-fill.is-stretching { animation: none; }
-:root[data-motion="reduced"] .seg-btn[aria-checked="true"]:active ~ .seg-lens .seg-lens-fill { scale: none; }
+:root[data-motion="reduced"] .seg.is-pressed .seg-lens-fill { scale: none; }
 
 /* Forced colours: system colours only. The lens is a Highlight ring on
    Canvas (a wash would cut the selected label's contrast). The second track
@@ -190,11 +234,14 @@
   }
   .seg-btn { color: CanvasText; }
   .seg-btn[aria-checked="true"] { color: Highlight; }
-  .seg-lens-fill {
+  .seg-lens-fill { forced-color-adjust: none; }
+  .seg-lens-fill::before {
     forced-color-adjust: none;
     background: Canvas;
     border: 0;
     box-shadow: inset 0 0 0 2px Highlight;
   }
-  .seg-btn[aria-checked="true"]:active ~ .seg-lens .seg-lens-fill { background: Canvas; scale: none; }
+  .seg-lens-fill::after { display: none; }
+  .seg.is-pressed .seg-lens-fill { scale: none; }
+  .seg.is-pressed .seg-lens-fill::before { opacity: 1; }
 }

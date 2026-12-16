@@ -184,9 +184,10 @@ describe('touch: settling after a drag (island-touch)', () => {
 
 describe('dragLensBy (island-touch: the lens moves by the finger, no jump)', () => {
   const geo = { innerWidth: 340, w: 81 }
-  it('moves by the travel from rest', () => {
-    expect(dragLensBy(100, 25, geo)).toBe(125)
-    expect(dragLensBy(100, -40, geo)).toBe(60)
+  it('moves by the travel past the drag threshold, from rest (no hop when the drag starts)', () => {
+    expect(dragLensBy(100, 8, geo)).toBe(100)
+    expect(dragLensBy(100, 25, geo)).toBe(117)
+    expect(dragLensBy(100, -40, geo)).toBe(68)
   })
   it('clamps to the end tabs', () => {
     expect(dragLensBy(10, -50, geo)).toBe(3)

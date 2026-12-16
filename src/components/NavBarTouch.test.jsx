@@ -121,7 +121,8 @@ describe('island touch (iOS 26 tab bar)', () => {
     expect(bar().className).toMatch(/\bis-dragging\b/)
     expect(inked()).toBe(1)
     const lens = host.querySelector('.gnav-selector')
-    expect(lens.style.transform).toBe(`translate(${tabX(1) + 20 - BAR.left - 1 - (TAB_W - 6) / 2}px, 3px)`)
+    // by the travel past the 8px drag threshold, from rest
+    expect(lens.style.transform).toBe(`translate(${tabX(1) + 20 - 8 - BAR.left - 1 - (TAB_W - 6) / 2}px, 3px)`)
     pointer('pointermove', bar(), tabX(2))
     expect(inked()).toBe(2)
     pointer('pointermove', bar(), tabX(3))

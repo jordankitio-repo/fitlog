@@ -33,14 +33,17 @@ describe('segmented.css', () => {
     expect(seg + sw).not.toMatch(/--island-[\w-]+\s*:/)
   })
 
-  it('the held selected segment lifts the lens through a sibling selector', () => {
-    expect(seg).toMatch(/\.seg-btn\[aria-checked="true"\]:active ~ \.seg-lens \.seg-lens-fill \{[^}]*scale: 1\.05 1\.07/)
+  it('a finger on the track swells the lens and crossfades it to clear glass (opacity only)', () => {
+    expect(seg).toMatch(/\.seg\.is-pressed \.seg-lens-fill \{[^}]*scale: var\(--seg-swell-x, 1\) var\(--seg-swell-y, 1\)/)
+    expect(seg).toMatch(/\.seg\.is-pressed \.seg-lens-fill::before \{ opacity: 0;/)
+    expect(seg).toMatch(/\.seg\.is-pressed \.seg-lens-fill::after \{ opacity: 1;/)
+    expect(seg).toMatch(/\.seg\.is-dragging \.seg-lens \{ transition: none; \}/)
   })
 
   it('Reduce Motion: no stretch and no lift scale, by both the media query and the override', () => {
     for (const root of [':root:not\\(\\[data-motion="full"\\]\\)', ':root\\[data-motion="reduced"\\]']) {
       expect(seg).toMatch(new RegExp(`${root} \\.seg-lens-fill\\.is-stretching \\{ animation: none; \\}`))
-      expect(seg).toMatch(new RegExp(`${root} \\.seg-btn\\[aria-checked="true"\\]:active ~ \\.seg-lens \\.seg-lens-fill \\{ scale: none; \\}`))
+      expect(seg).toMatch(new RegExp(`${root} \\.seg\\.is-pressed \\.seg-lens-fill \\{ scale: none; \\}`))
       expect(sw).toMatch(new RegExp(`${root} \\.ds-switch:active \\.ds-switch-knob \\{ scale: none; \\}`))
     }
   })

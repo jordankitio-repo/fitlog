@@ -170,13 +170,14 @@ describe('Segmented: the lens (snap vs glide, stretch on change only)', () => {
     expect(lens().style.height).toBe('28px')
   })
 
-  it('glides and stretches on a selection change, remounting the fill', () => {
+  it('glides and stretches on a selection change, without remounting the fill', () => {
     render(<Harness />)
     const before = fill()
     click(radios()[2])
     expect(lens().classList.contains('is-gliding')).toBe(true)
     expect(fill().classList.contains('is-stretching')).toBe(true)
-    expect(fill()).not.toBe(before)
+    // Kept: a remount snapped a held swell back.
+    expect(fill()).toBe(before)
     expect(lens().style.transform).toBe('translate(90px, 2px)')
   })
 
@@ -233,5 +234,55 @@ describe('Switch', () => {
     render(<Switch checked={false} disabled label="x" onChange={onChange} />)
     click(host.querySelector('[role="switch"]'))
     expect(onChange).not.toHaveBeenCalled()
+  })
+})
+
+describe('Segmented: touch (the island\'s)', () => {
+  function pointer(type, el, clientX) {
+    const Ctor = window.PointerEvent || window.MouseEvent
+    const e = new Ctor(type, { bubbles: true, cancelable: true, clientX, clientY: 16, button: 0 })
+    for (const [k, v] of Object.entries({ pointerId: 1, isPrimary: true, pointerType: 'touch' })) {
+      if (e[k] !== v) Object.defineProperty(e, k, { value: v })
+    }
+    act(() => { el.dispatchEvent(e) })
+  }
+  beforeEach(() => {
+    Object.defineProperty(HTMLElement.prototype, 'clientWidth', { configurable: true, get() { return this.classList.contains('seg') ? trackWidth : 0 } })
+  })
+  afterEach(() => { delete HTMLElement.prototype.clientWidth })
+
+  it('a finger on the track turns the lens to glass; a slide drags it and release selects the segment under it', () => {
+    const onChange = vi.fn()
+    render(<Harness onChange={onChange} />)
+    const track = host.querySelector('.seg')
+    pointer('pointerdown', radios()[0], 24)
+    expect(track.classList.contains('is-pressed')).toBe(true)
+    pointer('pointermove', track, 24 + 50)
+    expect(track.classList.contains('is-dragging')).toBe(true)
+    // moved by the finger's travel past the 8px threshold, from rest (2)
+    expect(lens().style.transform).toBe('translate(44px, 2px)')
+    expect(radios()[1].classList.contains('is-inked')).toBe(true)
+    pointer('pointerup', track, 24 + 50)
+    expect(onChange).toHaveBeenCalledWith('M')
+    expect(track.classList.contains('is-pressed')).toBe(false)
+    // the drop glides on without a stretch
+    expect(fill().classList.contains('is-stretching')).toBe(false)
+    // the click the release may fire on the first segment is swallowed, once
+    click(radios()[0])
+    expect(onChange).toHaveBeenCalledTimes(1)
+    click(radios()[2])
+    expect(onChange).toHaveBeenLastCalledWith('Y')
+  })
+
+  it('a press that does not slide is a plain tap', () => {
+    const onChange = vi.fn()
+    render(<Harness onChange={onChange} />)
+    const track = host.querySelector('.seg')
+    pointer('pointerdown', radios()[2], 112)
+    pointer('pointermove', track, 115)
+    expect(track.classList.contains('is-dragging')).toBe(false)
+    pointer('pointerup', track, 115)
+    click(radios()[2])
+    expect(onChange).toHaveBeenCalledWith('Y')
   })
 })
