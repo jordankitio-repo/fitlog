@@ -134,6 +134,9 @@ export function useTabSlide({ path, navType, role, kept }) {
 
   useLayoutEffect(() => {
     const s = st.current
+    // A newer change while an In waits for its first frame: drop it, and put
+    // back what it held on the page.
+    if (s.pendingIn) { s.pendingIn.cancelled = true; s.pendingIn.release?.(); s.pendingIn = null }
     if (swap.from != null) {
       if (s.outFor === swap.n) return
       s.outFor = swap.n
@@ -169,7 +172,27 @@ export function useTabSlide({ path, navType, role, kept }) {
     const fadeIn = [[{ opacity: 0 }, { opacity: 1 }], { duration: reduce ? DUR_ENTER_REDUCED : DUR_ENTER_FADE, easing: EASE_GLIDE }]
     const specs = [fadeIn]
     if (!reduce) specs.push([[at(swap.enter * CONTENT_SHIFT), at(0)], { duration: DUR_ENTER, easing: EASE_GLIDE }])
-    settle(play(el, specs, fadeIn))
+    // A page coming back from display: none costs a long first frame (its
+    // whole layout and glass, ~40ms on the simulator). Started now, the In
+    // spent that frame on its clock and its first visible frame was already
+    // 60% faded in: a blink, then a pop. So the page is held at the In's
+    // start for that frame, and the In starts on the frame after, with every
+    // step of it on screen.
+    const hold = (on) => {
+      const targets = [el, ...document.querySelectorAll('[data-tab-follow] > *')]
+      targets.forEach((t) => { t.style.opacity = on ? '0' : '' })
+      if (!reduce) Object.assign(el.style, on ? at(swap.enter * CONTENT_SHIFT) : { translate: '', transform: '' })
+    }
+    hold(true)
+    const pending = { cancelled: false, release: () => hold(false) }
+    s.pendingIn = pending
+    requestAnimationFrame(() => requestAnimationFrame(() => {
+      if (pending.cancelled || s.pendingIn !== pending) return
+      s.pendingIn = null
+      const run = play(el, specs, fadeIn)
+      hold(false)
+      settle(run)
+    }))
   }, [swap]) // eslint-disable-line react-hooks/exhaustive-deps
 
   return swap.from ?? path
