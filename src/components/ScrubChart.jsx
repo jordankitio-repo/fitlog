@@ -27,7 +27,11 @@ export default function ScrubChart({ type = 'bar', data, ink, rangeKey, metric, 
 
   const reducedMotion = prefersReducedMotion()
   const datasets = data?.datasets || []
-  const showLegend = datasets.length > 1
+  // A key only for a line with more than one series (Weight and its 7-day
+  // average). On the bars the second series is the target line, already
+  // named by the "Color bars by target" row above, and one dot could not
+  // stand for bars graded green, amber and orange.
+  const showLegend = type === 'line' && datasets.length > 1
   const options = useMemo(
     () => iosChartOptions({ ink, reducedMotion, showLegend }),
     [ink, reducedMotion, showLegend],
@@ -41,7 +45,10 @@ export default function ScrubChart({ type = 'bar', data, ink, rangeKey, metric, 
     const chart = chartRef.current
     if (!chart) return
     chart.$gardnrScrub = index
-    chart.draw()
+    // Bars fade around the chosen one (a resolved colour, so an update);
+    // a line only redraws its rule and dot.
+    if (type === 'bar') chart.update('none')
+    else chart.draw()
   }
 
   const pickAt = (clientX) => {

@@ -26,6 +26,7 @@ const fakeChart = {
   canvas: { getBoundingClientRect: () => ({ left: 0, top: 0 }) },
   scales: { x: { getPixelForValue: (i) => 10 + 40 * i } },
   draw() { draws.push(this.$gardnrScrub) },
+  update() { draws.push(this.$gardnrScrub) },
 }
 const FakeChart = (kind) => forwardRef(function Fake(props, ref) {
   useImperativeHandle(ref, () => fakeChart)

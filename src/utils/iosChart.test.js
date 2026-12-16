@@ -2,7 +2,7 @@ import { describe, it, expect, vi } from 'vitest'
 import { easingEffects } from 'chart.js/helpers'
 import {
   iosChartOptions, iosChartData, barTopRadius, nearestIndex, scrubIntent, scrubReadout, chartAriaLabel,
-  cubicBezier, IOS_CHART, SCRUB_RULE_PLUGIN, SCRUB_SLOP,
+  cubicBezier, IOS_CHART, SCRUB_RULE_PLUGIN, SCRUB_SLOP, dimColor,
 } from './iosChart'
 import { progressChartOptions } from './progressChartOptions'
 import { metricBarData } from './metricBarChart'
@@ -98,9 +98,22 @@ describe('iosChartData', () => {
     const src = metricBarData({ history, valueKey: 'steps', label: 'Steps', target: 10000, fallback })
     const d = iosChartData(src, 'bar')
     expect(d.datasets[1]).toBe(src.datasets[1])
-    expect(d.datasets[0].backgroundColor).toBe(src.datasets[0].backgroundColor)
+    // Every bar keeps its colour while nothing is chosen.
+    const fill = d.datasets[0].backgroundColor
+    const chart = { $gardnrScrub: null }
+    src.datasets[0].backgroundColor.forEach((c, i) => expect(fill({ chart, dataIndex: i })).toBe(c))
     // The shared dataset is not mutated: the web and coach view use it too.
     expect(src.datasets[0].borderRadius).toBe(4)
+  })
+
+  it('fades the other bars while one is chosen, as Health does', () => {
+    const src = metricBarData({ history, valueKey: 'steps', label: 'Steps', target: 10000, fallback })
+    const fill = iosChartData(src, 'bar').datasets[0].backgroundColor
+    const chart = { $gardnrScrub: 2 }
+    expect(fill({ chart, dataIndex: 2 })).toBe(src.datasets[0].backgroundColor[2])
+    expect(fill({ chart, dataIndex: 0 })).toBe(dimColor(src.datasets[0].backgroundColor[0]))
+    expect(dimColor("rgba(10, 20, 30, 0.8)")).toBe("rgba(10, 20, 30, 0.28)")
+    expect(dimColor('not a colour')).toBe('not a colour')
   })
 
   it('narrows the radius with the bars and leaves a line chart untouched', () => {

@@ -16,7 +16,8 @@
 //
 // chart.js draws to a canvas and cannot read CSS variables, so the literals
 // below restate tokens by hand (design-system.md, Charts).
-import { easingEffects } from 'chart.js/helpers'
+import { Chart } from 'chart.js'
+import { color as chartColor, easingEffects } from 'chart.js/helpers'
 import { EASE_GLIDE, DUR_ENTER } from './motion'
 
 export const IOS_CHART = {
@@ -88,7 +89,12 @@ export function iosChartOptions({ ink, reducedMotion = false, showLegend = true 
         display: showLegend,
         position: 'bottom',
         align: 'start',
-        labels: { color: ink, font, boxWidth: 8, boxHeight: 8, padding: 12, usePointStyle: true, pointStyle: 'circle' },
+        labels: {
+          color: ink, font, boxWidth: 8, boxHeight: 8, padding: 12, usePointStyle: true, pointStyle: 'circle',
+          // A dashed series (the 7-day average) is a dash in the key, not a
+          // dot: the key draws what the plot draws.
+          generateLabels: legendLabels,
+        },
       },
       tooltip: { enabled: false },
       // Read by SCRUB_RULE_PLUGIN (components/ScrubChart.jsx).
@@ -110,6 +116,15 @@ export function iosChartOptions({ ink, reducedMotion = false, showLegend = true 
   }
 }
 
+function legendLabels(chart) {
+  const base = Chart.defaults.plugins.legend.labels.generateLabels(chart)
+  return base.map((item) => {
+    const ds = chart.data.datasets[item.datasetIndex]
+    if (!ds?.borderDash?.length) return item
+    return { ...item, pointStyle: 'line', lineDash: ds.borderDash, strokeStyle: ds.borderColor, lineWidth: 2 }
+  })
+}
+
 // ── Data ─────────────────────────────────────────────────────────────────────
 // Bars: rounded at the top, square at the baseline. metricBarData is shared
 // with the web and the coach view, so the iOS shape is applied here, on a
@@ -121,16 +136,37 @@ export function barTopRadius(points) {
 
 // `chartType` is the chart's own type: on a line chart nothing changes, and on
 // a bar chart the target line (a `type: 'line'` dataset) is left alone.
+// While scrubbing, the other bars fade and the chosen one stays solid, as in
+// Health. The colour is resolved per bar from the chart's scrub index
+// (ScrubChart updates the chart, not just draws it, as the finger moves).
+export const SCRUB_DIM = 0.35
+
+export function dimColor(c, k = SCRUB_DIM) {
+  const parsed = typeof c === 'string' ? chartColor(c) : null
+  if (!parsed?.valid) return c
+  return parsed.alpha(parsed.rgb.a * k).rgbString()
+}
+
 export function iosChartData(data, chartType = 'bar') {
   if (chartType !== 'bar' || !data) return data
   const r = barTopRadius(data.labels?.length ?? 0)
   return {
     ...data,
-    datasets: (data.datasets || []).map((ds) => (ds.type === 'line' ? ds : {
-      ...ds,
-      borderRadius: { topLeft: r, topRight: r, bottomLeft: 0, bottomRight: 0 },
-      borderSkipped: 'bottom',
-    })),
+    datasets: (data.datasets || []).map((ds) => {
+      if (ds.type === 'line') return ds
+      const fill = ds.backgroundColor
+      return {
+        ...ds,
+        borderRadius: { topLeft: r, topRight: r, bottomLeft: 0, bottomRight: 0 },
+        borderSkipped: 'bottom',
+        backgroundColor: (ctx) => {
+          const i = ctx.dataIndex ?? 0
+          const c = typeof fill === 'function' ? fill(ctx) : Array.isArray(fill) ? fill[i] : fill
+          const sel = ctx.chart?.$gardnrScrub
+          return sel == null || i === sel ? c : dimColor(c)
+        },
+      }
+    }),
   }
 }
 
