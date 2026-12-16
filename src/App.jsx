@@ -210,20 +210,16 @@ function AppRoutes({ session, profile, subscription, soloSubscription, hasSoloPr
   // client record opened from a roster scrolled 700px down opened 700px down,
   // somewhere in the middle of that client's stats.
   const navType = useNavigationType()
-  // A tab change on a phone plays Today's day-change motion between the two
-  // pages (hooks/useTabSlide): the page that was up stays on screen through
-  // its Out, so the kept tabs, their active flag and the scroll follow
-  // `shownPath`, which trails
-  // `path` by those 140ms (and equals it otherwise).
-  const shownPath = useTabSlide({ path, navType, role: profile?.role, kept: keptPaths })
+  // A tab change on a phone slides the new page in (hooks/useTabSlide).
+  useTabSlide({ path, navType, role: profile?.role })
   useLayoutEffect(() => {
-    scrollPath.current = shownPath
-    if (!KEPT_TABS.includes(shownPath) && navType !== 'POP') scrollTops.current[shownPath] = 0
-    const top = scrollTops.current[shownPath] ?? 0
+    scrollPath.current = path
+    if (!KEPT_TABS.includes(path) && navType !== 'POP') scrollTops.current[path] = 0
+    const top = scrollTops.current[path] ?? 0
     const root = document.getElementById('root')
     if (document.documentElement.classList.contains('native-app') && root) root.scrollTop = top
     else window.scrollTo(0, top)
-  }, [shownPath, navType])
+  }, [path, navType])
   // A PWA launched from the home screen opens at `/` and wants the sign-in form.
   // A stranger who tapped a link in a browser — at any width — wants the landing.
   //
@@ -344,8 +340,8 @@ function AppRoutes({ session, profile, subscription, soloSubscription, hasSoloPr
               wrapper adds no box and the page lays out exactly as it did as a
               route; the rest are display: none. */}
           {keptPaths.map(p => (
-            <div key={`${userId}:${p}`} style={{ display: p === shownPath ? 'contents' : 'none' }}>
-              <TabActiveContext.Provider value={p === shownPath}>
+            <div key={`${userId}:${p}`} style={{ display: p === path ? 'contents' : 'none' }}>
+              <TabActiveContext.Provider value={p === path}>
                 {keptElement(p)}
               </TabActiveContext.Provider>
             </div>
