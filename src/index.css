@@ -3167,20 +3167,14 @@ html[data-text-grown] .tp-tiles { grid-template-columns: minmax(0, 1fr); }
 @media (hover: hover) { .tp-tile:hover { background-color: color-mix(in srgb, var(--color-text) 3%, var(--color-surface)); } }
 .tp-tile:active, .tp-tile[aria-expanded="true"] { background-color: color-mix(in srgb, var(--color-text) 6%, var(--color-surface)); }
 .tp-tile > * { pointer-events: none; }
-.tp-tile-head { display: flex; align-items: center; justify-content: space-between; gap: var(--space-4); min-width: 0; }
+.tp-tile-head { display: flex; align-items: center; justify-content: space-between; gap: var(--space-4); min-width: 0; min-height: 24px; }
 .tp-tile-title {
   font-size: var(--text-md); font-weight: var(--weight-semibold); color: var(--color-text);
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
 }
-/* Apple's circled chevron. It turns down while the tile's records are open. */
-.tp-tile-chev {
-  flex-shrink: 0; width: 22px; height: 22px; border-radius: 50%;
-  display: inline-flex; align-items: center; justify-content: center;
-  background-color: color-mix(in srgb, var(--color-text) 8%, transparent);
-  color: var(--color-muted);
-  transition: transform 180ms ease;
-}
-.tp-tile[aria-expanded="true"] .tp-tile-chev { transform: rotate(90deg); }
+/* The completion ring (TodayPanel MiniRing), where the chevron was. Its track
+   and notch colours are the calorie ring's (today.css .cal-ring-*). */
+.tp-tile-ring { flex-shrink: 0; display: block; width: 24px; height: 24px; }
 .tp-tile .tp-value { margin-top: var(--space-4); }
 .tp-tile-foot { display: flex; flex-direction: column; gap: var(--space-6); margin-top: auto; min-height: calc(var(--text-xs) * 1.5); }
 /* The link row under the tiles (reel polish): what a coached client's Today
