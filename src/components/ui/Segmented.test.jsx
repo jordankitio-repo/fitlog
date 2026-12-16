@@ -235,6 +235,55 @@ describe('Switch', () => {
     click(host.querySelector('[role="switch"]'))
     expect(onChange).not.toHaveBeenCalled()
   })
+
+  function swPointer(type, el, clientX) {
+    const Ctor = window.PointerEvent || window.MouseEvent
+    const e = new Ctor(type, { bubbles: true, cancelable: true, clientX, clientY: 10, button: 0 })
+    for (const [k, v] of Object.entries({ pointerId: 1, isPrimary: true, pointerType: 'touch' })) {
+      if (e[k] !== v) Object.defineProperty(e, k, { value: v })
+    }
+    act(() => { el.dispatchEvent(e) })
+  }
+
+  it('a finger on it turns the knob to glass (no :active needed); a tap still flips it', () => {
+    const onChange = vi.fn()
+    render(<Switch checked={false} label="x" onChange={onChange} />)
+    const sw = host.querySelector('[role="switch"]')
+    swPointer('pointerdown', sw, 10)
+    expect(sw.classList.contains('is-pressed')).toBe(true)
+    swPointer('pointerup', sw, 11)
+    expect(sw.classList.contains('is-pressed')).toBe(false)
+    click(sw)
+    expect(onChange).toHaveBeenCalledTimes(1)
+  })
+
+  it('sliding the knob past the middle flips it on release; the stray click is swallowed once', () => {
+    const onChange = vi.fn()
+    render(<Switch checked={false} label="x" onChange={onChange} />)
+    const sw = host.querySelector('[role="switch"]')
+    const knob = sw.querySelector('.ds-switch-knob')
+    swPointer('pointerdown', sw, 10)
+    swPointer('pointermove', sw, 24) // 14 - 4 threshold = 10, past the middle (9)
+    expect(sw.classList.contains('is-dragging')).toBe(true)
+    expect(knob.style.translate).toBe('10px 0')
+    expect(sw.classList.contains('is-on-side')).toBe(true)
+    swPointer('pointerup', sw, 24)
+    expect(onChange).toHaveBeenCalledTimes(1)
+    click(sw)
+    expect(onChange).toHaveBeenCalledTimes(1)
+    click(sw)
+    expect(onChange).toHaveBeenCalledTimes(2)
+  })
+
+  it('a slide that ends on the side it started on changes nothing', () => {
+    const onChange = vi.fn()
+    render(<Switch checked label="x" onChange={onChange} />)
+    const sw = host.querySelector('[role="switch"]')
+    swPointer('pointerdown', sw, 40)
+    swPointer('pointermove', sw, 34) // 6 - 4 = 2 back from 18: 16, still on
+    swPointer('pointerup', sw, 34)
+    expect(onChange).not.toHaveBeenCalled()
+  })
 })
 
 describe('Segmented: touch (the island\'s)', () => {
