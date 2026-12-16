@@ -1973,6 +1973,12 @@ nav a:where(:not(.gnav-tab)):hover {
   position: fixed;
   left: var(--space-12);
   right: var(--space-12);
+  /* At most 120px a tab (+ the 1px edges), centred between the insets: two
+     tabs (solo) full width made a 168px lens that read as a slab. Three tabs
+     at 375 are under the cap and fill as before. --gnav-tabs comes from
+     NavBar. Fixed with both insets set, so the auto margins centre it. */
+  max-width: calc(var(--gnav-tabs, 4) * 120px + 2px);
+  margin-inline: auto;
   bottom: calc(max(0px, calc(env(safe-area-inset-bottom, 0px) - 10px)) + var(--space-8));
   z-index: 100;
   display: flex;
@@ -2288,12 +2294,9 @@ nav a:where(:not(.gnav-tab)):hover {
 /* Pad trailing content clear of the fixed bottom bar (and lift the client
    chat FAB above it) whenever the bar is on screen. */
 @media (max-width: 600px) {
-  /* The content-column way back, OFF — the tab bar below carries a "Clients"
-     tab from here down, and two of them in one view is one too many. Above
-     600 it is the only exit until the rail appears at 1024, which is the gap
-     it exists to cover. Kept beside the tab bar deliberately: the two are one
-     decision, and splitting them is how the gap opened in the first place. */
-  .cv-backbar { display: none !important; }
+  /* The content-column way back (.cv-backbar) shows at every width now: a
+     coach has no tab bar on a phone (one tab, Clients, is not navigation),
+     so it is the way back to the roster there too. */
 
   body.has-bottom-nav main {
     /* Tracks the floating bar: 49px of content, its bottom offset, and room

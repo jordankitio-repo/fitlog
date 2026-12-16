@@ -53,11 +53,29 @@ function NavBar({ profile }) {
   // Flag the body while the fixed bottom tab bar is on screen so the app shell
   // can pad trailing content (and lift the chat FAB) clear of it. CSS owns the
   // sizing; this just announces the bar exists.
+  // Profile is not a tab: the avatar in the page head (or the top bar) is
+  // the way in, as on desktop and in Apple's own apps, so the bar is only
+  // the pages themselves. A coach is left with Clients alone, and one tab is
+  // not navigation: no bar for a coach, the same rule as desktop's links.
+  const links = profile?.role === 'coach'
+    ? [{ to: '/', label: 'Clients' }]
+    : [
+        // Today is the day against its targets and everything logged in it;
+        // Progress is how it is going over weeks. Named for that split: "My
+        // Progress" and "Log" left a reader unsure which one held today.
+        { to: '/', label: 'Progress' },
+        { to: '/log', label: 'Today' },
+        // Everything from the coach, in one place. See pages/Coach.jsx.
+        ...(profile?.role === 'client' ? [{ to: '/coach', label: 'Coach' }] : []),
+      ]
+  const showBar = isMobile && links.length > 1
+  const onProfile = location.pathname === '/profile' || location.pathname.startsWith('/profile/')
+
   useEffect(() => {
-    if (!isMobile) return undefined
+    if (!showBar) return undefined
     document.body.classList.add('has-bottom-nav')
     return () => document.body.classList.remove('has-bottom-nav')
-  }, [isMobile])
+  }, [showBar])
 
   // Today has no top bar on a phone (founder, Today redesign round 3): its
   // bell and avatar sit in the page's own title row. Progress joins it for
@@ -84,19 +102,6 @@ function NavBar({ profile }) {
   // account, security and billing notices.
   const coachUnread = useCoachUnread(profile?.role)
 
-  const links = profile?.role === 'coach'
-    ? [{ to: '/', label: 'Clients' }, { to: '/profile', label: 'Profile' }]
-    : [
-        // Today is the day against its targets and everything logged in it;
-        // Progress is how it is going over weeks. Named for that split: "My
-        // Progress" and "Log" left a reader unsure which one held today.
-        { to: '/', label: 'Progress' },
-        { to: '/log', label: 'Today' },
-        // Everything from the coach, in one place. See pages/Coach.jsx.
-        ...(profile?.role === 'client' ? [{ to: '/coach', label: 'Coach' }] : []),
-        { to: '/profile', label: 'Profile' },
-      ]
-
   // The bottom bar's selector: ONE lens that glides to the selected tab, the
   // way iOS's tab bar moves its selection, rather than one pill per tab that
   // fades out in one place and in at another. Since island-glass (option B)
@@ -111,7 +116,7 @@ function NavBar({ profile }) {
   const droppedAt = useRef(null)
   useLayoutEffect(() => {
     const bar = barRef.current
-    if (!isMobile || !bar) return undefined
+    if (!showBar || !bar) return undefined
     const place = () => {
       const tab = bar.querySelectorAll('.gnav-tab')[activeIndex]
       // No glide while the launch splash is still up: the landing redirect
@@ -134,7 +139,7 @@ function NavBar({ profile }) {
     const ro = new ResizeObserver(place)
     ro.observe(bar)
     return () => ro.disconnect()
-  }, [isMobile, activeIndex, links.length])
+  }, [showBar, activeIndex, links.length])
 
   // Touch, iOS 26's tab bar (docs/features/island-touch). While a finger is
   // on the bar the lens turns to clear glass and swells (.is-pressed, CSS).
@@ -153,7 +158,9 @@ function NavBar({ profile }) {
   const dragging = press?.x != null
 
   function onPointerDown(e) {
-    if (!selector || !e.isPrimary || gesture.current) return
+    // No tab is open (Profile): the lens is hidden, and a drag would pop it
+    // up where it last was. A tap is still the tab link's own click.
+    if (!selector || activeIndex < 0 || !e.isPrimary || gesture.current) return
     if (e.pointerType === 'mouse' && e.button !== 0) return
     swallowClickUntil.current = 0
     gesture.current = { id: e.pointerId, startX: e.clientX, drag: null, hover: activeIndex }
@@ -248,8 +255,8 @@ function NavBar({ profile }) {
   const inkIndex = dragging ? press.hover : activeIndex
   const swell = selector ? lensSwell(selector.w, selector.h) : null
 
-  // Desktop pill links: everything except Profile, which lives in the avatar menu.
-  const navLinks = links.filter((l) => l.to !== '/profile')
+  // Desktop pill links (Profile lives in the avatar menu).
+  const navLinks = links
 
   const brand = (
     <Link to="/" aria-label="Gardnr home" style={{
@@ -286,14 +293,26 @@ function NavBar({ profile }) {
             {brand}
             <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
               <NotificationCenter profile={profile} />
-              <Link to="/profile" aria-label="Your profile" style={{ display: 'inline-flex', textDecoration: 'none' }}>
+              {/* The way into Profile, so it is marked when Profile is open:
+                  the ring desktop's avatar wears there. */}
+              <Link
+                to="/profile"
+                aria-label="Your profile"
+                aria-current={onProfile ? 'page' : undefined}
+                style={{
+                  display: 'inline-flex', textDecoration: 'none', borderRadius: '50%',
+                  boxShadow: onProfile ? '0 0 0 2px var(--color-primary)' : 'none',
+                }}
+              >
                 <Avatar url={profile?.avatar_url} name={profile?.full_name} size={30} />
               </Link>
             </div>
           </nav>
         )}
         {/* .is-live once the lens has glided: only then does the bar fade
-            its material with it (a cold load lands under the splash). */}
+            its material with it (a cold load lands under the splash).
+            --gnav-tabs caps the bar at 120px a tab, centred (index.css). */}
+        {showBar && (
         <nav
           ref={barRef}
           className={`gnav-bottom${selector?.glide ? ' is-live' : ''}${press ? ' is-pressed' : ''}${dragging ? ' is-dragging' : ''}`}
@@ -304,6 +323,7 @@ function NavBar({ profile }) {
           onPointerCancel={(e) => endPress(e, true)}
           onClickCapture={onClickCapture}
           onDragStart={(e) => e.preventDefault()}
+          style={{ '--gnav-tabs': links.length }}
         >
           {selector && (
             <span
@@ -354,6 +374,7 @@ function NavBar({ profile }) {
             )
           })}
         </nav>
+        )}
       </>
     )
   }
