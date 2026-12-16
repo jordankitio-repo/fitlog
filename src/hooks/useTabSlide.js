@@ -67,24 +67,69 @@ export function useTabSlide({ path, navType, role, kept }) {
     }
   }
 
-  const st = useRef({ anims: [], el: null, outFor: -1 })
+  // The running motion: the surface's animations (with their keyframes, so
+  // they can be carried onto a replacement element) and the followers'.
+  const st = useRef({ run: null, outFor: -1 })
 
-  function swapAnims(next, el) {
-    const old = st.current.anims
-    const oldEl = st.current.el
-    st.current.anims = next
-    st.current.el = el
-    old.forEach((a) => a.cancel()) // after the next ones exist: no frame between
-    if (oldEl && oldEl !== el) oldEl.style.willChange = ''
+  // Swap the running motion for `next`, cancelling the old one after the new
+  // exists (no frame between), and clearing what it left on its elements.
+  function swapRun(next) {
+    const old = st.current.run
+    st.current.run = next
+    if (!old) return
+    old.watch?.disconnect()
+    old.anims.forEach((a) => a.cancel())
+    old.follow.forEach((a) => a.cancel())
+    if (old.el !== next?.el) old.el.style.willChange = ''
   }
 
-  function settle(anims, el) {
-    Promise.all(anims.map((a) => a.finished)).then(() => {
-      if (st.current.anims !== anims) return
-      st.current.anims = []
-      st.current.el = null
-      el.style.willChange = ''
-    }, () => { /* cancelled by a newer change */ })
+  // Play `specs` ([keyframes, options] pairs) on the surface, and `fade` on
+  // each follower. A page that swaps its surface for a new element mid-motion
+  // (Coach's skeleton for its loaded layout, on a first visit) would drop the
+  // motion with the old element, so while it runs, a replaced surface hands
+  // the motion on to the one now on screen, at the same point. A mutation
+  // observer, not a frame loop: it runs before the paint, so the new element
+  // is never seen without the motion.
+  function play(el, specs, fade) {
+    el.style.willChange = 'transform, opacity'
+    const run = {
+      el, specs,
+      anims: specs.map(([kf, opts]) => el.animate(kf, opts)),
+      follow: Array.from(document.querySelectorAll('[data-tab-follow] > *'), (f) => f.animate?.(...fade)).filter(Boolean),
+      watch: null,
+    }
+    if (typeof MutationObserver !== 'undefined') {
+      run.watch = new MutationObserver(() => {
+        if (st.current.run !== run || run.el.isConnected) return
+        const next = visibleSurface()
+        if (!next?.animate) return
+        const old = run.anims
+        run.el = next
+        next.style.willChange = 'transform, opacity'
+        run.anims = run.specs.map(([kf, opts], i) => {
+          const a = next.animate(kf, opts)
+          a.currentTime = old[i].currentTime
+          return a
+        })
+        old.forEach((a) => a.cancel())
+        if (run.onfinish) run.anims[0].onfinish = run.onfinish
+        settle(run)
+      })
+      run.watch.observe(document.body, { childList: true, subtree: true })
+    }
+    swapRun(run)
+    return run
+  }
+
+  // Once the surface's motion has played out, nothing is left on it (an Out
+  // holds its end state, fill forwards, until the In replaces it).
+  function settle(run) {
+    Promise.all(run.anims.map((a) => a.finished)).then(() => {
+      if (st.current.run !== run || run.specs[0][1].fill === 'forwards') return
+      run.watch?.disconnect()
+      st.current.run = null
+      run.el.style.willChange = ''
+    }, () => { /* cancelled by a newer change, or handed on */ })
   }
 
   useLayoutEffect(() => {
@@ -95,42 +140,37 @@ export function useTabSlide({ path, navType, role, kept }) {
       const n = swap.n
       const done = () => setSwap((cur) => (cur.n === n && cur.from != null ? { ...cur, from: null, enter: cur.dir } : cur))
       const el = visibleSurface()
-      if (!el?.animate) { swapAnims([], null); done(); return }
+      if (!el?.animate) { swapRun(null); done(); return }
       const reduce = prefersReducedMotion()
       // Carry on from where an In had got to.
       let from = { opacity: 1, ...at(0) }
-      if (s.anims.length && s.el === el) {
+      if (s.run && s.run.el === el) {
         const cs = getComputedStyle(el)
         from = hasTranslate()
           ? { opacity: cs.opacity, translate: cs.translate === 'none' ? '0px 0px' : cs.translate }
           : { opacity: cs.opacity, transform: cs.transform }
       }
-      el.style.willChange = 'transform, opacity'
-      const out = el.animate(
-        [from, { opacity: 0, ...at(reduce ? 0 : -swap.dir * CONTENT_SHIFT) }],
-        { duration: reduce ? DUR_EXIT_REDUCED : DUR_EXIT, easing: EASE_EXIT, fill: 'forwards' },
-      )
-      swapAnims([out], el)
-      out.onfinish = () => { if (s.anims[0] === out) done() }
+      const opts = { duration: reduce ? DUR_EXIT_REDUCED : DUR_EXIT, easing: EASE_EXIT, fill: 'forwards' }
+      // Followers (Today's pinned pair) fade with the page but stay put: they
+      // are pinned above the bar. Each pin fades, never the bar itself (a
+      // faded parent would cut the pins' blur, today.css).
+      const run = play(el, [[[from, { opacity: 0, ...at(reduce ? 0 : -swap.dir * CONTENT_SHIFT) }], opts]], [[{ opacity: 1 }, { opacity: 0 }], opts])
+      run.onfinish = () => { if (s.run === run) done() }
+      run.anims[0].onfinish = run.onfinish
       return
     }
     // The old page is hidden now: drop its held Out (it would still be faded
     // the next time its tab came up).
-    swapAnims([], null)
+    swapRun(null)
     if (!swap.enter) return
     const el = visibleSurface()
     if (!el?.animate) return
     const reduce = prefersReducedMotion()
-    el.style.willChange = 'transform, opacity'
-    const anims = [el.animate([{ opacity: 0 }, { opacity: 1 }], {
-      duration: reduce ? DUR_ENTER_REDUCED : DUR_ENTER_FADE, easing: EASE_GLIDE,
-    })]
-    if (!reduce) {
-      anims.push(el.animate([at(swap.enter * CONTENT_SHIFT), at(0)], { duration: DUR_ENTER, easing: EASE_GLIDE }))
-    }
-    swapAnims(anims, el)
-    settle(anims, el)
-  }, [swap])
+    const fadeIn = [[{ opacity: 0 }, { opacity: 1 }], { duration: reduce ? DUR_ENTER_REDUCED : DUR_ENTER_FADE, easing: EASE_GLIDE }]
+    const specs = [fadeIn]
+    if (!reduce) specs.push([[at(swap.enter * CONTENT_SHIFT), at(0)], { duration: DUR_ENTER, easing: EASE_GLIDE }])
+    settle(play(el, specs, fadeIn))
+  }, [swap]) // eslint-disable-line react-hooks/exhaustive-deps
 
   return swap.from ?? path
 }

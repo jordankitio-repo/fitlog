@@ -2633,7 +2633,7 @@ function Log({ session, profile, hasSoloPremium = true }) {
       {/* Portalled to body: inside .page-fade-in its backdrop-filter could
           only sample the page wrapper, never the content scrolling behind. */}
       {showPinnedBar && createPortal(
-        <div className={`today-bar${keyboardOpen ? ' is-hidden' : ''}`} aria-hidden={keyboardOpen || undefined}>
+        <div className={`today-bar${keyboardOpen ? ' is-hidden' : ''}`} aria-hidden={keyboardOpen || undefined} data-tab-follow>
           {savedBtn}{logFoodBtn}
         </div>,
         document.body,
